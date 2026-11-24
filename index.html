@@ -1112,8 +1112,8 @@ function createTempleTextures(){
   return { grassTex, brickTex, stoneTex, hallTileTex, roofTex, strawTex };
 }
 
-// Tạo mái đao chùa Việt Nam uốn cong 4 góc (Curved Pagoda Roof Mesh)
-function createCurvedPagodaRoof(w, d, h, cornerLift, roofMat){
+// Tạo mái đao chùa Việt Nam uốn cong 4 góc (hỗ trợ cắt phẳng đỉnh chóp cụt truncateRatio)
+function createCurvedPagodaRoof(w, d, h, cornerLift, roofMat, truncateRatio = 0){
   const segX = 20, segZ = 20;
   const geo = new THREE.BufferGeometry();
   const pos = [], uvs = [], idx = [];
@@ -1134,6 +1134,12 @@ function createCurvedPagodaRoof(w, d, h, cornerLift, roofMat){
       const cornerFactor = Math.pow(ax * az, 2.2);
       const flare = 1.0 + 0.08 * cornerFactor;
       y += cornerLift * cornerFactor;
+
+      // Cắt phẳng ngang đỉnh chóp (như cắt đỉnh kim tự tháp thành chóp cụt để đặt pháp đài)
+      if(truncateRatio > 0){
+        const maxH = h * (1.0 - truncateRatio);
+        if(y > maxH) y = maxH;
+      }
 
       pos.push(nx * (w * 0.5) * flare, y, nz * (d * 0.5) * flare);
       uvs.push(vx * 4, vz * 4);
@@ -1282,6 +1288,40 @@ function buildWallsAndExterior(){
   const goldMat      = new THREE.MeshStandardMaterial({ color: 0xd9a830, roughness: 0.35, metalness: 0.65 });
   const roofMat      = new THREE.MeshLambertMaterial({ map: roofTex, side: THREE.DoubleSide });
   const bdMat        = new THREE.MeshLambertMaterial({ map: strawTex });
+
+  // ── HÀM TẠO TÔN TƯỢNG ĐỨC PHẬT THÍCH CA NGỒI THIỀN KIẾT GIÀ TRÊN ĐÀI SEN (3D GLB) ──
+  function createSeatedBuddhaStatue(rotY=0, scale=1.0, lightIntensity=0.95){
+    const grp = new THREE.Group();
+    grp.rotation.y = rotY;
+
+    if(glbPhatGacChuong){
+      const st = glbPhatGacChuong.clone(true);
+      st.position.set(0, 0, 0);
+      st.scale.setScalar(scale);
+      st.traverse(n => {
+        if(n.isMesh){
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if(n.material){
+            n.material.transparent = true;
+            n.material.alphaTest = 0.05;
+            n.material.depthWrite = true;
+            n.material.side = THREE.DoubleSide;
+            n.material.needsUpdate = true;
+          }
+        }
+      });
+      grp.add(st);
+    }
+
+    // Đèn hào quang vàng ấm dịu tỏa ra từ Tôn Tượng Phật (chiếu sáng lung linh về đêm)
+    const pLight = new THREE.PointLight(0xffea9f, lightIntensity, 6.0 * scale);
+    pLight.position.set(0, 0.85 * scale, 0.40 * scale);
+    grp.add(pLight);
+    lightingSystem.statueLights.push(pLight);
+
+    return grp;
+  }
 
   // Helper thêm tường có chặn camera xuyên tường (tự động cộng cao độ nền Thượng Điện HALL_FLOOR_Y = 0.45m)
   function addHallWall(wx, wy, wz, px, py, pz, mat=wallCreamMat){
@@ -1477,15 +1517,18 @@ function buildWallsAndExterior(){
   const neckWall = new THREE.Mesh(new THREE.BoxGeometry(12.5, 1.65, 12.0), wallCreamMat);
   neckWall.position.set(0, HALL_FLOOR_Y + 7.6, 1.1); neckWall.castShadow = true; g.add(neckWall);
 
-  const roofTier2 = createCurvedPagodaRoof(16.8, 16.4, 2.6, 1.25, roofMat);
+  // Mái Đao tầng 2 Chánh Điện cắt phẳng đỉnh nóc (Truncated Pyramid Roof) tạo pháp đài vững chãi
+  const roofTier2 = createCurvedPagodaRoof(16.8, 16.4, 2.6, 1.25, roofMat, 0.11);
   roofTier2.position.set(0, HALL_FLOOR_Y + 8.25, 1.1);
   g.add(roofTier2);
 
-  // Bờ nóc & Bánh xe Pháp Luân trên đỉnh mái Chánh Điện
-  const ridgeBeam = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.38, 0.38), stoneGreyMat);
-  ridgeBeam.position.set(0, HALL_FLOOR_Y + 10.85, 1.1); g.add(ridgeBeam);
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 8, 20), goldMat);
-  wheel.position.set(0, HALL_FLOOR_Y + 11.45, 1.1); g.add(wheel);
+  // TÔN TƯỢNG ĐỨC PHẬT NGỰ TRÊN ĐỈNH NÓC THIỀN ĐƯỜNG (CHÁNH ĐIỆN)
+  // Đặt trực tiếp chân tòa sen có sẵn của Tôn Tượng lên mặt cắt phẳng đỉnh nóc Chánh Điện
+  const chanhDienCapY = HALL_FLOOR_Y + 8.25 + 2.6 * 0.89; // Cao độ mặt bằng đỉnh chóp cụt (~11.01m)
+  const angleChanhDienToKneeler = Math.atan2(6.5 - 0, 29.8 - 1.1); // ~ +0.222 rad (+12.75°)
+  const statueChanhDien = createSeatedBuddhaStatue(angleChanhDienToKneeler, 1.35, 1.25);
+  statueChanhDien.position.set(0, chanhDienCapY, 1.1);
+  g.add(statueChanhDien);
 
   console.log('[BUILD] Section 1 DONE (walls, roof, stairs)');
   // ── 2. NỀN CỎ TỰ NHIÊN, SÂN GẠCH TÀU & ĐƯỜNG ĐÁ KINH HÀNH (CẮT SÁT MÉP, KHÔNG ĐÈ NHAU) ──
@@ -1897,67 +1940,24 @@ function buildWallsAndExterior(){
     drumFace.position.set(0, 1.35, 0); bg.add(drumFace);
 
     // ── TÔN TƯỢNG ĐỨC PHẬT NGỒI THIỀN TRÊN GÁC CHUÔNG (HƯỚNG VỀ PHÍA ĐÀI BỒ TÁT QUÁN THẾ ÂM) ──
-    const buddhaGroup = new THREE.Group();
-    buddhaGroup.position.set(0, 4.45, 0);
-
-    // Tính góc quay để Tượng Phật nhìn thẳng về Đài Tượng Bồ Tát Quán Thế Âm (6.5, 25.8)
     const angleToQuanAm = Math.atan2(6.5 - 10.2, 25.8 - 17.0); // ~ -0.398 rad (-22.8°)
-    buddhaGroup.rotation.y = angleToQuanAm;
 
-    // Đặt mô hình 3D Tôn Tượng Đức Phật Thích Ca Mâu Ni (.glb)
-    if(glbPhatGacChuong){
-      const st = glbPhatGacChuong.clone(true);
-      st.position.set(0, 0, 0);
-      st.rotation.y = 0;
-      st.traverse(n => {
-        if(n.isMesh){
-          n.castShadow = true;
-          n.receiveShadow = true;
-          if(n.material){
-            n.material.transparent = true;
-            n.material.alphaTest = 0.05;
-            n.material.depthWrite = true;
-            n.material.side = THREE.DoubleSide;
-            n.material.needsUpdate = true;
-          }
-        }
-      });
-      buddhaGroup.add(st);
+    // Tôn Tượng Phật tầng 1 (ngự giữa khoảng tầng 1 và tầng 2)
+    const statueGacChuongTier1 = createSeatedBuddhaStatue(angleToQuanAm, 1.0, 0.95);
+    statueGacChuongTier1.position.set(0, 4.45, 0);
+    bg.add(statueGacChuongTier1);
 
-      // Bệ đài sen bảo vệ bên dưới ôm khít mái gác chuông
-      const basePedestal = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.52, 0.58, 0.10, 20),
-        new THREE.MeshStandardMaterial({ color: 0xc89832, roughness: 0.4, metalness: 0.5 })
-      );
-      basePedestal.position.y = 0.05;
-      basePedestal.castShadow = true;
-      buddhaGroup.add(basePedestal);
-    } else {
-      // Fallback nếu chưa tải GLB: Tôn tượng hình khối cơ bản
-      const buddhaGoldMat = new THREE.MeshStandardMaterial({ color: 0xdfa72c, roughness: 0.32, metalness: 0.55 });
-      const lotusBase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.16, 20), buddhaGoldMat);
-      lotusBase.position.y = 0.08; buddhaGroup.add(lotusBase);
-      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.20, 16), buddhaGoldMat);
-      legs.scale.set(1.15, 0.85, 0.90); legs.position.y = 0.24; buddhaGroup.add(legs);
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.48, 16), buddhaGoldMat);
-      torso.position.y = 0.52; buddhaGroup.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 16), new THREE.MeshLambertMaterial({ color: 0xfce7bb }));
-      head.position.y = 0.90; buddhaGroup.add(head);
-    }
-
-    // Điểm sáng vàng ấm dịu tỏa ra từ Tôn Tượng Phật (chiếu sáng lung linh về đêm)
-    const buddhaLight = new THREE.PointLight(0xffea9f, 0.95, 6.0);
-    buddhaLight.position.set(0, 0.85, 0.40);
-    buddhaGroup.add(buddhaLight);
-    lightingSystem.statueLights.push(buddhaLight);
-
-    bg.add(buddhaGroup);
-
-    // 2 tầng mái đao cong vút của Gác Chuông
+    // 2 tầng mái đao cong vút của Gác Chuông (Mái tầng 2 cắt phẳng đỉnh chóp cụt)
     const br1 = createCurvedPagodaRoof(6.8, 6.8, 1.35, 0.75, roofMat);
     br1.position.y = 3.15; bg.add(br1);
-    const br2 = createCurvedPagodaRoof(5.6, 5.6, 1.55, 0.85, roofMat);
+    const br2 = createCurvedPagodaRoof(5.6, 5.6, 1.55, 0.85, roofMat, 0.12);
     br2.position.y = 5.95; bg.add(br2);
+
+    // Tôn Tượng Phật tầng 2 (đặt trực tiếp chân tòa sen có sẵn của Tôn Tượng lên mặt cắt phẳng chóp cụt đỉnh Gác Chuông)
+    const bellCapY = 5.95 + 1.55 * 0.88; // ~7.31m
+    const statueGacChuongTier2 = createSeatedBuddhaStatue(angleToQuanAm, 0.88, 0.95);
+    statueGacChuongTier2.position.set(0, bellCapY, 0);
+    bg.add(statueGacChuongTier2);
 
     g.add(bg);
   }
@@ -2137,11 +2137,22 @@ function buildWallsAndExterior(){
       pBack.position.set(0, 3.75, -0.38); gg.add(pBack);
     }
 
-    // Mái đao cong lợp ngói mũi hài + Bờ nóc
-    const gr = createCurvedPagodaRoof(5.4, 2.8, 1.15, 0.55, roofMat);
+    // Mái đao cong lợp ngói mũi hài (Cổng Chánh Niệm cắt phẳng đỉnh nóc để đặt pháp đài tượng Phật)
+    const isChanHGate = (titleText && (titleText.includes('CHÁNH NIỆM') || titleText.includes('BUÔNG BỎ')));
+    const gr = createCurvedPagodaRoof(5.4, 2.8, 1.15, 0.55, roofMat, isChanHGate ? 0.14 : 0);
     gr.position.set(0, 4.10, 0); gg.add(gr);
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.22), stoneGreyMat);
-    ridge.position.set(0, 5.22, 0); gg.add(ridge);
+
+    if(!isChanHGate){
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 0.22), stoneGreyMat);
+      ridge.position.set(0, 5.22, 0); gg.add(ridge);
+    } else {
+      // TÔN TƯỢNG ĐỨC PHẬT NGỰ TRÊN ĐỈNH MÁI CỔNG (đặt trực tiếp chân tòa sen có sẵn lên mặt cắt phẳng đỉnh mái)
+      const gateCapY = 4.10 + 1.15 * 0.86; // ~5.09m
+      const angleGateToKneeler = Math.atan2(6.5 - x, 29.8 - z);
+      const statueGate = createSeatedBuddhaStatue(angleGateToKneeler - rotY, 0.90, 0.95);
+      statueGate.position.set(0, gateCapY, 0);
+      gg.add(statueGate);
+    }
 
     // Đôi đèn lồng đỏ treo dưới mái đao
     addRedLantern(x - 1.15*Math.cos(rotY), 3.05, z + 1.15*Math.sin(rotY));
