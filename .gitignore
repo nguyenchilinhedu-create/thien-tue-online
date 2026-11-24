@@ -20,9 +20,12 @@ ehthumbs_vista.db
 *.log
 *.tmp
 *.bak
+__pycache__/
+*.pyc
 
 # Draft & Design reference folders (not needed on production web)
 Anh Tung Buoc/
+Anh Down Ve lam ThuVien/
 ThietKeKhongGian/*
 !ThietKeKhongGian/thu_vien_vach_lung.jpg
 !ThietKeKhongGian/thu_vien_vach_trai.jpg

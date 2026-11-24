@@ -1,0 +1,20 @@
+HƯỚNG DẪN BỎ ẢNH VÀO PHÒNG TRIỂN LÃM (TỶ LỆ ĐỨNG 9:16):
+
+Thầy chỉ cần copy các bức ảnh đứng 9:16 vào ngay thư mục này "AnhTrienLam" và đặt tên thành các số:
+
+1. VÁCH LƯNG (14 khung tranh):
+   - Tầng trên (7 khung): đặt tên từ 1.jpg đến 7.jpg
+   - Tầng dưới (7 khung): đặt tên từ 8.jpg đến 14.jpg
+
+2. VÁCH TRÁI (10 khung tranh):
+   - Tầng trên (5 khung): đặt tên từ 15.jpg đến 19.jpg
+   - Tầng dưới (5 khung): đặt tên từ 20.jpg đến 24.jpg
+
+3. VÁCH PHẢI (10 khung tranh):
+   - Tầng trên (5 khung): đặt tên từ 25.jpg đến 29.jpg
+   - Tầng dưới (5 khung): đặt tên từ 30.jpg đến 34.jpg
+
+* Lưu ý:
+- Hỗ trợ các đuôi: .jpg, .png, .webp, .jpeg
+- Khung nào CÓ ảnh thì tự động hiện lên.
+- Khung nào CHƯA CÓ ảnh thì để lòng khung mộc trống, web vẫn chạy mượt mà 100%, tuyệt đối không bị lỗi hay đứng web!

@@ -13,6 +13,7 @@
     }
   }
   </script>
+  <script src="gallery_config.js"></script>
 
   <style>
     * { margin:0; padding:0; box-sizing:border-box; }
@@ -420,6 +421,10 @@ let pdList = [];
 let glbNam = null, glbNu = null, glbSuPhu = null;
 let glbPhatHoang = null, glbBacHo = null, glbQuanAm = null, glbPhatGacChuong = null;
 let glbPhatNgoc = null, glbPhatDuocSu = null, glbPhatCho = null, glbPhatTinhYeu = null, glbMeBongCon = null;
+
+// Danh sách tranh Triển Lãm Pháp Bảo được quản lý tại file riêng: gallery_config.js
+// Thầy chỉ cần thả ảnh vào thư mục AnhTrienLam (đổi tên 1.jpg..34.jpg) hoặc điền đường dẫn trong gallery_config.js
+const GALLERY_ARTWORKS = (typeof window !== 'undefined' && window.GALLERY_ARTWORKS) ? window.GALLERY_ARTWORKS : {};
 let suPhuObj = null;
 const SU_PHU_POS = { x: 0.0, z: -4.85 }; // Vị trí Tòa Tọa Cụ của Sư Phụ lùi 1 ô gạch so với hàng bồ đoàn trên cùng (rz=-3.2), quay mặt xuống đại chúng
 const keys = {};
@@ -1616,7 +1621,7 @@ function buildWallsAndExterior(){
 
   // B. CÁC NHÁNH DỌC BẮC -> TRỤC NGANG z = 12.5 (Cắt sát mép chân Bậc Tam Cấp Mặt Tiền z = 10.53 & trục ngang z = 11.20)
   addStoneRect(-29.80, -27.20,  7.00, 11.20); // Nhánh Bắc đường Kinh Hành Tây nối vào Quảng trường Trái
-  addStoneRect(-30.30, -29.80,  4.00,  7.00); // Thềm đá kết nối thềm cửa Nhà Kính Thư Viện Pháp Bảo sang sân đá
+  addStoneRect(-30.30, -29.80,  4.00, 20.80); // Thềm đá kết nối Thư Viện Pháp Bảo & Triển Lãm Pháp Bảo sang sân đá
   addStoneRect(-23.60, -20.40,  7.00, 11.20); // Lối vào chính Quảng trường Phật Hoàng từ trục ngang
   addStoneRect(-12.00,  -9.60,  2.60, 11.20); // Hành lang dọc bên hông Trái Chánh Điện
   addStoneRect( -5.80,  -3.60, 10.53, 11.20); // Lối đá từ chân Bậc Tam Cấp Cửa Tả ra trục ngang
@@ -2569,6 +2574,349 @@ function buildWallsAndExterior(){
   }
   buildDharmaLibrary();
 
+  // ── 6C. PHÒNG TRIỂN LÃM PHÁP BẢO TRANH NGHỆ THUẬT (ART GALLERY PAVILION) ──
+  function buildArtGallery(){
+    const galGroup = new THREE.Group();
+    galGroup.name = 'artGalleryPavilion';
+
+    const cx = -33.5;
+    const cz = 15.77; // Cách Thư Viện (cz=5.5, z: 0.5..10.5) đúng 0.27m (27cm)
+    const wX = 6.6;   // x: -36.8 .. -30.2
+    const lZ = 10.0;  // z: 10.77 .. 20.77
+    const hY = 3.8;
+
+    const texLoader = new THREE.TextureLoader();
+
+    // Vật liệu đồng bộ phong cách với Thư Viện Pháp Bảo
+    const frameMat       = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+    const woodFloorMat   = new THREE.MeshStandardMaterial({ color: 0x724928, roughness: 0.42, metalness: 0.05 });
+    const woodCeilMat    = new THREE.MeshLambertMaterial({ color: 0x3d2c20 });
+    const outerWallMat   = new THREE.MeshLambertMaterial({ color: 0x262320 });
+    const galleryWallMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d5, roughness: 0.75, metalness: 0.02 });
+    const plinthMat      = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const goldMat        = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.75 });
+    const woodDarkMat    = new THREE.MeshLambertMaterial({ color: 0x241810 });
+    const benchMat       = new THREE.MeshStandardMaterial({ color: 0x3a2416, roughness: 0.50, metalness: 0.08 });
+    const cushionMat     = new THREE.MeshLambertMaterial({ color: 0x9a7b56 });
+
+    // 1. Bệ móng đá & Sàn gỗ nội thất
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.2, 0.08, lZ + 0.2), plinthMat);
+    plinth.position.set(cx, 0.04, cz);
+    plinth.receiveShadow = true;
+    galGroup.add(plinth);
+
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(wX - 0.04, 0.04, lZ - 0.04), woodFloorMat);
+    floorMesh.position.set(cx, 0.08, cz);
+    floorMesh.receiveShadow = true;
+    galGroup.add(floorMesh);
+    sceneFloorMeshes.push(floorMesh);
+
+    // 2. 4 Trụ góc đen khối (Che 100% giáp mí, triệt tiêu Z-fighting)
+    const cornerColMat = new THREE.MeshLambertMaterial({ color: 0x161413 });
+    const colBL = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+    colBL.position.set(-36.80, hY/2, 10.77);
+    colBL.castShadow = true; galGroup.add(colBL);
+
+    const colBR = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+    colBR.position.set(-36.80, hY/2, 20.77);
+    colBR.castShadow = true; galGroup.add(colBR);
+
+    const colFL = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+    colFL.position.set(-30.20, hY/2, 10.77);
+    colFL.castShadow = true; galGroup.add(colFL);
+
+    const colFR = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+    colFR.position.set(-30.20, hY/2, 20.77);
+    colFR.castShadow = true; galGroup.add(colFR);
+
+    // 3. Vách Lưng (Tây: x = -36.80, quay nhìn hướng Đông +X)
+    const wallBackOut = new THREE.Mesh(new THREE.BoxGeometry(0.10, hY, 9.76), outerWallMat);
+    wallBackOut.position.set(-36.88, hY/2, cz);
+    wallBackOut.castShadow = true; galGroup.add(wallBackOut);
+
+    const wallBackIn = new THREE.Mesh(new THREE.BoxGeometry(0.04, hY - 0.16, 9.72), galleryWallMat);
+    wallBackIn.position.set(-36.72, hY/2, cz);
+    galGroup.add(wallBackIn);
+
+    // 4. Vách Trái (Bắc: z = 10.77, nhìn về hướng Nam +Z)
+    const wallLeftOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+    wallLeftOut.position.set(cx, hY/2, 10.69);
+    wallLeftOut.castShadow = true; galGroup.add(wallLeftOut);
+
+    const wallLeftIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+    wallLeftIn.position.set(cx, hY/2, 10.84);
+    galGroup.add(wallLeftIn);
+
+    // 5. Vách Phải (Nam: z = 20.77, nhìn về hướng Bắc -Z)
+    const wallRightOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+    wallRightOut.position.set(cx, hY/2, 20.85);
+    wallRightOut.castShadow = true; galGroup.add(wallRightOut);
+
+    const wallRightIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+    wallRightIn.position.set(cx, hY/2, 20.70);
+    galGroup.add(wallRightIn);
+
+    // Phào chân tường
+    const trimBaseMat = new THREE.MeshLambertMaterial({ color: 0x1f1a16 });
+    const tbB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 9.74), trimBaseMat);
+    tbB.position.set(-36.71, 0.13, cz); galGroup.add(tbB);
+    const tbL = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+    tbL.position.set(cx, 0.13, 10.86); galGroup.add(tbL);
+    const tbR = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+    tbR.position.set(cx, 0.13, 20.68); galGroup.add(tbR);
+
+    // 6. Mặt tiền thông thoáng không gian mở (100% không kính) & Bảng hiệu
+    const fx = -30.20;
+    const beamTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 10.0), frameMat);
+    beamTop.position.set(fx, hY - 0.05, cz);
+    beamTop.castShadow = true;
+    galGroup.add(beamTop);
+
+    // Bảng hiệu "TRIỂN LÃM PHÁP BẢO TRANH NGHỆ THUẬT"
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.40, 4.30), woodDarkMat);
+    signBoard.position.set(fx + 0.06, hY - 0.25, cz);
+    galGroup.add(signBoard);
+    const signBorder = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.44, 4.36), goldMat);
+    signBorder.position.set(fx + 0.05, hY - 0.25, cz);
+    galGroup.add(signBorder);
+
+    const cvSign = document.createElement('canvas');
+    cvSign.width = 1024; cvSign.height = 100;
+    const cxs = cvSign.getContext('2d');
+    cxs.fillStyle = '#1c140d';
+    cxs.fillRect(0, 0, 1024, 100);
+    cxs.strokeStyle = '#cda250';
+    cxs.lineWidth = 5;
+    cxs.strokeRect(5, 5, 1014, 90);
+    cxs.fillStyle = '#fce295';
+    cxs.font = 'bold 36px "Times New Roman", serif';
+    cxs.textAlign = 'center';
+    cxs.textBaseline = 'middle';
+    cxs.fillText('TRIỂN LÃM PHÁP BẢO TRANH NGHỆ THUẬT', 512, 50);
+    const signTex = new THREE.CanvasTexture(cvSign);
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(4.22, 0.36), new THREE.MeshBasicMaterial({ map: signTex }));
+    signFace.rotation.y = Math.PI / 2;
+    signFace.position.set(fx + 0.10, hY - 0.25, cz);
+    galGroup.add(signFace);
+
+    // 7. Trần gỗ & Mái phẳng
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+    ceil.position.set(cx, hY - 0.04, cz);
+    galGroup.add(ceil);
+
+    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.40, 0.16, lZ + 0.40), outerWallMat);
+    roofSlab.position.set(cx, hY + 0.08, cz);
+    roofSlab.castShadow = true;
+    galGroup.add(roofSlab);
+
+    // 8. Đèn Spotlight âm trần
+    const galLights = [
+      { x: -35.2, y: hY - 0.35, z: 13.5, col: 0xfff0d0, dist: 7.2, pwr: 1.2 },
+      { x: -35.2, y: hY - 0.35, z: 18.0, col: 0xfff0d0, dist: 7.2, pwr: 1.2 },
+      { x: -32.5, y: hY - 0.35, z: 13.5, col: 0xffebd0, dist: 7.0, pwr: 1.1 },
+      { x: -32.5, y: hY - 0.35, z: 18.0, col: 0xffebd0, dist: 7.0, pwr: 1.1 }
+    ];
+    galLights.forEach(ld => {
+      const pl = new THREE.PointLight(ld.col, ld.pwr, ld.dist, 1.2);
+      pl.position.set(ld.x, ld.y, ld.z);
+      galGroup.add(pl);
+      const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 12), goldMat);
+      fixture.position.set(ld.x, hY - 0.04, ld.z);
+      galGroup.add(fixture);
+      lightingSystem.statueLights.push(pl);
+    });
+    addNightLightPool(cx, cz, 6.0, 0.09);
+
+    // 9. Băng ghế gỗ dài Zen (Gallery Wooden Bench) ở giữa phòng
+    const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 4.20), benchMat);
+    benchSeat.position.set(-33.5, 0.44, cz);
+    benchSeat.castShadow = true; benchSeat.receiveShadow = true;
+    galGroup.add(benchSeat);
+
+    [-1.6, 0, 1.6].forEach(oz => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), woodDarkMat);
+      leg.position.set(-33.5, 0.20, cz + oz);
+      leg.castShadow = true;
+      galGroup.add(leg);
+    });
+
+    [-1.4, -0.48, 0.48, 1.4].forEach(oz => {
+      const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
+      cush.position.set(-33.5, 0.50, cz + oz);
+      galGroup.add(cush);
+    });
+
+    // 10. Tạo mẫu tranh Thiền Nghệ Thuật (Procedural Zen Textures)
+    const zenTitles = [
+      'Chánh Niệm', 'Tỉnh Giác', 'Bình An', 'Vô Ngã', 'Từ Bi', 'Hỷ Xả',
+      'Minh Triết', 'Tuệ Giác', 'Tri Túc', 'Tự Tại', 'Như Thị', 'Thanh Tịnh'
+    ];
+    const defaultTexCache = {};
+    function getZenPlaceholderTexture(idx, title){
+      if(defaultTexCache[idx]) return defaultTexCache[idx];
+      const cv = document.createElement('canvas');
+      cv.width = 576; cv.height = 1024; // Chuẩn 9:16
+      const ctx = cv.getContext('2d');
+      // Nền giấy dó ngà thiền tông
+      const bgGrad = ctx.createLinearGradient(0, 0, 576, 1024);
+      bgGrad.addColorStop(0, '#f9f6ef');
+      bgGrad.addColorStop(0.5, '#f4ece1');
+      bgGrad.addColorStop(1, '#ebe0cf');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, 576, 1024);
+
+      // Họa tiết viền chỉ vàng mộc
+      ctx.strokeStyle = '#c49a45';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28, 28, 520, 968);
+      ctx.strokeStyle = '#dfc488';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(36, 36, 504, 952);
+
+      // Vòng tròn Ensō (Thư pháp Thiền Zen)
+      ctx.save();
+      ctx.strokeStyle = '#231f20';
+      ctx.lineWidth = 14 + (idx % 6);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(288, 440, 155, 0.15 * Math.PI, 1.88 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+
+      // Hoa sen thiền ở giữa vòng tròn Ensō
+      ctx.fillStyle = '#6b4c35';
+      ctx.font = '54px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🪷', 288, 440);
+
+      // Chữ Pháp Thoại Thư Pháp
+      ctx.fillStyle = '#221a14';
+      ctx.font = 'bold 46px "Times New Roman", serif';
+      ctx.fillText(title, 288, 680);
+
+      ctx.fillStyle = '#7a6352';
+      ctx.font = 'italic 26px "Times New Roman", serif';
+      ctx.fillText('Pháp Bảo Tranh • 9:16', 288, 735);
+
+      // Triện son đỏ ấn Thiện Tuệ
+      ctx.fillStyle = '#b3241b';
+      ctx.fillRect(256, 820, 64, 64);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px serif';
+      ctx.fillText('Tuệ', 288, 856);
+
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      defaultTexCache[idx] = tex;
+      return tex;
+    }
+
+    // 11. Hàm dựng Khung Tranh 9:16 (W=0.65m, H=1.155m)
+    // Tự động quét và nạp ảnh: Có ảnh thì hiện, không có thì để khung mộc trống và web vẫn chạy 100% mượt mà!
+    const frameW = 0.65;
+    const frameH = 0.65 * (16 / 9); // = 1.15555m (Chuẩn đứng 9:16)
+    const borderThick = 0.035;
+
+    const frameWoodMat = new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.60 });
+    const innerGoldMat = new THREE.MeshStandardMaterial({ color: 0xd8b548, roughness: 0.35, metalness: 0.70 });
+
+    function addFrame916(id, x, y, z, rotY, idx){
+      const fGroup = new THREE.Group();
+      fGroup.position.set(x, y, z);
+      fGroup.rotation.y = rotY;
+
+      // Khung gỗ hộp ngoài
+      const outerBox = new THREE.Mesh(new THREE.BoxGeometry(frameW + borderThick*2, frameH + borderThick*2, 0.04), frameWoodMat);
+      outerBox.castShadow = true;
+      fGroup.add(outerBox);
+
+      // Viền chỉ vàng lót lòng trong
+      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(frameW + 0.012, frameH + 0.012, 0.044), innerGoldMat);
+      fGroup.add(goldTrim);
+
+      // Mặt Tranh 9:16 (Mặc định để nền lụa ngà mộc mạc sạch sẽ chờ nạp ảnh)
+      const picMat = new THREE.MeshStandardMaterial({
+        color: 0xefeae0, // Nền vải lụa mộc mạc nhã nhặn
+        roughness: 0.85,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
+      });
+      const picMesh = new THREE.Mesh(new THREE.PlaneGeometry(frameW, frameH), picMat);
+      picMesh.position.z = 0.024;
+      fGroup.add(picMesh);
+
+      // Danh sách đường dẫn ứng viên để tự động kiểm tra nạp ảnh
+      const candidates = [];
+      const artConfig = (typeof window !== 'undefined' && window.GALLERY_ARTWORKS) ? window.GALLERY_ARTWORKS : (typeof GALLERY_ARTWORKS !== 'undefined' ? GALLERY_ARTWORKS : {});
+      const customPath = artConfig[id];
+      if(customPath && typeof customPath === 'string' && customPath.trim()){
+        candidates.push(customPath.trim());
+      }
+      const num = idx + 1; // Số thứ tự khung từ 1 đến 34
+      candidates.push(`AnhTrienLam/${num}.jpg`);
+      candidates.push(`AnhTrienLam/${num}.png`);
+      candidates.push(`AnhTrienLam/${num}.webp`);
+      candidates.push(`AnhTrienLam/${num}.jpeg`);
+      candidates.push(`AnhTrienLam/${id}.jpg`);
+      candidates.push(`AnhTrienLam/${id}.png`);
+
+      // Kiểm tra nạp ảnh bất đồng bộ an toàn:
+      // - Nếu có file ảnh: Lập tức hiện lên khung chuẩn xác 9:16!
+      // - Nếu KHÔNG CÓ file: Bỏ qua trong im lặng, giữ khung mộc, TUYỆT ĐỐI không lỗi và không làm đứng web!
+      function probeImage(cList, cIdx){
+        if(cIdx >= cList.length) return;
+        const testImg = new Image();
+        testImg.onload = function(){
+          const tex = new THREE.Texture(testImg);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.needsUpdate = true;
+          picMat.map = tex;
+          picMat.color.setHex(0xffffff);
+          picMat.roughness = 0.45;
+          picMat.needsUpdate = true;
+        };
+        testImg.onerror = function(){
+          probeImage(cList, cIdx + 1);
+        };
+        testImg.src = cList[cIdx];
+      }
+      probeImage(candidates, 0);
+
+      galGroup.add(fGroup);
+    }
+
+    // 12. BỐ TRÍ 34 KHUNG TRANH 9:16 TRÊN 3 VÁCH (2 TẦNG: Y=2.65 & Y=1.35)
+    const yTop = 2.65;
+    const yBot = 1.35;
+
+    // (A) VÁCH LƯNG (Phía Tây: x = -36.68, mặt nhìn về +X) -> 14 Khung (7 cột x 2 tầng)
+    const backZList = [12.02, 13.27, 14.52, 15.77, 17.02, 18.27, 19.52];
+    backZList.forEach((pz, colIdx) => {
+      addFrame916(`lung_top_${colIdx+1}`, -36.68, yTop, pz, Math.PI / 2, colIdx);
+      addFrame916(`lung_bot_${colIdx+1}`, -36.68, yBot, pz, Math.PI / 2, colIdx + 7);
+    });
+
+    // (B) VÁCH TRÁI (Phía Bắc: z = 10.87, mặt nhìn về +Z) -> 10 Khung (5 cột x 2 tầng)
+    const leftXList = [-35.60, -34.55, -33.50, -32.45, -31.40];
+    leftXList.forEach((px, colIdx) => {
+      addFrame916(`trai_top_${colIdx+1}`, px, yTop, 10.87, 0, colIdx + 14);
+      addFrame916(`trai_bot_${colIdx+1}`, px, yBot, 10.87, 0, colIdx + 19);
+    });
+
+    // (C) VÁCH PHẢI (Phía Nam: z = 20.67, mặt nhìn về -Z) -> 10 Khung (5 cột x 2 tầng)
+    leftXList.forEach((px, colIdx) => {
+      addFrame916(`phai_top_${colIdx+1}`, px, yTop, 20.67, Math.PI, colIdx + 24);
+      addFrame916(`phai_bot_${colIdx+1}`, px, yBot, 20.67, Math.PI, colIdx + 29);
+    });
+
+    g.add(galGroup);
+  }
+  buildArtGallery();
+
   // ── 7. GIẾNG CỔ ĐÁ BÁT GIÁC & HÀNG RÀO CÂY UỐN LƯỢN (Như ảnh mẫu) ─────────
   {
     const wg = new THREE.Group();
@@ -2881,7 +3229,7 @@ function buildWallsAndExterior(){
   // Bố trí Cây Bồ Đề cổ thụ quanh khuôn viên (100% nằm trên thảm cỏ xanh)
   [[-14, -8.5, 1.15], [14, -8.5, 1.15], [-32, -2, 1.25], [32, -2, 1.25],
    [-16, 16, 1.05], [-24, 36.0, 1.2], [24, 36.0, 1.2], [-12, 41, 1.1], [12, 41, 1.1],
-   [-34, 20, 1.3],  [34, 20, 1.3],  [0, -14, 1.35]].forEach(([x,z,s]) => addBodhiTree(x,z,s));
+   [-34, 22.5, 1.3], [34, 20, 1.3],  [0, -14, 1.35]].forEach(([x,z,s]) => addBodhiTree(x,z,s));
 
   // Bố trí Cây Hoa Sứ trắng trên các thảm cỏ xanh
   [[7.5, 24.2, 1.0], [-7.5, 24.2, 1.0], [-15.5, 8.2, 0.95], [15.5, 8.2, 0.95],
@@ -2893,7 +3241,7 @@ function buildWallsAndExterior(){
 
   // Bố trí Rặng Trúc & Đèn Đá dọc theo Đường Thiền Hành (100% đặt trên vùng cỏ xanh, cách xa lối đi đá)
   for(let z=8; z<=28; z+=5){
-    if(z > 11) addBambooCluster(-31.2, z); // Nhường không gian trang nghiêm thoáng đãng cho Nhà Kính Thư Viện Pháp Bảo (z: 0.5..10.5)
+    if(z > 21) addBambooCluster(-31.2, z); // Nhường không gian cho Thư Viện (z: 0.5..10.5) và Triển Lãm Pháp Bảo (z: 10.77..20.77)
     addBambooCluster( 31.2, z);
   }
   [9.0, 19.5].forEach(z => {
@@ -4694,6 +5042,18 @@ function canMoveTo(nx, nz){
     if(Math.abs(nx - (-32.6)) < 0.52 && Math.abs(nz - 5.5) < 1.15) return false;
   }
 
+  // 13. Triển Lãm Pháp Bảo Tranh Nghệ Thuật (x ∈ [-36.8, -30.0], z ∈ [10.77, 20.77] - Mặt tiền mở thoáng hoàn toàn)
+  if(nx <= -30.0 && nx >= -37.0 && nz >= 10.60 && nz <= 20.95){
+    // Vách Lưng (Tây):
+    if(nx < -36.60) return false;
+    // Vách Trái (Bắc):
+    if(nz < 10.92) return false;
+    // Vách Phải (Nam):
+    if(nz > 20.62) return false;
+    // Băng ghế dài giữa phòng (x: -33.5, z: 15.77, rộng 0.70m x dài 4.2m):
+    if(Math.abs(nx - (-33.5)) < 0.50 && Math.abs(nz - 15.77) < 2.25) return false;
+  }
+
   return true;
 }
 
@@ -5008,8 +5368,8 @@ function isOnPavedSurface(x, z){
   if(Math.abs(ax - 28.5) <= 1.35 && z >= 6.9 && z <= 28.25) return true;
   if(x >= 11.25 && x <= 17.75 && z >= 24.15 && z <= 29.85) return true; // Sân đá Giếng Cổ
   if(ax <= 29.85 && Math.abs(z - 27.0) <= 1.25) return true;
-  // 7. Sàn Nhà Kính Thư Viện Pháp Bảo & Thềm đá kết nối (x: -36.8 .. -29.8, z: 0.5 .. 10.5)
-  if(x >= -36.85 && x <= -29.80 && z >= 0.5 && z <= 10.5) return true;
+  // 7. Sàn Thư Viện Pháp Bảo, Triển Lãm Pháp Bảo & Thềm đá kết nối (x: -36.8 .. -29.8, z: 0.5 .. 20.85)
+  if(x >= -36.85 && x <= -29.80 && z >= 0.5 && z <= 20.85) return true;
   return false;
 }
 
@@ -5616,7 +5976,12 @@ const SOLID_WALL_SEGMENTS = [
   // 4. Thư Viện Pháp Bảo (x ∈ [-36.8, -30.2], z ∈ [0.5, 10.5] - Mặt tiền mở thoáng hoàn toàn)
   [-36.80,  0.50, -36.80, 10.50], // Vách Lưng (Tây)
   [-36.80,  0.50, -30.20,  0.50], // Vách Trái (Bắc)
-  [-36.80, 10.50, -30.20, 10.50]  // Vách Phải (Nam)
+  [-36.80, 10.50, -30.20, 10.50], // Vách Phải (Nam)
+
+  // 5. Triển Lãm Pháp Bảo Tranh Nghệ Thuật (x ∈ [-36.8, -30.2], z ∈ [10.77, 20.77] - Mặt tiền mở thoáng hoàn toàn)
+  [-36.80, 10.77, -36.80, 20.77], // Vách Lưng (Tây)
+  [-36.80, 10.77, -30.20, 10.77], // Vách Trái (Bắc)
+  [-36.80, 20.77, -30.20, 20.77]  // Vách Phải (Nam)
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -6981,6 +7346,11 @@ function solveCameraCorridor2D(px, pz, cx, cz){
   r = resolveWallZ(px, pz, r.cx, r.cz,  0.50, -36.8, -30.2, [], 0.65);
   r = resolveWallZ(px, pz, r.cx, r.cz, 10.50, -36.8, -30.2, [], 0.65);
   r = resolveWallX(px, pz, r.cx, r.cz, -36.80,  0.5,  10.5, [], 0.65);
+
+  // 6. Triển Lãm Pháp Bảo Tranh Nghệ Thuật (x = -36.8 .. -30.2, z = 10.77 .. 20.77 - Mặt tiền mở thoáng)
+  r = resolveWallZ(px, pz, r.cx, r.cz, 10.77, -36.8, -30.2, [], 0.65);
+  r = resolveWallZ(px, pz, r.cx, r.cz, 20.77, -36.8, -30.2, [], 0.65);
+  r = resolveWallX(px, pz, r.cx, r.cz, -36.80, 10.77, 20.77, [], 0.65);
 
   return r;
 }
