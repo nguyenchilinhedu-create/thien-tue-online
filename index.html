@@ -167,24 +167,7 @@
     .online-dot.sit  { background:#32d848; box-shadow:0 0 6px rgba(50,216,72,.75); }
     .online-dot.move { background:#f5c842; box-shadow:0 0 6px rgba(245,200,66,.75); }
     .online-cnt { font-weight:700; min-width:14px; text-align:right; display:inline-block; }
-    #hud-daynight {
-      position:absolute; top:70px; right:16px;
-      display:flex; gap:4px; background:rgba(12,8,4,.78);
-      border:1px solid rgba(200,150,12,.65); border-radius:20px;
-      padding:3px; pointer-events:all; backdrop-filter:blur(6px);
-      box-shadow:0 4px 14px rgba(0,0,0,.45);
-    }
-    .dn-btn {
-      border:none; background:transparent; color:#cbb88d;
-      font-size:.74em; font-weight:600; padding:5px 11px;
-      border-radius:16px; cursor:pointer; transition:.18s;
-      display:flex; align-items:center; gap:4px;
-    }
-    .dn-btn:hover { color:#fff; background:rgba(200,150,12,.22); }
-    .dn-btn.active {
-      background:linear-gradient(135deg,#d49b18,#a87008);
-      color:#1a0f00; box-shadow:0 0 10px rgba(245,200,66,.55);
-    }
+
     #hud-actions {
       position:absolute; bottom:22px; left:50%; transform:translateX(-50%);
       display:flex; gap:10px; pointer-events:all;
@@ -363,11 +346,7 @@
     <div class="online-row sit-row"><span class="online-dot sit"></span><span><span class="online-cnt" id="cnt">6</span> người đang ngồi thiền</span></div>
     <div class="online-row move-row"><span class="online-dot move"></span><span><span class="online-cnt" id="cnt-kh">4</span> người đang thiền hành</span></div>
   </div>
-  <div id="hud-daynight" title="Chuyển đổi chế độ ánh sáng Ngày / Đêm hoặc Tự động theo giờ thực">
-    <button class="dn-btn active" id="dn-day"   onclick="setLightingMode('day')">☀️ Ngày</button>
-    <button class="dn-btn"        id="dn-night" onclick="setLightingMode('night')">🌙 Đêm</button>
-    <button class="dn-btn"        id="dn-auto"  onclick="setLightingMode('auto')">🕒 Tự động</button>
-  </div>
+
   <div id="hud-actions">
     <div class="abtn" id="b-lay"       onclick="doLay()">      <span class="ico">🙏</span>Lạy Phật</div>
     <div class="abtn" id="b-thien"     onclick="doThien()">    <span class="ico">🧘</span>Tọa Thiền</div>
@@ -420,7 +399,7 @@ let playerMesh = null;
 let gender = 'nam';
 let pdList = [];
 let glbNam = null, glbNu = null, glbSuPhu = null;
-let glbPhatHoang = null, glbBacHo = null, glbQuanAm = null;
+let glbPhatHoang = null, glbBacHo = null, glbQuanAm = null, glbPhatGacChuong = null;
 let suPhuObj = null;
 const SU_PHU_POS = { x: 0.0, z: -4.85 }; // Vị trí Tòa Tọa Cụ của Sư Phụ lùi 1 ô gạch so với hàng bồ đoàn trên cùng (rz=-3.2), quay mặt xuống đại chúng
 const keys = {};
@@ -778,8 +757,8 @@ function updateFloorY(x, z, dt){
 //  LIGHTS & HỆ THỐNG ĐIỆN CHIẾU SÁNG NGÀY / ĐÊM / TỰ ĐỘNG
 // ═══════════════════════════════════════════════════════════
 const lightingSystem = {
-  mode: 'day', // 'day' | 'night' | 'auto'
-  isNight: false,
+  mode: 'auto', // Mặc định luôn chạy tự động theo giờ thực tế (6h-18h: Ngày, 18h-6h: Đêm)
+  isNight: (function(){ const h = new Date().getHours(); return (h >= 18 || h < 6); })(),
   ambientLight: null,
   hemiLight: null,
   sunLight: null,
@@ -1917,9 +1896,62 @@ function buildWallsAndExterior(){
     drumFace.rotation.z = Math.PI/2;
     drumFace.position.set(0, 1.35, 0); bg.add(drumFace);
 
-    // Đại Hồng Chung (Chuông đồng vàng) treo ở tầng 2
-    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, 1.15, 16), goldMat);
-    bell.position.set(0, 4.55, 0); bell.castShadow = true; bg.add(bell);
+    // ── TÔN TƯỢNG ĐỨC PHẬT NGỒI THIỀN TRÊN GÁC CHUÔNG (HƯỚNG VỀ PHÍA ĐÀI BỒ TÁT QUÁN THẾ ÂM) ──
+    const buddhaGroup = new THREE.Group();
+    buddhaGroup.position.set(0, 4.45, 0);
+
+    // Tính góc quay để Tượng Phật nhìn thẳng về Đài Tượng Bồ Tát Quán Thế Âm (6.5, 25.8)
+    const angleToQuanAm = Math.atan2(6.5 - 10.2, 25.8 - 17.0); // ~ -0.398 rad (-22.8°)
+    buddhaGroup.rotation.y = angleToQuanAm;
+
+    // Đặt mô hình 3D Tôn Tượng Đức Phật Thích Ca Mâu Ni (.glb)
+    if(glbPhatGacChuong){
+      const st = glbPhatGacChuong.clone(true);
+      st.position.set(0, 0, 0);
+      st.rotation.y = 0;
+      st.traverse(n => {
+        if(n.isMesh){
+          n.castShadow = true;
+          n.receiveShadow = true;
+          if(n.material){
+            n.material.transparent = true;
+            n.material.alphaTest = 0.05;
+            n.material.depthWrite = true;
+            n.material.side = THREE.DoubleSide;
+            n.material.needsUpdate = true;
+          }
+        }
+      });
+      buddhaGroup.add(st);
+
+      // Bệ đài sen bảo vệ bên dưới ôm khít mái gác chuông
+      const basePedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.52, 0.58, 0.10, 20),
+        new THREE.MeshStandardMaterial({ color: 0xc89832, roughness: 0.4, metalness: 0.5 })
+      );
+      basePedestal.position.y = 0.05;
+      basePedestal.castShadow = true;
+      buddhaGroup.add(basePedestal);
+    } else {
+      // Fallback nếu chưa tải GLB: Tôn tượng hình khối cơ bản
+      const buddhaGoldMat = new THREE.MeshStandardMaterial({ color: 0xdfa72c, roughness: 0.32, metalness: 0.55 });
+      const lotusBase = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.16, 20), buddhaGoldMat);
+      lotusBase.position.y = 0.08; buddhaGroup.add(lotusBase);
+      const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.50, 0.20, 16), buddhaGoldMat);
+      legs.scale.set(1.15, 0.85, 0.90); legs.position.y = 0.24; buddhaGroup.add(legs);
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.48, 16), buddhaGoldMat);
+      torso.position.y = 0.52; buddhaGroup.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 16), new THREE.MeshLambertMaterial({ color: 0xfce7bb }));
+      head.position.y = 0.90; buddhaGroup.add(head);
+    }
+
+    // Điểm sáng vàng ấm dịu tỏa ra từ Tôn Tượng Phật (chiếu sáng lung linh về đêm)
+    const buddhaLight = new THREE.PointLight(0xffea9f, 0.95, 6.0);
+    buddhaLight.position.set(0, 0.85, 0.40);
+    buddhaGroup.add(buddhaLight);
+    lightingSystem.statueLights.push(buddhaLight);
+
+    bg.add(buddhaGroup);
 
     // 2 tầng mái đao cong vút của Gác Chuông
     const br1 = createCurvedPagodaRoof(6.8, 6.8, 1.35, 0.75, roofMat);
@@ -3151,7 +3183,7 @@ function makeLabel(name, isSelf = false, isMaster = false){
 // ═══════════════════════════════════════════════════════════
 //  LOAD MODELS (Song song + Lưu Cache trình duyệt CacheStorage theo chuẩn KE_HOACH_THIET_KE)
 // ═══════════════════════════════════════════════════════════
-const GLB_CACHE_NAME = 'thien-tue-3d-models-v5';
+const GLB_CACHE_NAME = 'thien-tue-3d-models-v7';
 
 async function fetchGLBBufferCached(url){
   if(typeof caches !== 'undefined'){
@@ -3175,7 +3207,7 @@ async function fetchGLBBufferCached(url){
 async function loadModels(){
   const loader = new GLTFLoader();
   let loadedCount = 0;
-  const totalModels = 7;
+  const totalModels = 8;
 
   const load = async (url, label, optional=false) => {
     try {
@@ -3199,15 +3231,16 @@ async function loadModels(){
 
   setBar(15, 'Đang tải đồng thời không gian 3D & nhân vật...');
 
-  // Tải song song cả 7 mô hình .glb + đọc từ CacheStorage (lần thứ 2 vào trang mở tức thì 0 giây)
-  const [tRes, phRes, bhRes, qaRes, namRes, nuRes, spRes] = await Promise.allSettled([
+  // Tải song song cả 8 mô hình .glb + đọc từ CacheStorage (lần thứ 2 vào trang mở tức thì 0 giây)
+  const [tRes, phRes, bhRes, qaRes, namRes, nuRes, spRes, pgcRes] = await Promise.allSettled([
     load('models_3d/chanh_dien_chua_viet.glb', 'Chánh Điện Đại Thiền Đường'),
     load('models_3d/tuong_phat_hoang.glb',     'Đại Tượng Phật Hoàng Trần Nhân Tông'),
     load('models_3d/tuong_bac_ho.glb',         'Đại Tượng Chủ tịch Hồ Chí Minh'),
     load('models_3d/tuong_quan_am.glb',        'Đài Tượng Bồ Tát Quán Thế Âm', true),
     load('models_3d/be_nam_ao_lam.glb',        'Nhân vật Nam'),
     load('models_3d/be_nu_ao_hong.glb',        'Nhân vật Nữ'),
-    load('models_3d/su_phu.glb',               'Sư Phụ hướng dẫn thiền')
+    load('models_3d/su_phu.glb',               'Sư Phụ hướng dẫn thiền'),
+    load('models_3d/tuong_phat_gac_chuong.glb','Tôn Tượng Phật Gác Chuông', true)
   ]);
 
   if(tRes.status === 'fulfilled'){
@@ -3233,6 +3266,9 @@ async function loadModels(){
 
   if(qaRes.status === 'fulfilled' && qaRes.value) glbQuanAm = qaRes.value;
   else console.info('Tượng Quan Âm: Sử dụng tượng Bạch Y Quán Âm sẵn có (tự động thay thế khi có tuong_quan_am.glb)');
+
+  if(pgcRes && pgcRes.status === 'fulfilled' && pgcRes.value) glbPhatGacChuong = pgcRes.value;
+  else console.info('Tượng Phật Gác Chuông: Dùng phiên bản sẵn có.');
 
   if(namRes.status === 'fulfilled') glbNam = namRes.value;
   else { console.warn('Nam GLB lỗi'); glbNam = buildChar(0x4a6ea8); }
