@@ -47,13 +47,21 @@
       color:#f5e0a0; font-size:1em; text-align:center; margin-bottom:5px;
     }
     #btn-rand { background:none; border:none; color:#f5c842; cursor:pointer; font-size:.82em; margin-bottom:14px; }
-    .grow { display:flex; gap:10px; justify-content:center; margin-bottom:22px; }
+    .grow { display:flex; gap:10px; justify-content:center; margin-bottom:14px; }
     .gbtn {
       flex:1; padding:11px; border-radius:10px; border:2px solid #444;
       background:#180f04; color:#888; cursor:pointer; font-size:.95em; transition:.2s;
     }
     .gbtn:hover { border-color:#c8960c; color:#f5c842; }
     .gbtn.sel   { border-color:#f5c842; background:#3a2510; color:#f5c842; }
+    #sel-dest {
+      width:100%; padding:10px 14px; border-radius:8px;
+      border:1px solid #c8960c; background:#0e0804;
+      color:#f5e0a0; font-size:.92em; margin-bottom:20px;
+      cursor:pointer; outline:none; text-align-last:center;
+    }
+    #sel-dest:focus { border-color:#ffe070; box-shadow:0 0 10px rgba(245,200,66,.35); }
+    #sel-dest option { background:#1c1006; color:#f5e0a0; padding:8px; }
     #btn-enter {
       width:100%; padding:12px; border-radius:10px; border:none;
       background:linear-gradient(135deg,#c8960c,#e0b830);
@@ -247,15 +255,26 @@
 <div id="modal-overlay">
   <div id="modal-box">
     <h1>Thực Hành Thiền Tuệ Online</h1>
-    <p>Kính mời quý Phật tử vào Chánh Điện</p>
+    <p id="modal-sub">Kính mời quý Phật tử vào Chánh Điện</p>
     <label class="mlabel">Pháp danh</label>
-    <input id="inp-pd" type="text" placeholder="Nhấn 🎲 để chọn ngẫu nhiên..." maxlength="30">
+    <input id="inp-pd" type="text" placeholder="Nhập pháp danh của bạn..." maxlength="30">
     <button id="btn-rand" onclick="randPD()">🎲 Pháp danh ngẫu nhiên</button>
     <label class="mlabel">Giới tính</label>
     <div class="grow">
       <button class="gbtn sel" id="g-nam" onclick="selG('nam')">🧘 Nam<br><small style="color:#777">Áo lam</small></button>
       <button class="gbtn"     id="g-nu"  onclick="selG('nu')" >🧘‍♀️ Nữ<br><small style="color:#777">Áo hồng</small></button>
     </div>
+    <label class="mlabel">Khu vực muốn đến</label>
+    <select id="sel-dest" onchange="onDestSelectChange(this.value)">
+      <option value="chanh_dien">🏯 Chánh Điện Đại Thiền Đường</option>
+      <option value="quan_am">🕊️ Đài Tượng Bồ Tát Quán Thế Âm</option>
+      <option value="gac_chuong">🔔 Sân Thiền Vườn & Gác Chuông</option>
+      <option value="ho_sen">🌿 Hồ Sen & Giếng Cổ Đá Ong</option>
+      <option value="phat_hoang">🙏 Đài Tượng Phật Hoàng Trần Nhân Tông</option>
+      <option value="bac_ho">🪷 Đài Tượng Chủ Tịch Hồ Chí Minh</option>
+      <option value="tam_quan">⛩️ Đại Cổng Tam Quan</option>
+      <option value="kinh_hanh">🚶 Đường Thiền Hành (Kinh Hành)</option>
+    </select>
     <button id="btn-enter" onclick="enter()">Vào Chánh Điện →</button>
   </div>
 </div>
@@ -3588,19 +3607,51 @@ function updatePlayerSitSkirt(){
   }
 }
 
-function spawnPlayer(){
-  const src=gender==='nam'?glbNam:glbNu;
-  playerMesh=src.clone?src.clone(true):src;
+function spawnPlayer(chosenDest = 'chanh_dien'){
+  const src = gender==='nam' ? glbNam : glbNu;
+  playerMesh = src.clone ? src.clone(true) : src;
   playerMesh.rotation.order = 'YXZ';
-  floorY = HALL_FLOOR_Y;
-  playerMesh.position.set(0, HALL_FLOOR_Y, 3);
-  playerMesh.rotation.y = Math.PI; // Hướng mặt về phía Bàn Thờ Phật trong Chánh Điện
-  playerMesh.traverse(n=>{ if(n.isMesh) n.castShadow=true; });
-  playerMesh.add(makeLabel(window._pdName||'Thiện Tuệ', true));
+
+  if(!chosenDest || chosenDest === 'chanh_dien' || !DESTINATIONS[chosenDest]){
+    floorY = HALL_FLOOR_Y;
+    playerMesh.position.set(0, HALL_FLOOR_Y, 3);
+    playerMesh.rotation.y = Math.PI; // Hướng mặt về phía Bàn Thờ Phật trong Chánh Điện
+    smartCam.orbitAz = 0.0;
+  } else {
+    const dest = DESTINATIONS[chosenDest];
+    const goalNode = NAV_NODES[dest.node] || { x: 0, z: 12.5 };
+    const resolved = dest.autoKinhHanh ? goalNode : resolveFreeStandingSpot(goalNode.x, goalNode.z, dest.lookAt, 'player');
+    floorY = 0.0;
+    playerMesh.position.set(resolved.x, 0.0, resolved.z);
+
+    if(dest.lookAt){
+      playerMesh.rotation.y = Math.atan2(dest.lookAt.x - resolved.x, dest.lookAt.z - resolved.z);
+    }
+  }
+
+  playerMesh.traverse(n => { if(n.isMesh) n.castShadow = true; });
+  playerMesh.add(makeLabel(window._pdName || 'Thiện Tuệ', true));
   scene.add(playerMesh);
 
   playerSitSkirt = createSitRobeSkirt(gender);
   scene.add(playerSitSkirt);
+
+  // Khởi tạo camera bám theo vị trí xuất phát
+  smartCam.trail = [{ x: playerMesh.position.x, z: playerMesh.position.z, y: floorY }];
+  smartCam.forceCut = true;
+
+  // Cập nhật vị trí hiển thị khu vực trên HUD
+  updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
+  setDestHighlight(chosenDest || 'chanh_dien');
+
+  // Nếu chọn nơi đến ngoài Chánh Điện -> kích hoạt góc quay chiêm bái của điểm đến đó
+  if(chosenDest && chosenDest !== 'chanh_dien' && DESTINATIONS[chosenDest]){
+    const dest = DESTINATIONS[chosenDest];
+    triggerDestinationArrivalCam(chosenDest, dest);
+    if(dest.autoKinhHanh){
+      setTimeout(() => { doKinhHanh(); }, 400);
+    }
+  }
 }
 
 // Kiểm tra obj có phải con/cháu của parent không
@@ -7106,7 +7157,7 @@ async function boot(){
   } catch(e){
     pdList=['Thiện Tuệ','Huệ Quang','Minh Đức','Thanh Tâm','Diệu Liên','Quảng Đức','Từ Bi'];
   }
-  randPD();
+  // Giữ ô nhập pháp danh trống 100% khi khởi động, chỉ tạo tên khi người dùng bấm nút 🎲
 
   await loadModels();
   try { buildWallsAndExterior(); console.log('[BOOT] buildWallsAndExterior OK'); }
@@ -7137,16 +7188,44 @@ window.selG=function(g){
   document.getElementById('g-nam').classList.toggle('sel',g==='nam');
   document.getElementById('g-nu' ).classList.toggle('sel',g==='nu');
 };
+window.onDestSelectChange=function(destVal){
+  const btn = document.getElementById('btn-enter');
+  const sub = document.getElementById('modal-sub');
+  const names = {
+    chanh_dien: 'Vào Chánh Điện →',
+    quan_am:    'Đến Đài Quán Thế Âm →',
+    gac_chuong: 'Đến Sân Vườn Gác Chuông →',
+    ho_sen:     'Đến Hồ Sen & Giếng Cổ →',
+    phat_hoang: 'Đến Đài Phật Hoàng →',
+    bac_ho:     'Đến Đài Bác Hồ →',
+    tam_quan:   'Đến Cổng Tam Quan →',
+    kinh_hanh:  'Vào Đường Kinh Hành →'
+  };
+  const subTexts = {
+    chanh_dien: 'Kính mời quý Phật tử vào Chánh Điện',
+    quan_am:    'Kính mời quý Phật tử chiêm bái Bồ Tát Quán Thế Âm',
+    gac_chuong: 'Kính mời quý Phật tử vãng cảnh Sân Thiền & Gác Chuông',
+    ho_sen:     'Kính mời quý Phật tử tĩnh tâm bên Hồ Sen & Giếng Cổ',
+    phat_hoang: 'Kính mời quý Phật tử chiêm bái Phật Hoàng Trần Nhân Tông',
+    bac_ho:     'Kính mời quý Phật tử viếng Đài Bác Hồ',
+    tam_quan:   'Kính mời quý Phật tử bước qua Đại Cổng Tam Quan',
+    kinh_hanh:  'Kính mời quý Phật tử bước vào thời khóa Kinh Hành'
+  };
+  if(btn) btn.textContent = names[destVal] || 'Bắt đầu hành hương →';
+  if(sub) sub.textContent = subTexts[destVal] || 'Kính mời quý Phật tử viếng Chùa';
+};
 window.enter=function(){
   const v=document.getElementById('inp-pd').value.trim();
   if(!v){ toast('Vui lòng nhập Pháp Danh 🙏'); return; }
   window._pdName=v;
   const pdEl = document.getElementById('pd-display');
   if(pdEl) pdEl.textContent=v;
+  const chosenDest = document.getElementById('sel-dest') ? document.getElementById('sel-dest').value : 'chanh_dien';
   document.getElementById('modal-overlay').style.display='none';
   document.getElementById('hud').style.display='block';
   ensureAmbientPlaying();
-  spawnPlayer(); spawnGhosts();
+  spawnPlayer(chosenDest);
+  spawnGhosts();
   updateLiveMeditationCount();
 };
 
