@@ -241,6 +241,94 @@
       opacity:0; transition:opacity .3s; pointer-events:none; z-index:200;
       letter-spacing:.1em;
     }
+
+    /* Modal Backdrop chung */
+    .modal-backdrop {
+      position:fixed; inset:0; background:rgba(0,0,0,0.72);
+      display:none; align-items:center; justify-content:center;
+      z-index:9999; backdrop-filter:blur(5px);
+      transition:opacity .25s ease;
+    }
+    .modal-backdrop.show { display:flex; }
+    .modal-close-btn {
+      position:absolute; top:12px; right:14px;
+      width:32px; height:32px; border-radius:50%;
+      background:rgba(200,150,12,0.15); border:1px solid #c8960c;
+      color:#f5c842; font-size:1.15em; line-height:30px; text-align:center;
+      cursor:pointer; transition:.18s; user-select:none;
+    }
+    .modal-close-btn:hover {
+      background:rgba(200,150,12,0.4); color:#fff; transform:scale(1.08);
+    }
+
+    /* Modal Thùng Công Đức */
+    .congduc-box {
+      position:relative; width:92%; max-width:760px; max-height:90vh; overflow-y:auto;
+      background:#161310; border:2px solid #c8960c; border-radius:18px;
+      box-shadow:0 12px 40px rgba(0,0,0,.9); padding:26px 28px 22px;
+      color:#f5e0a0; font-family:sans-serif; text-align:center;
+    }
+    .congduc-title {
+      font-size:1.35em; font-weight:700; color:#f5c842; margin-bottom:4px;
+      letter-spacing:.05em; text-transform:uppercase;
+      text-shadow:0 2px 10px rgba(245,200,66,0.3);
+    }
+    .congduc-sub {
+      font-size:.84em; color:#d4c29c; margin-bottom:20px; font-style:italic;
+    }
+    .congduc-grid {
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr));
+      gap:18px; text-align:left; margin-bottom:16px;
+    }
+    .congduc-card {
+      background:rgba(30, 24, 18, 0.85); border:1px solid rgba(200,150,12,0.45);
+      border-radius:14px; padding:16px 18px; display:flex; flex-direction:column;
+      justify-content:space-between; box-shadow:0 4px 16px rgba(0,0,0,0.4);
+      transition:border-color .2s;
+    }
+    .congduc-card:hover {
+      border-color:#f5c842;
+    }
+    .card-badge {
+      display:inline-block; font-size:.78em; font-weight:700; color:#f5c842;
+      background:rgba(200,150,12,0.18); border:1px solid #c8960c;
+      padding:3px 10px; border-radius:12px; margin-bottom:10px;
+    }
+    .card-row { margin-bottom:7px; font-size:.83em; line-height:1.42; }
+    .card-label { color:#a8987b; font-size:.88em; }
+    .card-val { color:#fff; font-weight:600; word-break:break-word; }
+    .card-stk {
+      font-size:1.18em; color:#ffd768; font-weight:700; letter-spacing:.06em;
+      font-family:monospace; user-select:all;
+    }
+    .qr-box {
+      text-align:center; margin:10px 0 12px; background:#fff; border-radius:10px;
+      padding:8px; display:inline-block; align-self:center;
+      box-shadow:0 4px 12px rgba(0,0,0,0.5);
+    }
+    .qr-box img {
+      width:150px; height:150px; display:block; object-fit:contain;
+    }
+    .btn-copy {
+      display:flex; align-items:center; justify-content:center; gap:6px;
+      background:rgba(200,150,12,0.22); border:1px solid #c8960c;
+      border-radius:10px; padding:8px 12px; color:#f5c842; font-size:.82em;
+      font-weight:600; cursor:pointer; transition:.15s; user-select:none;
+    }
+    .btn-copy:hover {
+      background:rgba(200,150,12,0.5); color:#fff;
+    }
+    .congduc-footer {
+      font-size:.82em; color:#cbb279; margin-top:8px; border-top:1px dashed rgba(200,150,12,0.3);
+      padding-top:10px; font-style:italic;
+    }
+
+    /* Khung Đóng Góp Zen để trống hoàn toàn 100% không có chữ */
+    .donggop-zen-box {
+      position:relative; width:440px; height:300px; max-width:90vw; max-height:80vh;
+      background:#14110e; border:2px solid #c8960c; border-radius:18px;
+      box-shadow:0 12px 50px rgba(0,0,0,.95), inset 0 0 30px rgba(200,150,12,0.06);
+    }
   </style>
 </head>
 <body>
@@ -372,10 +460,82 @@
     <div class="abtn" id="b-thien"     onclick="doThien()">    <span class="ico">🧘</span>Tọa Thiền</div>
     <div class="abtn" id="b-kinh"      onclick="doKinhHanh()"> <span class="ico">🚶</span>Kinh Hành</div>
     <div class="abtn" id="b-trinhphap" onclick="doTrinhPhap()"><span class="ico">🕊️</span><span>Trình Pháp</span><span class="sub-lbl">(Tư vấn trực tiếp)</span></div>
+    <div class="abtn" id="b-donggop"   onclick="doDongGop()"><span class="ico">🪷</span><span>Đóng góp</span><span class="sub-lbl">(Xây Dựng Thiền Viện Online)</span></div>
   </div>
   <div id="hud-hint" style="display:none;"></div>
   <div id="ambient-wave-ind" onclick="ensureAmbientPlaying()" title="Tín hiệu nội bộ: Âm thanh nền Thiền (Ambient ThienNCL.MP3)">
     <span class="wbar"></span><span class="wbar"></span><span class="wbar"></span><span class="wbar"></span>
+  </div>
+</div>
+
+<!-- Modal Thùng Công Đức -->
+<div id="modal-congduc" class="modal-backdrop" onclick="if(event.target===this)closeCongDucModal()">
+  <div class="congduc-box">
+    <div class="modal-close-btn" onclick="closeCongDucModal()">✕</div>
+    <div class="congduc-title">🪙 CÔNG ĐỨC & CÚNG DƯỜNG TAM BẢO</div>
+    <div class="congduc-sub">Tùy hỷ phát tâm hộ trì Chánh Pháp & Chung tay ủng hộ đồng bào</div>
+    <div class="congduc-grid">
+      <!-- Thẻ 1: Giáo Hội Phật Giáo Việt Nam -->
+      <div class="congduc-card">
+        <div>
+          <div class="card-badge">🏛️ GIÁO HỘI PHẬT GIÁO VIỆT NAM</div>
+          <div class="card-row">
+            <div class="card-label">Tên tài khoản:</div>
+            <div class="card-val">Văn phòng Trung ương Giáo hội Phật giáo Việt Nam</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label">Ngân hàng:</div>
+            <div class="card-val">VietinBank (Ngân hàng TMCP Công Thương Việt Nam)</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label">Số tài khoản:</div>
+            <div class="card-stk" id="stk-ghpgvn">120000000315</div>
+          </div>
+        </div>
+        <div class="qr-box">
+          <img src="https://img.vietqr.io/image/ICB-120000000315-compact2.png?amount=0&addInfo=Phat%20tu%20ThienVienOnline%20cung%20duong&accountName=VP%20TW%20GIAO%20HOI%20PHAT%20GIAO%20VN" alt="VietQR GHPGVN" loading="lazy" />
+        </div>
+        <div class="btn-copy" onclick="copySTK('120000000315', this)">📋 Sao chép STK</div>
+      </div>
+
+      <!-- Thẻ 2: Mặt Trận Tổ Quốc Việt Nam -->
+      <div class="congduc-card">
+        <div>
+          <div class="card-badge">🇻🇳 MẶT TRẬN TỔ QUỐC VIỆT NAM</div>
+          <div class="card-row">
+            <div class="card-label">Tên tài khoản:</div>
+            <div class="card-val">Ban Vận động cứu trợ Trung ương</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label">Ngân hàng:</div>
+            <div class="card-val">VietinBank (Ngân hàng TMCP Công Thương Việt Nam)</div>
+          </div>
+          <div class="card-row">
+            <div class="card-label">Số tài khoản (VND):</div>
+            <div class="card-stk" id="stk-mttq-vnd">111602391111 <span style="font-size:0.75em;color:#cbb279;font-weight:normal;">(CT1111)</span></div>
+          </div>
+          <div class="card-row">
+            <div class="card-label">Số tài khoản (USD):</div>
+            <div class="card-stk" style="font-size:1.05em;" id="stk-mttq-usd">110630051111</div>
+          </div>
+        </div>
+        <div class="qr-box">
+          <img src="https://img.vietqr.io/image/ICB-111602391111-compact2.png?amount=0&addInfo=Ung%20ho%20cuu%20tro%20dong%20bao&accountName=BAN%20VAN%20DONG%20CUU%20TRO%20TW" alt="VietQR MTTQ" loading="lazy" />
+        </div>
+        <div style="display:flex;gap:6px;">
+          <div class="btn-copy" style="flex:1;" onclick="copySTK('111602391111', this)">📋 STK VND</div>
+          <div class="btn-copy" style="flex:1;" onclick="copySTK('110630051111', this)">📋 STK USD</div>
+        </div>
+      </div>
+    </div>
+    <div class="congduc-footer">🙏 Công đức vô lượng — Nam Mô Bổn Sư Thích Ca Mâu Ni Phật 🙏</div>
+  </div>
+</div>
+
+<!-- Modal Đóng Góp Xây Dựng Thiền Viện (Khung Zen để trống 100% không có chữ) -->
+<div id="modal-donggop" class="modal-backdrop" onclick="if(event.target===this)closeDongGopModal()">
+  <div class="donggop-zen-box">
+    <div class="modal-close-btn" onclick="closeDongGopModal()">✕</div>
   </div>
 </div>
 
@@ -445,6 +605,7 @@ const feetRay = new THREE.Raycaster(
 let sceneFloorMeshes = [];   // sàn + bồ đoàn cho feetRay
 let wallColliderMeshes = []; // chỉ tường & mái Chánh điện cho _camRay (tránh giật camera ngoài vườn)
 const _camRay = new THREE.Raycaster(); // raycast chặn camera xuyên tường
+let donationBoxMeshes = []; // Các mesh của Thùng Công Đức 3D để bắt sự kiện click
 
 // ═══════════════════════════════════════════════════════════
 //  SMART TRAIL & CORRIDOR CAMERA (CAMERA BÁM VẾT CHÂN & HÀNH LANG 2D)
@@ -1933,8 +2094,82 @@ function buildWallsAndExterior(){
     addStoneLantern(cx + 3.8, cz + 2.8);
   }
 
+  // ── 4C. THÙNG CÔNG ĐỨC 3D (CẠNH ĐÀI TƯỢNG BỒ TÁT QUÁN THẾ ÂM: X=8.6, Z=25.3) ──
+  function addDonationBox(cx, cz){
+    const dg = new THREE.Group();
+    dg.position.set(cx, 0, cz);
+
+    // 1. Bệ đá granite sẫm màu
+    const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.10, 0.62), stoneGreyMat);
+    baseMesh.position.y = 0.05;
+    baseMesh.castShadow = true; baseMesh.receiveShadow = true;
+    dg.add(baseMesh);
+
+    // 2. Thùng gỗ sơn then nâu sẫm
+    const boxMat = new THREE.MeshStandardMaterial({ color: 0x3d140b, roughness: 0.45, metalness: 0.1 });
+    const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.70, 0.50), boxMat);
+    boxMesh.position.y = 0.10 + 0.35; // y = 0.45
+    boxMesh.castShadow = true; boxMesh.receiveShadow = true;
+    dg.add(boxMesh);
+
+    // 3. Mái nắp thùng có viền đồng vàng
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x2e0f07, roughness: 0.4, metalness: 0.2 });
+    const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.55), lidMat);
+    lidMesh.position.y = 0.83;
+    lidMesh.castShadow = true;
+    dg.add(lidMesh);
+
+    // Gờ trang trí đỉnh nắp thùng
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xc8960c, roughness: 0.3, metalness: 0.7 });
+    const rimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.02, 0.48), rimMat);
+    rimMesh.position.y = 0.87;
+    dg.add(rimMesh);
+
+    // Khe bỏ tiền công đức trên nóc thùng
+    const slotMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.95 });
+    const slotMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.015, 0.035), slotMat);
+    slotMesh.position.y = 0.881;
+    dg.add(slotMesh);
+
+    // 4. Biển chữ vàng "CÔNG ĐỨC" trên mặt trước thùng (quay về hướng Nam, z = +0.252)
+    const signCv = document.createElement('canvas');
+    signCv.width = 256; signCv.height = 128;
+    const sCtx = signCv.getContext('2d');
+    sCtx.fillStyle = '#220804';
+    sCtx.fillRect(0, 0, 256, 128);
+    sCtx.strokeStyle = '#c8960c';
+    sCtx.lineWidth = 6;
+    sCtx.strokeRect(6, 6, 244, 116);
+    sCtx.strokeStyle = '#f5c842';
+    sCtx.lineWidth = 2;
+    sCtx.strokeRect(12, 12, 232, 104);
+    sCtx.fillStyle = '#f5c842';
+    sCtx.font = 'bold 36px "Segoe UI", Arial, sans-serif';
+    sCtx.textAlign = 'center';
+    sCtx.textBaseline = 'middle';
+    sCtx.fillText('CÔNG ĐỨC', 128, 64);
+    const boxSignTex = new THREE.CanvasTexture(signCv);
+    boxSignTex.colorSpace = THREE.SRGBColorSpace;
+    const signMat = new THREE.MeshStandardMaterial({ map: boxSignTex, roughness: 0.4 });
+    const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.18), signMat);
+    signMesh.position.set(0, 0.52, 0.252);
+    dg.add(signMesh);
+
+    // Ổ khóa đồng giả cổ phía trước
+    const lockMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.35, metalness: 0.8 });
+    const lockMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 12), lockMat);
+    lockMesh.position.set(0, 0.72, 0.254);
+    dg.add(lockMesh);
+
+    g.add(dg);
+    donationBoxMeshes.push(boxMesh, lidMesh, baseMesh, signMesh);
+  }
+
   // Xây dựng Đài Tượng Bồ Tát Quán Thế Âm (Vườn Nam: X=6.5, Z=25.8)
   buildQuanAmPlaza(6.5, 25.8, glbQuanAm);
+
+  // Thùng Công Đức bên cạnh, hơi lùi phía sau Tượng Quán Thế Âm (X=8.6, Z=25.3)
+  addDonationBox(8.6, 25.3);
 
   // Lư hương chính tại sân chùa (z = 15.2) & đôi đèn đá đặt trên thảm cỏ xanh phía Nam cổng Nội Tự (z = 23.8)
   addIncenseBurner(0, 15.2);
@@ -2195,6 +2430,47 @@ function buildWallsAndExterior(){
   addCompoundWallSegment(-13.5, 22.5, -2.3, 22.5, 1.0);
   addCompoundWallSegment(  2.3, 22.5, 13.5, 22.5, 1.0);
   addSideArchGate(0, 22.5, 0, 'CHÁNH NIỆM & BUÔNG BỎ');
+
+  // Đôi Tôn Tượng Phật Chó chào đón hai bên trước Cổng Chánh Niệm & Buông Bỏ
+  function addGateGuardStatues(){
+    const baseMat = new THREE.MeshLambertMaterial({ color: 0x3d3835 });
+    const trimMat = new THREE.MeshLambertMaterial({ color: 0x6e6660 });
+    const configs = [
+      { x: -2.15, z: 23.35, rotY: -0.32 }, // Bên Trái (Tây) - quay hơi chếch vào lối đi chào khách
+      { x:  2.15, z: 23.35, rotY:  0.32 }  // Bên Phải (Đông) - quay hơi chếch vào lối đi chào khách
+    ];
+    configs.forEach(cfg => {
+      const sg = new THREE.Group();
+      sg.position.set(cfg.x, 0, cfg.z);
+
+      // Bệ đá đặt tượng giật 2 cấp vững chãi
+      const pedBase = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.72), baseMat);
+      pedBase.position.y = 0.08; pedBase.receiveShadow = true; sg.add(pedBase);
+      const pedTop = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), trimMat);
+      pedTop.position.y = 0.20; pedTop.receiveShadow = true; sg.add(pedTop);
+
+      if(glbPhatCho){
+        const st = glbPhatCho.clone(true);
+        st.position.set(0, 0.24, 0);
+        st.rotation.y = cfg.rotY;
+        st.scale.setScalar(0.68);
+        st.traverse(n => {
+          if(n.isMesh){
+            n.castShadow = true;
+            n.receiveShadow = true;
+            if(n.material){
+              n.material.transparent = true;
+              n.material.alphaTest = 0.05;
+              n.material.depthWrite = true;
+            }
+          }
+        });
+        sg.add(st);
+      }
+      g.add(sg);
+    });
+  }
+  addGateGuardStatues();
 
   // 2. Mặt Tây Sân Chánh Điện (x = -13.5) — Mở 2 Cổng Vòm sang Đài Phật Hoàng (z=0.8) & Đường Kinh Hành (z=12.5)
   addCompoundWallSegment(-13.5, -7.0, -13.5, -1.5, 1.0);
@@ -2498,14 +2774,7 @@ function buildWallsAndExterior(){
     shelfLTrim.position.set(-34.6, 0.10 + 0.42, 2.40);
     libGroup.add(shelfLTrim);
 
-    if(glbPhatDuocSu){
-      prepareStatue(glbPhatDuocSu, 0.42, -34.6, 0.54, 1.70, Math.PI / 2.3);
-    }
-    if(glbPhatCho){
-      prepareStatue(glbPhatCho, 0.70, -34.6, 0.54, 3.10, Math.PI / 2);
-    }
-
-    // (C) CÁNH PHẢI (PHÍA NAM): KỆ TRƯNG BÀY PHẬT TỪ BI & MẸ BỒNG CON
+    // (C) CÁNH PHẢI (PHÍA NAM): KỆ TRƯNG BÀY KINH TẠNG & PHÁP BẢO
     const shelfRight = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 3.40), woodDarkMat);
     shelfRight.position.set(-34.6, 0.10 + 0.42/2, 8.60);
     shelfRight.castShadow = true; shelfRight.receiveShadow = true;
@@ -2513,13 +2782,6 @@ function buildWallsAndExterior(){
     const shelfRTrim = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.04, 3.44), goldMat);
     shelfRTrim.position.set(-34.6, 0.10 + 0.42, 8.60);
     libGroup.add(shelfRTrim);
-
-    if(glbPhatTinhYeu){
-      prepareStatue(glbPhatTinhYeu, 0.55, -34.6, 0.54, 7.90, Math.PI / 2);
-    }
-    if(glbMeBongCon){
-      prepareStatue(glbMeBongCon, 0.46, -34.6, 0.54, 9.30, Math.PI / 1.7);
-    }
 
     // (D) KHU VỰC TRUNG TÂM: BÀN TRÀ THIỀN & TỌA CỤ ĐỌC KINH
     // Chiếu cói Tatami
@@ -5012,6 +5274,48 @@ function doTrinhPhap(){
 }
 window.doTrinhPhap = doTrinhPhap;
 
+// ── CÁC HÀM XỬ LÝ MODAL THÙNG CÔNG ĐỨC & ĐÓNG GÓP ZEN ──
+window.openCongDucModal = function(){
+  const m = document.getElementById('modal-congduc');
+  if(m) m.classList.add('show');
+};
+window.closeCongDucModal = function(){
+  const m = document.getElementById('modal-congduc');
+  if(m) m.classList.remove('show');
+};
+
+window.doDongGop = function(){
+  const m = document.getElementById('modal-donggop');
+  if(m) m.classList.add('show');
+};
+window.closeDongGopModal = function(){
+  const m = document.getElementById('modal-donggop');
+  if(m) m.classList.remove('show');
+};
+
+window.copySTK = function(stk, btn){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(stk).then(()=>{
+      const oldHtml = btn.innerHTML;
+      btn.innerHTML = '✅ Đã sao chép!';
+      btn.style.background = 'rgba(76, 175, 80, 0.45)';
+      btn.style.borderColor = '#81c784';
+      btn.style.color = '#fff';
+      toast('✅ Đã sao chép STK: ' + stk, 2200);
+      setTimeout(()=>{
+        btn.innerHTML = oldHtml;
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 2000);
+    }).catch(()=>{
+      toast('STK: ' + stk, 4000);
+    });
+  } else {
+    toast('STK: ' + stk, 4000);
+  }
+};
+
 // ═══════════════════════════════════════════════════════════
 //  TOAST
 // ═══════════════════════════════════════════════════════════
@@ -5096,11 +5400,13 @@ function canMoveTo(nx, nz){
   // 10. Không bước xuyên qua Đài Tượng & Bệ Sen Bồ Tát Quán Thế Âm (tâm 6.5, 25.8, bán kính bảo vệ 1.75m)
   if(Math.hypot(nx - 6.5, nz - 25.8) < 1.75) return false;
 
-  // 11. Không bước xuyên qua Lư hương & 2 Đèn đá Đài Bồ Tát Quán Thế Âm + Đèn đá Cổng Nam
+  // 11. Không bước xuyên qua Lư hương & 2 Đèn đá Đài Bồ Tát Quán Thế Âm + Đèn đá Cổng Nam + Thùng Công Đức
+  if(Math.hypot(nx - 8.6, nz - 25.3) < 0.55) return false; // Thùng Công Đức cạnh Đài Quan Âm
   if(Math.hypot(nx - 6.5, nz - 27.4) < 0.85) return false; // Lư hương Quan Âm
   if(Math.hypot(nx - 2.7, nz - 28.6) < 0.65) return false; // Đèn đá Tây Nam Quan Âm
   if(Math.hypot(nx - 10.3, nz - 28.6) < 0.65) return false; // Đèn đá Đông Nam Quan Âm
   if(Math.hypot(Math.abs(nx) - 3.0, nz - 23.8) < 0.65) return false; // 2 Đèn đá Nam Cổng Nội Tự
+  if(Math.hypot(Math.abs(nx) - 2.15, nz - 23.35) < 0.55) return false; // 2 Tượng Phật Chó chào đón Cổng Nội Tự
 
   // 12. Thư Viện Pháp Bảo (x ∈ [-36.8, -30.0], z ∈ [0.5, 10.5] - Mặt tiền mở thoáng hoàn toàn)
   if(nx <= -30.0 && nx >= -37.0 && nz >= 0.35 && nz <= 10.65){
@@ -5299,6 +5605,8 @@ const STATIC_OBSTACLES = [
   { x:   0.0, z: 15.2, r: 0.95 }, // Lư hương chính sân chùa
   { x:  -3.0, z: 23.8, r: 0.65 }, // Đèn đá trên thảm cỏ Nam cổng Nội Tự
   { x:   3.0, z: 23.8, r: 0.65 },
+  { x: -2.15, z: 23.35, r: 0.55 }, // Tượng Phật Chó chào đón bên Tây Cổng Chánh Niệm
+  { x:  2.15, z: 23.35, r: 0.55 }, // Tượng Phật Chó chào đón bên Đông Cổng Chánh Niệm
   { x: -22.0, z: -3.0, r: 0.95 }, // Lư hương Đài Phật Hoàng
   { x: -24.8, z:  8.2, r: 0.65 }, // Đèn đá trên thảm cỏ Đài Phật Hoàng
   { x: -19.2, z:  8.2, r: 0.65 },
@@ -5318,6 +5626,7 @@ const STATIC_OBSTACLES = [
   { x:   6.5, z: 27.4, r: 0.95 }, // Lư hương Đài Bồ Tát Quán Thế Âm
   { x:   2.7, z: 28.6, r: 0.70 }, // Đèn đá Tây Nam Đài Bồ Tát Quán Thế Âm
   { x:  10.3, z: 28.6, r: 0.70 }, // Đèn đá Đông Nam Đài Bồ Tát Quán Thế Âm
+  { x:   8.6, z: 25.3, r: 0.55 }, // Thùng Công Đức cạnh Đài Tượng Quán Thế Âm
 ];
 
 // Kiểm tra tọa độ (x, z) có đang ở trong phễu đi qua khe cửa / cổng vòm hay không (để giữ thẳng hướng tâm cửa, không lách lệch vào tường)
@@ -7961,6 +8270,46 @@ function initThree(){
   renderer.domElement.addEventListener('wheel', ()=>{
     smartCam.userOverride  = true;
     smartCam.overrideTimer = smartCam.OVERRIDE_SEC;
+  });
+
+  // ── Raycaster Click & Hover cho Thùng Công Đức 3D ──
+  let _boxDownPos = { x: 0, y: 0 };
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    _boxDownPos.x = e.clientX;
+    _boxDownPos.y = e.clientY;
+  });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (Math.hypot(e.clientX - _boxDownPos.x, e.clientY - _boxDownPos.y) < 7) {
+      if (!cam || donationBoxMeshes.length === 0) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      const mouse = new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      const clickRay = new THREE.Raycaster();
+      clickRay.setFromCamera(mouse, cam);
+      const hits = clickRay.intersectObjects(donationBoxMeshes, true);
+      if (hits.length > 0) {
+        window.openCongDucModal();
+      }
+    }
+  });
+
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if(!cam || donationBoxMeshes.length === 0 || _mouseDown) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    const hoverRay = new THREE.Raycaster();
+    hoverRay.setFromCamera(mouse, cam);
+    const hits = hoverRay.intersectObjects(donationBoxMeshes, true);
+    if(hits.length > 0){
+      renderer.domElement.style.cursor = 'pointer';
+    } else if(renderer.domElement.style.cursor === 'pointer'){
+      renderer.domElement.style.cursor = '';
+    }
   });
 
   window.addEventListener('keydown',e=>{
