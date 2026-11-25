@@ -426,7 +426,11 @@ let glbPhatNgoc = null, glbPhatDuocSu = null, glbPhatCho = null, glbPhatTinhYeu 
 // Thầy chỉ cần thả ảnh vào thư mục AnhTrienLam (đổi tên 1.jpg..34.jpg) hoặc điền đường dẫn trong gallery_config.js
 const GALLERY_ARTWORKS = (typeof window !== 'undefined' && window.GALLERY_ARTWORKS) ? window.GALLERY_ARTWORKS : {};
 let suPhuObj = null;
-const SU_PHU_POS = { x: 0.0, z: -4.85 }; // Vị trí Tòa Tọa Cụ của Sư Phụ lùi 1 ô gạch so với hàng bồ đoàn trên cùng (rz=-3.2), quay mặt xuống đại chúng
+const SU_PHU_POS = { x: 0.0, z: -4.85 }; // Vị trí Tòa Tọa Cụ của Sư Phụ trong Chánh Điện
+let suHoPhapObj = null;
+const SU_HO_PHAP_POS = { x: -33.20, z: 2.40 }; // Sư Hộ Pháp tại Thư Viện Pháp Bảo
+let suHoTongObj = null;
+const SU_HO_TONG_POS = { x: -35.20, z: 12.00 }; // Sư Hộ Tông tại Triển Lãm Pháp Bảo Tranh Nghệ Thuật
 const keys = {};
 let animTime = 0;
 let mainState = 'idle'; // idle | walk | sit | bow_seq | kinh_hanh
@@ -2570,6 +2574,26 @@ function buildWallsAndExterior(){
       });
     });
 
+    // (F) TÒA TỌA CỤ & BỒ ĐOÀN DÀNH CHO SƯ HỘ PHÁP (Quay mặt về hướng tượng Phật Hoàng Trần Nhân Tông)
+    const rotHP = Math.atan2(-22.0 - SU_HO_PHAP_POS.x, -5.5 - SU_HO_PHAP_POS.z);
+    const seatGroupHP = new THREE.Group();
+    seatGroupHP.position.set(SU_HO_PHAP_POS.x, 0.08, SU_HO_PHAP_POS.z);
+    seatGroupHP.rotation.y = rotHP;
+
+    const masterBaseMatHP = new THREE.MeshLambertMaterial({ color: 0x7c1c18 });
+    const masterRimMatHP  = new THREE.MeshLambertMaterial({ color: 0xd8a838 });
+    const matBroHP = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.022, 0.96), masterRimMatHP);
+    matBroHP.position.set(0, 0.011, 0); matBroHP.receiveShadow = true;
+    seatGroupHP.add(matBroHP);
+    const matInnerHP = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.026, 0.86), masterBaseMatHP);
+    matInnerHP.position.set(0, 0.013, 0); matInnerHP.receiveShadow = true;
+    seatGroupHP.add(matInnerHP);
+    const cushionHP = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.12, 24), bdMat);
+    cushionHP.position.set(0, 0.06, 0); cushionHP.castShadow = true; cushionHP.receiveShadow = true;
+    seatGroupHP.add(cushionHP);
+    sceneFloorMeshes.push(cushionHP);
+    libGroup.add(seatGroupHP);
+
     g.add(libGroup);
   }
   buildDharmaLibrary();
@@ -2912,6 +2936,26 @@ function buildWallsAndExterior(){
       addFrame916(`phai_top_${colIdx+1}`, px, yTop, 20.67, Math.PI, colIdx + 24);
       addFrame916(`phai_bot_${colIdx+1}`, px, yBot, 20.67, Math.PI, colIdx + 29);
     });
+
+    // 13. TÒA TỌA CỤ & BỒ ĐOÀN DÀNH CHO SƯ HỘ TÔNG (Quay mặt về hướng tượng Phật Hoàng Trần Nhân Tông)
+    const rotHT = Math.atan2(-22.0 - SU_HO_TONG_POS.x, -5.5 - SU_HO_TONG_POS.z);
+    const seatGroupHT = new THREE.Group();
+    seatGroupHT.position.set(SU_HO_TONG_POS.x, 0.08, SU_HO_TONG_POS.z);
+    seatGroupHT.rotation.y = rotHT;
+
+    const masterBaseMatHT = new THREE.MeshLambertMaterial({ color: 0x7c1c18 });
+    const masterRimMatHT  = new THREE.MeshLambertMaterial({ color: 0xd8a838 });
+    const matBroHT = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.022, 0.96), masterRimMatHT);
+    matBroHT.position.set(0, 0.011, 0); matBroHT.receiveShadow = true;
+    seatGroupHT.add(matBroHT);
+    const matInnerHT = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.026, 0.86), masterBaseMatHT);
+    matInnerHT.position.set(0, 0.013, 0); matInnerHT.receiveShadow = true;
+    seatGroupHT.add(matInnerHT);
+    const cushionHT = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.12, 24), bdMat);
+    cushionHT.position.set(0, 0.06, 0); cushionHT.castShadow = true; cushionHT.receiveShadow = true;
+    seatGroupHT.add(cushionHT);
+    sceneFloorMeshes.push(cushionHT);
+    galGroup.add(seatGroupHT);
 
     g.add(galGroup);
   }
@@ -4386,6 +4430,36 @@ function spawnGhosts(){
     suPhuObj = { m: spMesh, lbl: spLbl, baseY: spBaseY };
   }
 
+  // 1B. Khởi tạo SƯ HỘ PHÁP tại Thư Viện Pháp Bảo
+  if(glbSuPhu && !suHoPhapObj){
+    const hpMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
+    hpMesh.rotation.order = 'YXZ';
+    const hpBaseY = 0.08 + 0.12; // Sàn Thư Viện (0.08m) + Bồ đoàn (0.12m)
+    hpMesh.position.set(SU_HO_PHAP_POS.x, hpBaseY, SU_HO_PHAP_POS.z);
+    // Quay mặt về hướng tượng Phật Hoàng Trần Nhân Tông (-22.0, -5.5)
+    hpMesh.rotation.y = Math.atan2(-22.0 - SU_HO_PHAP_POS.x, -5.5 - SU_HO_PHAP_POS.z);
+    hpMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+    const hpLbl = makeLabel('Sư Hộ Pháp', false, true);
+    hpMesh.add(hpLbl);
+    scene.add(hpMesh);
+    suHoPhapObj = { m: hpMesh, lbl: hpLbl, baseY: hpBaseY };
+  }
+
+  // 1C. Khởi tạo SƯ HỘ TÔNG tại Triển Lãm Pháp Bảo Tranh Nghệ Thuật
+  if(glbSuPhu && !suHoTongObj){
+    const htMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
+    htMesh.rotation.order = 'YXZ';
+    const htBaseY = 0.08 + 0.12; // Sàn Triển Lãm (0.08m) + Bồ đoàn (0.12m)
+    htMesh.position.set(SU_HO_TONG_POS.x, htBaseY, SU_HO_TONG_POS.z);
+    // Quay mặt về hướng tượng Phật Hoàng Trần Nhân Tông (-22.0, -5.5)
+    htMesh.rotation.y = Math.atan2(-22.0 - SU_HO_TONG_POS.x, -5.5 - SU_HO_TONG_POS.z);
+    htMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+    const htLbl = makeLabel('Sư Hộ Tông', false, true);
+    htMesh.add(htLbl);
+    scene.add(htMesh);
+    suHoTongObj = { m: htMesh, lbl: htLbl, baseY: htBaseY };
+  }
+
   GHOSTS.forEach((gd, idx)=>{
     const src=gd.g==='nam'?glbNam:glbNu;
     if(!src) return;
@@ -5014,8 +5088,10 @@ function canMoveTo(nx, nz){
   // 8. Không leo lên nền đá Gác Chuông (tâm 10.2, 17.0, rộng 5.2x5.2m -> x ∈ [7.60, 12.80], z ∈ [14.40, 19.60])
   if(nx >= 7.30 && nx <= 13.10 && nz >= 14.10 && nz <= 19.90) return false;
 
-  // 9. Không bước qua Tòa Tọa Cụ & Sư Phụ (bức tường vô hình bao quanh thảm ngồi)
+  // 9. Không bước qua Tòa Tọa Cụ & Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông (bức tường vô hình bao quanh thảm ngồi, bán kính 1.10m)
   if(Math.hypot(nx - SU_PHU_POS.x, nz - SU_PHU_POS.z) < 1.10) return false;
+  if(Math.hypot(nx - SU_HO_PHAP_POS.x, nz - SU_HO_PHAP_POS.z) < 1.10) return false;
+  if(Math.hypot(nx - SU_HO_TONG_POS.x, nz - SU_HO_TONG_POS.z) < 1.10) return false;
 
   // 10. Không bước xuyên qua Đài Tượng & Bệ Sen Bồ Tát Quán Thế Âm (tâm 6.5, 25.8, bán kính bảo vệ 1.75m)
   if(Math.hypot(nx - 6.5, nz - 25.8) < 1.75) return false;
@@ -5034,6 +5110,8 @@ function canMoveTo(nx, nz){
     if(nz < 0.65) return false;
     // Vách Phải (Nam):
     if(nz > 10.35) return false;
+    // Tòa Tọa Cụ & Sư Hộ Pháp (bức tường vô hình bán kính 1.10m):
+    if(Math.hypot(nx - SU_HO_PHAP_POS.x, nz - SU_HO_PHAP_POS.z) < 1.10) return false;
     // Bàn thờ Trung Tâm & Bệ Phật Ngọc:
     if(nx < -34.60 && Math.abs(nz - 5.5) < 1.05) return false;
     // Kệ sách 2 bên hông:
@@ -5050,6 +5128,8 @@ function canMoveTo(nx, nz){
     if(nz < 10.92) return false;
     // Vách Phải (Nam):
     if(nz > 20.62) return false;
+    // Tòa Tọa Cụ & Sư Hộ Tông (bức tường vô hình bán kính 1.10m):
+    if(Math.hypot(nx - SU_HO_TONG_POS.x, nz - SU_HO_TONG_POS.z) < 1.10) return false;
     // Băng ghế dài giữa phòng (x: -33.5, z: 15.77, rộng 0.70m x dài 4.2m):
     if(Math.abs(nx - (-33.5)) < 0.50 && Math.abs(nz - 15.77) < 2.25) return false;
   }
@@ -5230,6 +5310,8 @@ const STATIC_OBSTACLES = [
   { x:  -6.2, z:  3.5, r: 0.56 },
   { x:   6.2, z:  3.5, r: 0.56 },
   { x: SU_PHU_POS.x, z: SU_PHU_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Sư Phụ — bức tường vô hình bao quanh thảm ngồi, không ai bước qua được
+  { x: SU_HO_PHAP_POS.x, z: SU_HO_PHAP_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Sư Hộ Pháp (Thư Viện Pháp Bảo)
+  { x: SU_HO_TONG_POS.x, z: SU_HO_TONG_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Sư Hộ Tông (Triển Lãm Pháp Bảo)
   { x: -15.5, z: 27.0, r: 5.35 }, // Hồ Sen (để nhân vật tự động đi uốn cong theo bờ đá vòng cung quanh hồ)
   { x:  14.5, z: 27.0, r: 1.65 }, // Thành Giếng Cổ đá bát giác
   { x:   6.5, z: 25.8, r: 1.85 }, // Bệ Đài Sen Tượng Bồ Tát Quán Thế Âm
@@ -5376,6 +5458,8 @@ function isOnPavedSurface(x, z){
 // Kiểm tra tọa độ (x, z) có đang bị nhân vật khác đứng/ngồi hoặc đang đi tới hay không
 function isSpotOccupiedByOthers(x, z, minCharDist = 1.18, excludeEntity = 'player'){
   if(Math.hypot(x - SU_PHU_POS.x, z - SU_PHU_POS.z) < minCharDist) return true;
+  if(Math.hypot(x - SU_HO_PHAP_POS.x, z - SU_HO_PHAP_POS.z) < minCharDist) return true;
+  if(Math.hypot(x - SU_HO_TONG_POS.x, z - SU_HO_TONG_POS.z) < minCharDist) return true;
   if(excludeEntity !== 'player' && playerMesh){
     if(Math.hypot(x - playerMesh.position.x, z - playerMesh.position.z) < minCharDist) return true;
     if(mainState === 'auto_nav' && autoNavWaypoints.length > 0){
@@ -6671,25 +6755,27 @@ function animGhosts(dt){
     }
   });
 
-  // Cập nhật Sư Phụ ngồi thiền bất động & kiểm tra ẩn/hiện nhãn tên theo tường chắn
-  if(suPhuObj && suPhuObj.m){
-    suPhuObj.m.position.y = suPhuObj.baseY;
-    if(suPhuObj.lbl){
-      const sx = suPhuObj.m.position.x, sz = suPhuObj.m.position.z;
-      const dist = Math.hypot(sx - cx, sz - cz);
-      let occluded = (dist > 28.0);
-      if(!occluded){
-        for(let i = 0; i < SOLID_WALL_SEGMENTS.length; i++){
-          const [x1, z1, x2, z2] = SOLID_WALL_SEGMENTS[i];
-          if(segmentsIntersect2D(cx, cz, sx, sz, x1, z1, x2, z2)){
-            occluded = true;
-            break;
+  // Cập nhật Sư Phụ, Sư Hộ Pháp & Sư Hộ Tông ngồi thiền bất động & kiểm tra ẩn/hiện nhãn tên theo tường chắn
+  [suPhuObj, suHoPhapObj, suHoTongObj].forEach(sObj => {
+    if(sObj && sObj.m){
+      sObj.m.position.y = sObj.baseY;
+      if(sObj.lbl){
+        const sx = sObj.m.position.x, sz = sObj.m.position.z;
+        const dist = Math.hypot(sx - cx, sz - cz);
+        let occluded = (dist > 28.0);
+        if(!occluded){
+          for(let i = 0; i < SOLID_WALL_SEGMENTS.length; i++){
+            const [x1, z1, x2, z2] = SOLID_WALL_SEGMENTS[i];
+            if(segmentsIntersect2D(cx, cz, sx, sz, x1, z1, x2, z2)){
+              occluded = true;
+              break;
+            }
           }
         }
+        sObj.lbl.visible = !occluded;
       }
-      suPhuObj.lbl.visible = !occluded;
     }
-  }
+  });
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -7748,7 +7834,7 @@ let lastSitCount = -1;
 let lastMoveCount = -1;
 function updateLiveMeditationCount(){
   const playerSitting = (mainState === 'sit');
-  let sitCount  = (playerSitting ? 1 : 0) + (suPhuObj ? 1 : 0);
+  let sitCount  = (playerSitting ? 1 : 0) + (suPhuObj ? 1 : 0) + (suHoPhapObj ? 1 : 0) + (suHoTongObj ? 1 : 0);
   let moveCount = playerMesh ? (playerSitting ? 0 : 1) : 0;
 
   for(let i = 0; i < ghostObjs.length; i++){
