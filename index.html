@@ -469,7 +469,7 @@
     <div class="abtn" id="b-thien"     onclick="doThien()">    <span class="ico">🧘</span>Tọa Thiền</div>
     <div class="abtn" id="b-kinh"      onclick="doKinhHanh()"> <span class="ico">🚶</span>Kinh Hành</div>
     <div class="abtn" id="b-trinhphap" onclick="doTrinhPhap()"><span class="ico">🕊️</span><span>Trình Pháp</span><span class="sub-lbl">(Tư vấn trực tiếp)</span></div>
-    <div class="abtn" id="b-donggop"   onclick="doDongGop()"><span class="ico">🪷</span><span>Đóng góp</span><span class="sub-lbl">(Xây Dựng Thiền Viện Online)</span></div>
+    <div class="abtn" id="b-donggop"   onclick="doDongGop()"><span class="ico"><svg style="width:19px;height:19px;vertical-align:-3px;fill:currentColor;display:inline-block;" viewBox="0 0 24 24"><path d="M12,3C12,3 8.5,8.5 8.5,13C8.5,15.5 10,17.5 12,18C14,17.5 15.5,15.5 15.5,13C15.5,8.5 12,3 12,3M12,19.5C9.5,19 7,16.5 7,13.5C7,11.5 8,9 9,7.5C7.5,9.5 5,12 5,14.5C5,18 8,20.5 11.5,21C11.66,21 11.83,21 12,21C12.17,21 12.34,21 12.5,21C16,20.5 19,18 19,14.5C19,12 16.5,9.5 15,7.5C16,9 17,11.5 17,13.5C17,16.5 14.5,19 12,19.5Z"/></svg></span><span>Đóng góp</span><span class="sub-lbl">(Xây Dựng Thiền Viện Online)</span></div>
   </div>
   <div id="hud-hint" style="display:none;"></div>
   <div id="ambient-wave-ind" onclick="ensureAmbientPlaying()" title="Tín hiệu nội bộ: Âm thanh nền Thiền (Ambient ThienNCL.MP3)">
@@ -944,6 +944,27 @@ function updateFloorY(x, z, dt){
         if(h.point.y > tgt) tgt = h.point.y;
         break;
       }
+    }
+  }
+
+  // 3. Đường dạo nâng cao quanh bờ Đại Hồ Minh Đường (Y = 0.40m) & Vọng Cảnh Đài Bờ Nam
+  if(z >= 52.0 && z <= 165.0){
+    const cz = 112.0;
+    const a = Math.atan2((z - cz) / 37.5, x / 62.0);
+    const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+    const rxIn = 61.8 * wave;
+    const rzIn = 37.6 * wave;
+    const ellDist = Math.hypot(x / rxIn, (z - cz) / rzIn);
+    if(ellDist >= 0.99 && ellDist <= 1.15){
+      tgt = Math.max(tgt, 0.40);
+    } else if(Math.hypot(x, z - 158.8) <= 5.2){
+      tgt = Math.max(tgt, 0.40);
+    } else if(Math.abs(x) >= 8.5 && Math.abs(x) <= 16.5 && z >= 68.0 && z <= 72.0){
+      const t = Math.min(1.0, Math.max(0.0, (Math.abs(x) - 8.5) / 6.0));
+      tgt = Math.max(tgt, t * 0.40);
+    } else if(z >= 52.0 && z <= 74.0 && Math.abs(x) >= 3.0 && Math.abs(x) <= 42.0){
+      const t = Math.min(1.0, Math.max(0.0, (z - 52.0) / 20.0));
+      tgt = Math.max(tgt, t * 0.40);
     }
   }
 
@@ -3649,7 +3670,7 @@ function buildWallsAndExterior(){
     }
 
     // (3) Hàm tạo Dải Con Đường Uốn Lượn Mềm Mại (CatmullRom Ribbon liền khối, 0% đè nhau)
-    function addCurvedRoadRibbon(pts3D, width = 3.2, mat = stoneMat){
+    function addCurvedRoadRibbon(pts3D, width = 3.2, mat = stoneMat, addToFloor = false){
       const curve = new THREE.CatmullRomCurve3(pts3D.map(p => new THREE.Vector3(p[0], p[1], p[2])));
       const segs = Math.max(32, pts3D.length * 14);
       const cPts = curve.getPoints(segs);
@@ -3681,6 +3702,7 @@ function buildWallsAndExterior(){
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
       g.add(mesh);
+      if(addToFloor) sceneFloorMeshes.push(mesh);
       return cPts;
     }
 
@@ -3781,10 +3803,11 @@ function buildWallsAndExterior(){
         rail.position.set(px, 0.32, -40.6);
         rail.castShadow = true; lakeGroup.add(rail);
       });
-      addStoneLantern(-15.2, 69.8);
-      addStoneLantern(-6.8,  69.8);
-      addStoneLantern(  6.8, 69.8);
-      addStoneLantern( 15.2, 69.8);
+      // 4 Đèn đá Bến Minh Đường: đặt lùi ra mép cỏ phía Bắc (z = 66.8) và hai bên lan can ngắm cảnh
+      addStoneLantern(-16.8, 66.8); // Góc Tây Bắc Bến Minh Đường (ngoài mép dốc)
+      addStoneLantern(-2.2,  69.8); // Cạnh lan can ngắm cảnh Tây
+      addStoneLantern(  2.2, 69.8); // Cạnh lan can ngắm cảnh Đông
+      addStoneLantern( 16.8, 66.8); // Góc Đông Bắc Bến Minh Đường (ngoài mép dốc)
 
       g.add(lakeGroup);
     }
@@ -3816,66 +3839,242 @@ function buildWallsAndExterior(){
       [  0.0, 0.008, -39.5]
     ], 3.2, trailRoadMat);
 
-    // 3. ĐƯỜNG DẠO VEN BỜ ĐẠI HỒ MINH ĐƯỜNG (DẢI ĐƯỜNG KHÉP KÍN 360 ĐỘ LIỀN MẠCH)
-    // Nối trực tiếp từ cánh Tây Bến Minh Đường (x = -15, z = 70) vòng trọn bờ hồ qua Đài Bờ Nam (z = 158.8) về cánh Đông (x = 15, z = 70)
-    addCurvedRoadRibbon([
-      [-15.0, 0.008,  70.0],
-      [-26.0, 0.008,  71.5],
-      [-38.0, 0.008,  75.0],
-      [-52.0, 0.008,  82.0],
-      [-62.0, 0.008,  94.0],
-      [-69.0, 0.008, 108.0],
-      [-70.5, 0.008, 118.0],
-      [-65.0, 0.008, 130.0],
-      [-56.0, 0.008, 141.0],
-      [-42.0, 0.008, 150.0],
-      [-22.0, 0.008, 156.5],
-      [  0.0, 0.008, 158.8], // Vọng Cảnh Đài Bờ Nam
-      [ 22.0, 0.008, 156.5],
-      [ 42.0, 0.008, 150.0],
-      [ 56.0, 0.008, 141.0],
-      [ 65.0, 0.008, 130.0],
-      [ 70.5, 0.008, 118.0],
-      [ 69.0, 0.008, 108.0],
-      [ 62.0, 0.008,  94.0],
-      [ 52.0, 0.008,  82.0],
-      [ 38.0, 0.008,  75.0],
-      [ 26.0, 0.008,  71.5],
-      [ 15.0, 0.008,  70.0]
-    ], 3.4, trailRoadMat);
+    // 3. ĐƯỜNG DẠO VEN BỜ ĐẠI HỒ MINH ĐƯỜNG NÂNG CAO 0.40M & HÀNG RÀO LAN CAN BẢO VỆ 360 ĐỘ
+    {
+      const roadElev = 0.40; // Đường xung quanh hồ cao hơn mặt hồ 0.40m
+      const N_SEG = 120;
+      const roadPos = [], roadUv = [], roadIdx = [];
+      const wallPos = [], wallUv = [], wallIdx = [];
+      const curbPos = [], curbUv = [], curbIdx = [];
 
-    // 4. Nhánh nối từ ngã ba Cổng Tam Quan (z = 52) uốn cong ra nhập vào đường dạo Đại Hồ:
-    addCurvedRoadRibbon([
-      [ -3.0, 0.008,  52.0],
-      [-16.0, 0.008,  57.0],
-      [-28.0, 0.008,  65.0],
-      [-38.0, 0.008,  75.0]
-    ], 3.0, trailRoadMat);
-    addCurvedRoadRibbon([
-      [  3.0, 0.008,  52.0],
-      [ 16.0, 0.008,  57.0],
-      [ 28.0, 0.008,  65.0],
-      [ 38.0, 0.008,  75.0]
-    ], 3.0, trailRoadMat);
+      // Chất liệu đá lát đường và lan can (Đồng bộ stoneTex với Bến Minh Đường và Chánh Điện)
+      const lakeRoadMat = new THREE.MeshLambertMaterial({
+        map: stoneTex,
+        side: THREE.DoubleSide
+      });
+      const lakeWallMat = new THREE.MeshStandardMaterial({
+        color: 0x5a5245, roughness: 0.85, metalness: 0.1, side: THREE.DoubleSide
+      });
+      const lakeCurbMat = new THREE.MeshStandardMaterial({
+        color: 0x827768, roughness: 0.75, metalness: 0.08, side: THREE.DoubleSide
+      });
+      const railMat = new THREE.MeshStandardMaterial({
+        color: 0xe8e0ce, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide
+      });
 
-    // Vọng Cảnh Đài Bờ Nam Đại Hồ (South Lake Observation Terrace) tại x = 0, z = 159.0
-    // Nơi thiền sinh dừng chân ngắm trọn vẹn toàn cảnh Chùa và núi non phía sau
-    const southDeckMat = new THREE.MeshStandardMaterial({ color: 0xc8b694, roughness: 0.65, metalness: 0.05 });
-    const southDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.5, 0.14, 24), southDeckMat);
-    southDeck.position.set(0, 0.07, 158.8);
+      const railPillars = [];
+      const cz = 112.0;
+
+      for(let i = 0; i <= N_SEG; i++){
+        const a = (i / N_SEG) * Math.PI * 2;
+        const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+        
+        // Mép trong giáp hàng rào / kè đá
+        const rxIn = 61.8 * wave;
+        const rzIn = 37.6 * wave;
+        const xin = rxIn * Math.cos(a);
+        const zin = cz + rzIn * Math.sin(a);
+
+        // Mép ngoài giáp thảm cỏ (đường rộng 4.0m)
+        const rxOut = 65.8 * wave;
+        const rzOut = 41.6 * wave;
+        const xout = rxOut * Math.cos(a);
+        const zout = cz + rzOut * Math.sin(a);
+
+        // Mặt đường lát đá nâng cao 0.40m (World UV theo tỷ lệ 0.625 chuẩn khớp hoàn hảo với sân chùa)
+        roadPos.push(xin, roadElev, zin, xout, roadElev, zout);
+        roadUv.push(xin * 0.625, zin * 0.625, xout * 0.625, zout * 0.625);
+
+        // Bờ kè đá đứng từ mép đường xuống mép nước (0.40m -> -0.05m)
+        wallPos.push(xin, roadElev, zin, xin * 0.985, -0.05, cz + (zin - cz) * 0.985);
+        wallUv.push((i / N_SEG) * 24.0, 1.0, (i / N_SEG) * 24.0, 0.0);
+
+        // Gờ bó vỉa ngoài (nhô cao 0.45m phân định với thảm cỏ)
+        curbPos.push(xout, roadElev + 0.05, zout, xout * 1.008, 0.0, cz + (zout - cz) * 1.008);
+        curbUv.push((i / N_SEG) * 24.0, 1.0, (i / N_SEG) * 24.0, 0.0);
+
+        if(i < N_SEG){
+          const b = i * 2;
+          // Normal hướng lên trời (+Y) để hiển thị mặt lát đá trên đỉnh đường dạo
+          roadIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+          // Kè đứng nhìn từ trong lòng hồ
+          wallIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          // Gờ bó vỉa ngoài nhìn từ ngoài cỏ vào
+          curbIdx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
+        }
+
+        railPillars.push({ x: xin, z: zin, a: a });
+      }
+
+      // 1. Tạo Mesh mặt đường dạo nâng cao quanh hồ
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(roadPos, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(roadUv, 2));
+      roadGeo.setIndex(roadIdx);
+      roadGeo.computeVertexNormals();
+      const elevatedRoadMesh = new THREE.Mesh(roadGeo, lakeRoadMat);
+      elevatedRoadMesh.receiveShadow = true;
+      g.add(elevatedRoadMesh);
+      sceneFloorMeshes.push(elevatedRoadMesh); // Đưa vào raycast chân
+
+      // 2. Tạo Mesh bờ kè đá đứng kiên cố
+      const wallGeo = new THREE.BufferGeometry();
+      wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+      wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wallUv, 2));
+      wallGeo.setIndex(wallIdx);
+      wallGeo.computeVertexNormals();
+      const wallMesh = new THREE.Mesh(wallGeo, lakeWallMat);
+      wallMesh.castShadow = true; wallMesh.receiveShadow = true;
+      g.add(wallMesh);
+
+      // 3. Tạo Mesh gờ bó vỉa ngoài
+      const curbGeo = new THREE.BufferGeometry();
+      curbGeo.setAttribute('position', new THREE.Float32BufferAttribute(curbPos, 3));
+      curbGeo.setAttribute('uv', new THREE.Float32BufferAttribute(curbUv, 2));
+      curbGeo.setIndex(curbIdx);
+      curbGeo.computeVertexNormals();
+      const curbMesh = new THREE.Mesh(curbGeo, lakeCurbMat);
+      curbMesh.castShadow = true;
+      g.add(curbMesh);
+
+      // 4. HÀNG RÀO LAN CAN ĐÁ BÚP SEN CHẠY 360 ĐỘ KHẮP CHU VI HỒ
+      const railGroup = new THREE.Group();
+      const pillarGeo = new THREE.BoxGeometry(0.18, 0.85, 0.18);
+      const lotusCapGeo = new THREE.ConeGeometry(0.12, 0.20, 6);
+
+      for(let k = 0; k < railPillars.length - 1; k++){
+        const p1 = railPillars[k];
+        const p2 = railPillars[k + 1];
+
+        // Mở lối thoáng tại:
+        // - Cửa Bắc Bến Minh Đường (|x| <= 3.2 và z < 74.0)
+        // - Cửa Nam Vọng Cảnh Đài (|x| <= 2.5 và z > 153.5)
+        const isNorthOpening = (Math.abs(p1.x) < 3.2 && p1.z < 74.0);
+        const isSouthOpening = (Math.abs(p1.x) < 2.5 && p1.z > 153.5);
+
+        if(!isNorthOpening && !isSouthOpening){
+          const pillar = new THREE.Mesh(pillarGeo, railMat);
+          pillar.position.set(p1.x, roadElev + 0.425, p1.z);
+          pillar.castShadow = true;
+          railGroup.add(pillar);
+
+          const lotus = new THREE.Mesh(lotusCapGeo, railMat);
+          lotus.position.set(p1.x, roadElev + 0.85 + 0.10, p1.z);
+          lotus.castShadow = true;
+          railGroup.add(lotus);
+
+          const dx = p2.x - p1.x, dz = p2.z - p1.z;
+          const segLen = Math.hypot(dx, dz);
+          const midX = (p1.x + p2.x) * 0.5;
+          const midZ = (p1.z + p2.z) * 0.5;
+          const rotY = Math.atan2(dx, dz);
+
+          // Tay vịn trên
+          const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.10, segLen), railMat);
+          topRail.position.set(midX, roadElev + 0.75, midZ);
+          topRail.rotation.y = rotY;
+          topRail.castShadow = true;
+          railGroup.add(topRail);
+
+          // Thanh giằng dưới
+          const botRail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, segLen), railMat);
+          botRail.position.set(midX, roadElev + 0.12, midZ);
+          botRail.rotation.y = rotY;
+          botRail.castShadow = true;
+          railGroup.add(botRail);
+
+          // 2 con tiện đá đứng ở giữa
+          [-0.25, 0.25].forEach(frac => {
+            const bx = p1.x + dx * (0.5 + frac * 0.5);
+            const bz = p1.z + dz * (0.5 + frac * 0.5);
+            const bal = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6), railMat);
+            bal.position.set(bx, roadElev + 0.43, bz);
+            bal.castShadow = true;
+            railGroup.add(bal);
+          });
+        }
+      }
+      g.add(railGroup);
+
+      // 5. HAI ĐOẠN DỐC THOẢI ĐÁ LÁT (RAMPS) TỪ BẾN MINH ĐƯỜNG NỐI LÊN ĐƯỜNG HỒ NÂNG CAO (Y: 0.006m -> 0.40m)
+      function createStoneRamp(xStart, xEnd, zMin, zMax, yStart, yEnd){
+        const nx = 12, nz = 6;
+        const pos = [], uv = [], idx = [];
+        for(let iz = 0; iz <= nz; iz++){
+          const tz = iz / nz;
+          const z = zMin + tz * (zMax - zMin);
+          for(let ix = 0; ix <= nx; ix++){
+            const tx = ix / nx;
+            const x = xStart + tx * (xEnd - xStart);
+            const y = yStart + tx * (yEnd - yStart);
+            pos.push(x, y, z);
+            uv.push(x * 0.625, z * 0.625);
+          }
+        }
+        for(let iz = 0; iz < nz; iz++){
+          for(let ix = 0; ix < nx; ix++){
+            const b = iz * (nx + 1) + ix;
+            const bNext = (iz + 1) * (nx + 1) + ix;
+            if(xEnd > xStart){
+              idx.push(b, bNext, b + 1, b + 1, bNext, bNext + 1);
+            } else {
+              idx.push(b, b + 1, bNext, b + 1, bNext + 1, bNext);
+            }
+          }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, lakeRoadMat);
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      // Dốc cánh Tây: nối từ mép Bến Minh Đường (x = -9.5, y = 0.006) thoai thoải lên đường hồ (x = -16.5, y = 0.40)
+      const westRamp = createStoneRamp(-9.5, -16.5, 67.5, 71.8, 0.006, roadElev);
+      g.add(westRamp);
+      sceneFloorMeshes.push(westRamp);
+
+      // Dốc cánh Đông: nối từ mép Bến Minh Đường (x = 9.5, y = 0.006) thoai thoải lên đường hồ (x = 16.5, y = 0.40)
+      const eastRamp = createStoneRamp(9.5, 16.5, 67.5, 71.8, 0.006, roadElev);
+      g.add(eastRamp);
+      sceneFloorMeshes.push(eastRamp);
+    }
+
+    // 4. HAI NHÁNH ĐƯỜNG DẠO ĐÁ LÁT TỪ CỔNG TAM QUAN (z = 52) UỐN CONG NÂNG DỐC RA ĐƯỜNG HỒ (y: 0.02m -> 0.40m)
+    addCurvedRoadRibbon([
+      [ -3.5, 0.02,  52.0],
+      [-16.0, 0.10,  57.0],
+      [-28.0, 0.24,  65.0],
+      [-38.0, 0.40,  74.5]
+    ], 3.2, stoneMat, true);
+    addCurvedRoadRibbon([
+      [  3.5, 0.02,  52.0],
+      [ 16.0, 0.10,  57.0],
+      [ 28.0, 0.24,  65.0],
+      [ 38.0, 0.40,  74.5]
+    ], 3.2, stoneMat, true);
+
+    // Vọng Cảnh Đài Bờ Nam Đại Hồ (South Lake Observation Terrace) tại x = 0, z = 158.8 nâng cao bằng mặt đường 0.40m
+    const southDeckMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.65, metalness: 0.05, side: THREE.DoubleSide });
+    const southDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.5, 0.20, 24), southDeckMat);
+    southDeck.position.set(0, 0.38, 158.8);
     southDeck.receiveShadow = true;
     g.add(southDeck);
+    sceneFloorMeshes.push(southDeck); // Đưa vào raycast chân
 
-    // Lan can đá bảo vệ nhẹ ở mép Bắc của Vọng Cảnh Đài hướng ra mặt hồ
+    // Lan can đá bảo vệ ở mép Bắc của Vọng Cảnh Đài hướng ra mặt hồ
     const southRail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.60, 0.24), stoneLightMat);
-    southRail.position.set(0, 0.35, 154.2);
+    southRail.position.set(0, 0.70, 154.2);
     southRail.castShadow = true;
     g.add(southRail);
 
     // Hai băng ghế đá tĩnh tâm hai bên Vọng Cảnh Đài để ngồi chiêm bái, ngắm cảnh
     [-3.2, 3.2].forEach(bx => {
       const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 0.55), stoneLightMat);
-      bench.position.set(bx, 0.28, 159.5);
+      bench.position.set(bx, 0.60, 159.5);
       bench.castShadow = true; bench.receiveShadow = true;
       g.add(bench);
     });
@@ -3888,7 +4087,7 @@ function buildWallsAndExterior(){
       const lampRz = 37.5 * wave + 7.2;
       const lx = lampRx * Math.cos(a);
       const lz = 112.0 + lampRz * Math.sin(a);
-      if(lz > 71.0) addStoneLantern(lx, lz);
+      if(lz > 73.0 && Math.abs(lx) > 17.5) addStoneLantern(lx, lz);
     }
 
     // 4. Đường mòn Sơn Đạo uốn lượn chữ Z leo lên sườn ngọn Đại Sơn phía sau chùa dẫn tới Am Thiền Vọng Nguyệt trên núi
@@ -4717,6 +4916,7 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
   playerMesh.traverse(n => { if(n.isMesh) n.castShadow = true; });
   playerMesh.add(makeLabel(window._pdName || 'Thiện Tuệ', true));
   scene.add(playerMesh);
+  window.playerMesh = playerMesh;
 
   playerSitSkirt = createSitRobeSkirt(gender);
   scene.add(playerSitSkirt);
@@ -5411,16 +5611,25 @@ function toast(msg, dur=3000){  const el=document.getElementById('toast');
 // ═══════════════════════════════════════════════════════════
 //  WALL COLLISION & ZONE TITLE
 // ═══════════════════════════════════════════════════════════
-// Kiểm tra tọa độ (x, z) có nằm trong lòng mặt nước Đại Hồ Minh Đường hay không
+// Kiểm tra tọa độ (x, z) có nằm trong lòng mặt nước Đại Hồ Minh Đường hay không (có hàng rào lan can đá bảo vệ)
 function isInsideDaiHoWater(x, z){
-  if(z < 72.2 || z > 154.0) return false;
+  if(z < 68.0 || z > 156.0) return false;
   const cz = 112.0;
   const a = Math.atan2((z - cz) / 37.5, x / 62.0);
   const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
-  const rx = 62.0 * wave;
-  const rz = 37.5 * wave;
-  const ellDist = Math.hypot(x / rx, (z - cz) / rz);
-  return ellDist < 1.02; // Trong lòng mặt nước hồ
+  const rxIn = 61.8 * wave;
+  const rzIn = 37.6 * wave;
+  const ellDist = Math.hypot(x / rxIn, (z - cz) / rzIn);
+  
+  // Nằm bên trong hàng rào lan can đá (thuộc lòng hồ nước):
+  if(ellDist < 1.0){
+    // Cho phép đứng trên sàn gỗ ngắm cảnh Bến Minh Đường hoặc sàn Vọng Cảnh Đài Bờ Nam
+    const inBenMinhDuong = (Math.abs(x) <= 3.2 && z >= 67.5 && z <= 71.8);
+    const inSouthDeck = (Math.hypot(x, z - 158.8) <= 5.2);
+    if(inBenMinhDuong || inSouthDeck) return false;
+    return true; // Thực sự là lòng nước hồ — CẤM TUYỆT ĐỐI KHÔNG CHO PHÉP XUỐNG HỒ!
+  }
+  return false;
 }
 
 function canMoveTo(nx, nz){
@@ -5470,14 +5679,13 @@ function canMoveTo(nx, nz){
     }
   } else {
     // Ngoài Đại Cổng Tam Quan (Khu vực Đại Hồ Minh Đường, z > 46.0):
-    // Giới hạn biên ngoại cảnh tự nhiên
     if(Math.abs(nx) > 85.0 || nz > 172.0) return false;
-    // Tuyệt đối không bước xuống mặt nước Đại Hồ (giữ người đi trên đường dạo và bờ đá)
+    // TUYỆT ĐỐI KHÔNG BƯỚC XUỐNG HỒ (Hàng rào lan can đá bảo vệ 360 độ)
     if(isInsideDaiHoWater(nx, nz)) return false;
-    // Lan can đá tại Bến Minh Đường (z = 71.4m): chỉ cản hai mảng lan can ở giữa ngắm cảnh (|nx| ∈ [2.1, 6.7]), để thoáng hoàn toàn hai cánh (|nx| > 7.0) bước ra đường dạo
-    if(Math.abs(nz - 71.4) < 0.40 && Math.abs(nx) >= 2.1 && Math.abs(nx) <= 6.7) return false;
+    // Lan can đá tại Bến Minh Đường (z = 71.4m): chỉ cản hai mảng lan can ở giữa ngắm cảnh (|nx| ∈ [2.2, 6.8])
+    if(Math.abs(nz - 71.4) < 0.40 && Math.abs(nx) >= 2.2 && Math.abs(nx) <= 6.8) return false;
     // Lan can đá tại Vọng Cảnh Đài Bờ Nam (z = 154.2m):
-    if(Math.abs(nz - 154.2) < 0.35 && Math.abs(nx) <= 3.3) return false;
+    if(Math.abs(nz - 154.2) < 0.35 && Math.abs(nx) >= 2.2 && Math.abs(nx) <= 5.5) return false;
     // Tường Nam nhìn từ ngoài vào (z = 46.0): chỉ cho phép bước vào lại Chùa qua 3 cửa Tam Quan
     if(nz <= 46.55){
       const ax = Math.abs(nx);
@@ -5919,8 +6127,8 @@ function isOnPavedSurface(x, z){
     const rx = 62.0 * wave;
     const rz = 37.5 * wave;
     const ellDist = Math.hypot(x / rx, (z - cz) / rz);
-    // Vùng đường dạo vòng quanh bờ hồ (rộng 4.2m, chạy dọc mép bờ cát đá):
-    if(ellDist >= 1.015 && ellDist <= 1.35) return true;
+    // Vùng đường dạo nâng cao vòng quanh bờ hồ (rộng 4.0m, chạy dọc mép hàng rào bờ hồ):
+    if(ellDist >= 0.99 && ellDist <= 1.15) return true;
   }
   return false;
 }
@@ -6571,6 +6779,25 @@ function calcGhostFloorH(x, z){
   if(ax > 8.15 && ax <= 9.35 && z >= -0.95 && z <= 2.55){
     const t = 1.0 - (ax - 8.15) / 1.20;
     return Math.max(0.006, HALL_FLOOR_Y * t);
+  }
+  // Đường dạo nâng cao quanh bờ Đại Hồ Minh Đường (Y = 0.40m) & Vọng Cảnh Đài Bờ Nam
+  if(z >= 52.0 && z <= 165.0){
+    const cz = 112.0;
+    const a = Math.atan2((z - cz) / 37.5, x / 62.0);
+    const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+    const rxIn = 61.8 * wave;
+    const rzIn = 37.6 * wave;
+    const ellDist = Math.hypot(x / rxIn, (z - cz) / rzIn);
+    if(ellDist >= 0.99 && ellDist <= 1.15) return 0.40;
+    if(Math.hypot(x, z - 158.8) <= 5.2) return 0.40;
+    if(Math.abs(x) >= 8.5 && Math.abs(x) <= 16.5 && z >= 68.0 && z <= 72.0){
+      const t = Math.min(1.0, Math.max(0.0, (Math.abs(x) - 8.5) / 6.0));
+      return t * 0.40;
+    }
+    if(z >= 52.0 && z <= 74.0 && Math.abs(x) >= 3.0 && Math.abs(x) <= 42.0){
+      const t = Math.min(1.0, Math.max(0.0, (z - 52.0) / 20.0));
+      return t * 0.40;
+    }
   }
   return 0.006;
 }
@@ -8363,6 +8590,9 @@ function loop(){
     }
     controls.enabled = true;
     controls.update();
+  window.cam = cam;
+  window.controls = controls;
+  window.smartCam = smartCam;
     // Khi kéo chuột thủ công: dùng đệm tường phẳng 2D (không dùng raycast 3D tránh kẹt/leo tường)
     if(playerMesh){
       const solved = solveCameraCorridor2D(
@@ -8406,6 +8636,9 @@ function initThree(){
   controls.minPolarAngle = 0.35;                             // không lên thẳng đỉnh đầu
   controls.maxPolarAngle = Math.PI * 0.48;                   // không xuống dưới ngang tầm đất
   controls.update();
+  window.cam = cam;
+  window.controls = controls;
+  window.smartCam = smartCam;
 
   clock=new THREE.Clock();
   setupLights();
