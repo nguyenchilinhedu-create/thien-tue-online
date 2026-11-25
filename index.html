@@ -362,6 +362,7 @@
       <option value="phat_hoang">🙏 Đài Tượng Phật Hoàng Trần Nhân Tông</option>
       <option value="bac_ho">🪷 Đài Tượng Chủ Tịch Hồ Chí Minh</option>
       <option value="tam_quan">⛩️ Đại Cổng Tam Quan</option>
+      <option value="dai_ho">🌊 Đường Dạo Bờ Đại Hồ Minh Đường</option>
       <option value="kinh_hanh">🚶 Đường Thiền Hành (Kinh Hành)</option>
     </select>
     <button id="btn-enter" onclick="enter()">Vào Chánh Điện →</button>
@@ -445,6 +446,14 @@
         <div class="dest-info">
           <span class="dest-name">Đại Cổng Tam Quan</span>
           <span class="dest-sub">Cổng chính Chùa Online Việt Nam</span>
+        </div>
+        <span class="dest-dot">●</span>
+      </div>
+      <div class="dest-item" data-dest="dai_ho" onclick="goToDestination('dai_ho')">
+        <span class="dest-ico">🌊</span>
+        <div class="dest-info">
+          <span class="dest-name">Đường Dạo Bờ Đại Hồ</span>
+          <span class="dest-sub">Bến Minh Đường &amp; Vòng Quanh Đại Hồ</span>
         </div>
         <span class="dest-dot">●</span>
       </div>
@@ -764,9 +773,9 @@ const ghostObjs = [];
 
 const SPEED = 0.024;
 const BND_X   = 7.5;   // trái/phải trong chánh điện
-const BND_XOUT= 37.0;  // giới hạn trong đại tường bao
-const BND_ZMIN= -14.5; // phía bắc — khu vườn sau chùa
-const BND_ZMAX= 70.5;  // phía nam — bước qua cổng tam quan ra Bến Hồ Minh Đường
+const BND_XOUT= 85.0;  // giới hạn ngoại cảnh bao trọn cả Đại Hồ Minh Đường và đồi núi hai bên
+const BND_ZMIN= -42.0; // phía bắc — khu vườn sau chùa & chân Đại Sơn
+const BND_ZMAX= 172.0; // phía nam — bao trọn toàn bộ con đường dạo vòng quanh bờ Đại Hồ Minh Đường
 
 // ═══════════════════════════════════════════════════════════
 //  HELPERS
@@ -3804,23 +3813,83 @@ function buildWallsAndExterior(){
       [  0.0, 0.008, -39.5]
     ], 3.2, trailRoadMat);
 
-    // 3. Hai nhánh đường dạo ven bờ Đại Hồ Minh Đường (ôm vòng quanh bờ Tây & bờ Đông của hồ lớn)
+    // 3. ĐƯỜNG DẠO VEN BỜ ĐẠI HỒ MINH ĐƯỜNG (VÒNG TRÒN KHÉP KÍN 360 ĐỘ QUANH HỒ LỚN)
+    // Tạo 40 điểm uốn lượn mềm mại ôm trọn bờ hồ theo đường cong tự nhiên
+    const lakeLoopPts = [];
+    const loopSegs = 40;
+    for(let k = 0; k <= loopSegs; k++){
+      const a = (k / loopSegs) * Math.PI * 2;
+      const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+      // Đường dạo cách mép nước khoảng 5.6m (chạy dọc theo mép cỏ/hoa ven bờ hồ)
+      const roadRx = 62.0 * wave + 5.6;
+      const roadRz = 37.5 * wave + 5.0;
+      let px = roadRx * Math.cos(a);
+      let pz = 112.0 + roadRz * Math.sin(a);
+      // Tại đoạn chính Bắc (tiếp giáp Bến Minh Đường: z < 72 và |x| < 14):
+      // Uốn nhẹ để ăn khớp 100% vào hai bên cánh của Quảng trường Bến Minh Đường
+      if(pz < 73.0 && Math.abs(px) < 14.0){
+        pz = Math.min(pz, 70.0);
+      }
+      lakeLoopPts.push([px, 0.008, pz]);
+    }
+    addCurvedRoadRibbon(lakeLoopPts, 3.4, trailRoadMat);
+
+    // Đường nối từ hai cánh Bến Minh Đường (x = ±9.5, z = 69.5) ăn thẳng vào đường dạo vòng quanh hồ:
     addCurvedRoadRibbon([
-      [-36.0, 0.007,  54.0],
-      [-56.0, 0.007,  74.0],
-      [-68.5, 0.007, 108.0],
-      [-56.0, 0.007, 142.0],
-      [-24.0, 0.007, 156.0],
-      [  0.0, 0.007, 158.5]
+      [-9.5,  0.008, 69.5],
+      [-22.0, 0.008, 71.0],
+      [-36.0, 0.008, 74.0]
+    ], 3.2, trailRoadMat);
+    addCurvedRoadRibbon([
+      [ 9.5,  0.008, 69.5],
+      [ 22.0, 0.008, 71.0],
+      [ 36.0, 0.008, 74.0]
+    ], 3.2, trailRoadMat);
+
+    // Đường nhánh nối từ ngã ba Cổng Tam Quan (z = 54) xuống đường dạo hồ:
+    addCurvedRoadRibbon([
+      [-36.0, 0.008, 54.0],
+      [-48.0, 0.008, 68.0],
+      [-56.0, 0.008, 80.0]
     ], 2.8, trailRoadMat);
     addCurvedRoadRibbon([
-      [ 36.0, 0.007,  54.0],
-      [ 56.0, 0.007,  74.0],
-      [ 68.5, 0.007, 108.0],
-      [ 56.0, 0.007, 142.0],
-      [ 24.0, 0.007, 156.0],
-      [  0.0, 0.007, 158.5]
+      [ 36.0, 0.008, 54.0],
+      [ 48.0, 0.008, 68.0],
+      [ 56.0, 0.008, 80.0]
     ], 2.8, trailRoadMat);
+
+    // Vọng Cảnh Đài Bờ Nam Đại Hồ (South Lake Observation Terrace) tại x = 0, z = 159.0
+    // Nơi thiền sinh dừng chân ngắm trọn vẹn toàn cảnh Chùa và núi non phía sau
+    const southDeckMat = new THREE.MeshStandardMaterial({ color: 0xc8b694, roughness: 0.65, metalness: 0.05 });
+    const southDeck = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.5, 0.14, 24), southDeckMat);
+    southDeck.position.set(0, 0.07, 158.8);
+    southDeck.receiveShadow = true;
+    g.add(southDeck);
+
+    // Lan can đá bảo vệ nhẹ ở mép Bắc của Vọng Cảnh Đài hướng ra mặt hồ
+    const southRail = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.60, 0.24), stoneLightMat);
+    southRail.position.set(0, 0.35, 154.2);
+    southRail.castShadow = true;
+    g.add(southRail);
+
+    // Hai băng ghế đá tĩnh tâm hai bên Vọng Cảnh Đài để ngồi chiêm bái, ngắm cảnh
+    [-3.2, 3.2].forEach(bx => {
+      const bench = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 0.55), stoneLightMat);
+      bench.position.set(bx, 0.28, 159.5);
+      bench.castShadow = true; bench.receiveShadow = true;
+      g.add(bench);
+    });
+
+    // 16 Trụ đèn đá cổ xếp dọc theo đường dạo ven hồ (tỏa sáng vàng lung linh soi bóng nước về đêm)
+    for(let k = 0; k < 16; k++){
+      const a = (k / 16) * Math.PI * 2;
+      const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+      const lampRx = 62.0 * wave + 7.8;
+      const lampRz = 37.5 * wave + 7.2;
+      const lx = lampRx * Math.cos(a);
+      const lz = 112.0 + lampRz * Math.sin(a);
+      if(lz > 71.0) addStoneLantern(lx, lz);
+    }
 
     // 4. Đường mòn Sơn Đạo uốn lượn chữ Z leo lên sườn ngọn Đại Sơn phía sau chùa dẫn tới Am Thiền Vọng Nguyệt trên núi
     addCurvedRoadRibbon([
@@ -5342,6 +5411,18 @@ function toast(msg, dur=3000){  const el=document.getElementById('toast');
 // ═══════════════════════════════════════════════════════════
 //  WALL COLLISION & ZONE TITLE
 // ═══════════════════════════════════════════════════════════
+// Kiểm tra tọa độ (x, z) có nằm trong lòng mặt nước Đại Hồ Minh Đường hay không
+function isInsideDaiHoWater(x, z){
+  if(z < 70.0 || z > 154.0) return false;
+  const cz = 112.0;
+  const a = Math.atan2((z - cz) / 37.5, x / 62.0);
+  const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+  const rx = 62.0 * wave;
+  const rz = 37.5 * wave;
+  const ellDist = Math.hypot(x / rx, (z - cz) / rz);
+  return ellDist < 1.02; // Trong lòng mặt nước hồ
+}
+
 function canMoveTo(nx, nz){
   // 1. Không đi xuyên qua bệ tượng Phật Hoàng (-22, -5.5) và Bác Hồ (+22, -5.5)
   if(Math.abs(nx - (-22)) < 2.5 && Math.abs(nz - (-5.5)) < 2.4) return false;
@@ -5377,12 +5458,32 @@ function canMoveTo(nx, nz){
     if(!inPlazaGate && !inKinhGate) return false;
   }
 
-  // 6. Đại Tường Bao Ngoại Vi (x = ±37.5, z = -15.5, z = 46.0)
-  if(Math.abs(nx) > 36.8 || nz < -14.8) return false;
-  if(Math.abs(nz - 46.0) < 0.55){
-    const ax = Math.abs(nx);
-    const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
-    if(!inTamQuan) return false;
+  // 6. Đại Tường Bao Ngoại Vi & Khu Vực Ngoại Cảnh / Đại Hồ Minh Đường
+  if(nz <= 46.0){
+    // Trong khuôn viên Chùa: Giới hạn nghiêm ngặt trong 4 bức tường rào
+    if(Math.abs(nx) > 36.8 || nz < -14.8) return false;
+    // Bức tường Nam (z = 46.0) chỉ mở qua 3 cửa của Đại Cổng Tam Quan
+    if(nz >= 45.45 && nz <= 46.55){
+      const ax = Math.abs(nx);
+      const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
+      if(!inTamQuan) return false;
+    }
+  } else {
+    // Ngoài Đại Cổng Tam Quan (Khu vực Đại Hồ Minh Đường, z > 46.0):
+    // Giới hạn biên ngoại cảnh tự nhiên
+    if(Math.abs(nx) > 85.0 || nz > 172.0) return false;
+    // Tuyệt đối không bước xuống mặt nước Đại Hồ (giữ người đi trên đường dạo và bờ đá)
+    if(isInsideDaiHoWater(nx, nz)) return false;
+    // Lan can đá tại Bến Minh Đường (z = 71.4m):
+    if(Math.abs(nz - 71.4) < 0.40 && ((nx >= -9.3 && nx <= -3.7) || (nx >= 3.7 && nx <= 9.3))) return false;
+    // Lan can đá tại Vọng Cảnh Đài Bờ Nam (z = 154.2m):
+    if(Math.abs(nz - 154.2) < 0.35 && Math.abs(nx) <= 3.3) return false;
+    // Tường Nam nhìn từ ngoài vào (z = 46.0): chỉ cho phép bước vào lại Chùa qua 3 cửa Tam Quan
+    if(nz <= 46.55){
+      const ax = Math.abs(nx);
+      const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
+      if(!inTamQuan) return false;
+    }
   }
 
   // 7. Không bao giờ đi xuống mặt nước Hồ Sen (-15.5, 27.0, bán kính 5.15m) hoặc xuyên qua thành Giếng Cổ (14.5, 27.0)
@@ -5516,6 +5617,10 @@ const NAV_NODES = {
   n_pond_se:       { x: -11.2, z: 31.6 }, // Vòng cung Đông-Nam Hồ Sen
   n_tam_quan:      { x:   0.0, z: 40.5 },
   n_ben_ho:        { x:   0.0, z: 50.5 },
+  n_ben_ho_view:   { x:   0.0, z: 69.5 }, // Ngay mép Bến Minh Đường ngắm hồ
+  n_lake_w:        { x: -68.0, z: 112.0 }, // Đường dạo bờ Tây Đại Hồ
+  n_lake_e:        { x:  68.0, z: 112.0 }, // Đường dạo bờ Đông Đại Hồ
+  n_lake_s:        { x:   0.0, z: 158.5 }  // Vọng Cảnh Đài bờ Nam Đại Hồ
 };
 
 const DOORWAY_NODES = new Set([
@@ -5556,7 +5661,10 @@ const NAV_EDGES = [
 
   // Ngoại vi Kinh Hành, Đường Đá Vòng Cung Phía Nam Ôm Quanh Hồ Sen, Sân Giếng Cổ & Cổng Tam Quan (100% trên đường đá)
   ['n_kinh_l', 'n_kinh_w_mid'], ['n_kinh_r', 'n_kinh_e_mid'],
-  ['n_gate_south_out', 'n_garden_hub'], ['n_garden_hub', 'n_garden_mid'], ['n_garden_mid', 'n_tam_quan'], ['n_tam_quan', 'n_ben_ho'],
+  ['n_gate_south_out', 'n_garden_hub'], ['n_garden_hub', 'n_garden_mid'], ['n_garden_mid', 'n_tam_quan'],
+  ['n_tam_quan', 'n_ben_ho'], ['n_ben_ho', 'n_ben_ho_view'],
+  ['n_ben_ho_view', 'n_lake_w'], ['n_lake_w', 'n_lake_s'],
+  ['n_ben_ho_view', 'n_lake_e'], ['n_lake_e', 'n_lake_s'],
   ['n_garden_hub', 'n_ho_sen'], ['n_garden_hub', 'n_well_w'],
   ['n_garden_mid', 'n_quan_am'], ['n_quan_am', 'n_well_s'],
   ['n_well_w', 'n_well_s'], ['n_well_s', 'n_well_e'], ['n_well_e', 'n_kinh_e_mid'],
@@ -5597,6 +5705,10 @@ const DESTINATIONS = {
   tam_quan: {
     ico: '⛩️', title: 'Đại Cổng Tam Quan',
     node: 'n_tam_quan', lookAt: { x: 0, z: 46.0 }
+  },
+  dai_ho: {
+    ico: '🌊', title: 'Đường Dạo Bờ Đại Hồ Minh Đường',
+    node: 'n_ben_ho_view', lookAt: { x: 0, z: 112.0 }
   }
 };
 
@@ -5761,6 +5873,19 @@ function isOnPavedSurface(x, z){
   if(ax <= 29.85 && Math.abs(z - 27.0) <= 1.25) return true;
   // 7. Sàn Thư Viện Pháp Bảo, Triển Lãm Pháp Bảo & Thềm đá kết nối (x: -36.8 .. -29.8, z: 0.5 .. 20.85)
   if(x >= -36.85 && x <= -29.80 && z >= 0.5 && z <= 20.85) return true;
+  // 8. Đường dạo vòng quanh bờ Đại Hồ Minh Đường & Vọng Cảnh Đài Bờ Nam (z: 68.0 -> 165.0)
+  if(z >= 68.0 && z <= 165.0){
+    // Băng qua Vọng Cảnh Đài bờ Nam (bán kính 5.4m tại x=0, z=158.8)
+    if(Math.hypot(x, z - 158.8) <= 5.4) return true;
+    const cz = 112.0;
+    const a = Math.atan2((z - cz) / 37.5, x / 62.0);
+    const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+    const rx = 62.0 * wave;
+    const rz = 37.5 * wave;
+    const ellDist = Math.hypot(x / rx, (z - cz) / rz);
+    // Vùng đường dạo vòng quanh bờ hồ (rộng 3.4m, chạy dọc mép bờ cát đá):
+    if(ellDist >= 1.015 && ellDist <= 1.28) return true;
+  }
   return false;
 }
 
@@ -6069,6 +6194,8 @@ function updateZoneTitle(x, z){
     key = 'gac_chuong';
   } else if((x >= 2.2 && x <= 10.8 && z >= 22.8 && z <= 32.5) || Math.hypot(x - 6.5, z - 26.8) < 4.8){
     key = 'quan_am';
+  } else if(z >= 66.0){
+    key = 'dai_ho';
   } else if(z > 36){
     key = 'tam_quan';
   } else {
@@ -8394,6 +8521,7 @@ window.onDestSelectChange=function(destVal){
     phat_hoang: 'Đến Đài Phật Hoàng →',
     bac_ho:     'Đến Đài Bác Hồ →',
     tam_quan:   'Đến Cổng Tam Quan →',
+    dai_ho:     'Đến Bờ Đại Hồ Minh Đường →',
     kinh_hanh:  'Vào Đường Kinh Hành →'
   };
   const subTexts = {
@@ -8404,6 +8532,7 @@ window.onDestSelectChange=function(destVal){
     phat_hoang: 'Kính mời quý Phật tử chiêm bái Phật Hoàng Trần Nhân Tông',
     bac_ho:     'Kính mời quý Phật tử viếng Đài Bác Hồ',
     tam_quan:   'Kính mời quý Phật tử bước qua Đại Cổng Tam Quan',
+    dai_ho:     'Kính mời quý Phật tử dạo bước vòng quanh Đại Hồ Minh Đường',
     kinh_hanh:  'Kính mời quý Phật tử bước vào thời khóa Kinh Hành'
   };
   if(btn) btn.textContent = names[destVal] || 'Bắt đầu hành hương →';
