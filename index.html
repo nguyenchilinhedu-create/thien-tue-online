@@ -652,6 +652,7 @@ let sceneFloorMeshes = [];   // sàn + bồ đoàn cho feetRay
 let wallColliderMeshes = []; // chỉ tường & mái Chánh điện cho _camRay (tránh giật camera ngoài vườn)
 const _camRay = new THREE.Raycaster(); // raycast chặn camera xuyên tường
 let donationBoxMeshes = []; // Các mesh của Thùng Công Đức 3D để bắt sự kiện click
+let touchTarget = null;     // Tọa độ đích khi chạm ngón tay trên điện thoại (Tap-to-Move cho mobile)
 
 // ═══════════════════════════════════════════════════════════
 //  SMART TRAIL & CORRIDOR CAMERA (CAMERA BÁM VẾT CHÂN & HÀNH LANG 2D)
@@ -6323,6 +6324,7 @@ function stopKinhHanh(){
 }
 
 function doKinhHanh(){
+  touchTarget = null;
   if(mainState === 'bow_seq') return;
   if(mainState === 'auto_nav') stopAutoNav();
   if(mainState === 'kinh_hanh'){
@@ -6369,6 +6371,7 @@ function doKinhHanh(){
 window.doKinhHanh = doKinhHanh;
 
 function doLay(){
+  touchTarget = null;
   if(mainState === 'bow_seq') return;
   if(mainState === 'auto_nav') stopAutoNav();
   if(mainState === 'kinh_hanh') stopKinhHanh();
@@ -6392,6 +6395,7 @@ function doLay(){
 window.doLay = doLay;
 
 function doThien(){
+  touchTarget = null;
   if(mainState==='bow_seq') return;
   if(mainState==='auto_nav') stopAutoNav();
   if(mainState==='kinh_hanh') stopKinhHanh();
@@ -7510,6 +7514,7 @@ function buildPathToVongCanhDai(px, pz){
 }
 
 function goToDestination(destKey){
+  touchTarget = null;
   const wrap = document.getElementById('hud-temple-wrap');
   if(wrap) wrap.classList.remove('open');
   if(!playerMesh || mainState === 'bow_seq') return;
@@ -7657,6 +7662,7 @@ function handleMove(dt){
   const mv = turnLeft || turnRight || moveFwd || moveBack;
 
   if(mv){
+    touchTarget = null; // Khi nhấn phím điều hướng thì hủy mục tiêu chạm
     trinhPhapActive = false;
     if(mainState==='glide') stopSit();
     if(mainState==='kinh_hanh') stopKinhHanh();
@@ -7670,7 +7676,9 @@ function handleMove(dt){
     smartCam.forceCut          = false;
     mainState = (moveFwd || moveBack) ? 'walk' : 'idle';
   } else if(mainState==='walk'){
-    mainState='idle';
+    if(!touchTarget){
+      mainState='idle';
+    }
   }
   if(mainState === 'glide') return;
 
@@ -7752,6 +7760,29 @@ function handleMove(dt){
       playerMesh.rotation.y = lerpAngle(playerMesh.rotation.y, targetRot, Math.min(1, dt * 6));
     }
     updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
+    return;
+  }
+
+  // ── XỬ LÝ DI CHUYỂN BẰNG CHẠM MÀN HÌNH ĐIỆN THOẠI (TAP-TO-MOVE CHO MOBILE) ──
+  if(touchTarget){
+    const dx = touchTarget.x - playerMesh.position.x;
+    const dz = touchTarget.z - playerMesh.position.z;
+    const dist = Math.hypot(dx, dz);
+    const stopDist = 0.35;
+    if(dist <= stopDist){
+      touchTarget = null;
+      mainState = 'idle';
+    } else {
+      mainState = 'walk';
+      const moveSpd = SPEED * 1.15;
+      const dirX = dx / dist;
+      const dirZ = dz / dist;
+      const steered = computeMindfulSteer(playerMesh.position.x, playerMesh.position.z, dirX, dirZ, null);
+      stepPlayerWithWallSlide(steered.dx * moveSpd, steered.dz * moveSpd, dirX, dirZ, moveSpd, false);
+      const targetRot = Math.atan2(steered.dx, steered.dz);
+      playerMesh.rotation.y = lerpAngle(playerMesh.rotation.y, targetRot, Math.min(1, dt * 9));
+      updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
+    }
     return;
   }
 
@@ -9802,6 +9833,7 @@ function loop(){
     updateFloorY(playerMesh.position.x, playerMesh.position.z, dt);
 
     handleMove(dt);
+    if(window.updateTapMarker) window.updateTapMarker(dt);
     updateBowSequence(dt);   // ← bow sequence tick
     animPlayer(dt, animTime);
     updatePlayerSitSkirt();
@@ -9869,6 +9901,7 @@ function initThree(){
   controls.minDistance=1.8; controls.maxDistance=16;
   controls.minPolarAngle = 0.35;                             // không lên thẳng đỉnh đầu
   controls.maxPolarAngle = Math.PI * 0.48;                   // không xuống dưới ngang tầm đất
+  controls.touches.ONE = THREE.TOUCH.NONE;                   // TẮT hoàn toàn tính năng vuốt xoay camera bằng 1 ngón tay trên điện thoại
   controls.update();
   window.cam = cam;
   window.controls = controls;
@@ -9882,27 +9915,159 @@ function initThree(){
     renderer.setSize(innerWidth,innerHeight);
   });
 
-  // ── Smart Camera: phát hiện khi người dùng kéo chuột thủ công ──
+  // ── Smart Camera: phát hiện khi người dùng kéo chuột thủ công (CHỈ ÁP DỤNG TRÊN MÁY TÍNH VỚI CHUỘT) ──
   let _mouseDown = false;
-  renderer.domElement.addEventListener('mousedown', ()=>{ _mouseDown = true; });
-  renderer.domElement.addEventListener('touchstart', ()=>{ _mouseDown = true; });
+  renderer.domElement.addEventListener('mousedown', (e)=>{
+    if(e.button === 0 || e.button === 2) _mouseDown = true;
+  });
   renderer.domElement.addEventListener('mousemove', ()=>{
     if(_mouseDown){
       smartCam.userOverride  = true;
       smartCam.overrideTimer = smartCam.OVERRIDE_SEC;
     }
   });
-  renderer.domElement.addEventListener('touchmove', ()=>{
-    smartCam.userOverride  = true;
-    smartCam.overrideTimer = smartCam.OVERRIDE_SEC;
-  });
-  renderer.domElement.addEventListener('mouseup',    ()=>{ _mouseDown = false; });
-  renderer.domElement.addEventListener('touchend',   ()=>{ _mouseDown = false; });
+  renderer.domElement.addEventListener('mouseup', ()=>{ _mouseDown = false; });
   // Wheel zoom → ghi nhận override 12s giống kéo chuột
   renderer.domElement.addEventListener('wheel', ()=>{
     smartCam.userOverride  = true;
     smartCam.overrideTimer = smartCam.OVERRIDE_SEC;
   });
+
+  // ── HIỆU ỨNG VÒNG TRÒN SÓNG VÀNG DƯỚI ĐẤT KHI CHẠM MÀN HÌNH ĐIỆN THOẠI (TAP MARKER) ──
+  let tapMarker = null;
+  let tapMarkerTime = 0;
+
+  function createTapMarker(){
+    const group = new THREE.Group();
+    // Vòng tròn sóng vàng nở ra
+    const ringGeo = new THREE.RingGeometry(0.18, 0.32, 32);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xf5c842,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    ringMesh.rotation.x = -Math.PI / 2;
+    group.add(ringMesh);
+
+    // Đốm sáng tâm sen
+    const dotGeo = new THREE.CircleGeometry(0.12, 16);
+    const dotMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const dotMesh = new THREE.Mesh(dotGeo, dotMat);
+    dotMesh.rotation.x = -Math.PI / 2;
+    dotMesh.position.y = 0.002;
+    group.add(dotMesh);
+
+    // Vòng ngoài mỏng
+    const outerGeo = new THREE.RingGeometry(0.42, 0.46, 32);
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: 0xffe680,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+    outerMesh.rotation.x = -Math.PI / 2;
+    group.add(outerMesh);
+
+    group.visible = false;
+    scene.add(group);
+    return { group, ringMat, dotMat, outerMat };
+  }
+
+  function showTapMarker(x, y, z){
+    if(!tapMarker) tapMarker = createTapMarker();
+    tapMarker.group.position.set(x, y + 0.04, z);
+    tapMarker.group.scale.set(0.35, 0.35, 0.35);
+    tapMarker.ringMat.opacity = 0.95;
+    tapMarker.dotMat.opacity = 0.95;
+    tapMarker.outerMat.opacity = 0.75;
+    tapMarker.group.visible = true;
+    tapMarkerTime = 0;
+  }
+
+  window.updateTapMarker = function(dt){
+    if(!tapMarker || !tapMarker.group.visible) return;
+    tapMarkerTime += dt;
+    const dur = 0.95;
+    const progress = tapMarkerTime / dur;
+    if(progress >= 1.0){
+      tapMarker.group.visible = false;
+    } else {
+      const sc = 0.35 + progress * 1.45;
+      tapMarker.group.scale.set(sc, sc, sc);
+      const alpha = 1.0 - progress;
+      tapMarker.ringMat.opacity = alpha * 0.95;
+      tapMarker.dotMat.opacity = alpha * 0.95;
+      tapMarker.outerMat.opacity = alpha * 0.75;
+    }
+  };
+
+  // ── XỬ LÝ CHẠM MÀN HÌNH ĐIỆN THOẠI ĐỂ DI CHUYỂN (CHỈ ÁP DỤNG TRÊN MOBILE, KHÔNG DÙNG CHO CHUỘT TRÁI PC) ──
+  let isTouchPressing = false;
+
+  function handleMobileTouchMove(clientX, clientY, showMarker = true){
+    if(!cam || sceneFloorMeshes.length === 0) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(mouse, cam);
+
+    // 1. Nếu chạm trúng Thùng Công Đức 3D thì mở bảng công đức
+    if(donationBoxMeshes.length > 0){
+      const boxHits = ray.intersectObjects(donationBoxMeshes, true);
+      if(boxHits.length > 0){
+        if(window.openCongDucModal) window.openCongDucModal();
+        return;
+      }
+    }
+
+    // 2. Bắn tia xuống mặt đất (sceneFloorMeshes: sân, đường đá, cỏ, cầu, bậc tam cấp...)
+    const hits = ray.intersectObjects(sceneFloorMeshes, true);
+    if(hits.length > 0){
+      const pt = hits[0].point;
+      touchTarget = { x: pt.x, y: pt.y, z: pt.z };
+      if(showMarker){
+        showTapMarker(pt.x, pt.y, pt.z);
+      }
+      // Dừng các trạng thái tự động khác nếu đang chạy
+      if(mainState === 'auto_nav') stopAutoNav();
+      if(mainState === 'kinh_hanh') stopKinhHanh();
+      if(mainState === 'glide') stopSit();
+      mainState = 'walk';
+    }
+  }
+
+  renderer.domElement.addEventListener('touchstart', (e) => {
+    if(e.touches.length === 1){
+      isTouchPressing = true;
+      const t = e.touches[0];
+      handleMobileTouchMove(t.clientX, t.clientY, true);
+    }
+  }, { passive: true });
+
+  renderer.domElement.addEventListener('touchmove', (e) => {
+    if(isTouchPressing && e.touches.length === 1){
+      const t = e.touches[0];
+      handleMobileTouchMove(t.clientX, t.clientY, false);
+    }
+  }, { passive: true });
+
+  renderer.domElement.addEventListener('touchend', () => {
+    isTouchPressing = false;
+  }, { passive: true });
 
   // ── Raycaster Click & Hover cho Thùng Công Đức 3D ──
   let _boxDownPos = { x: 0, y: 0 };
