@@ -172,3 +172,55 @@ Góc trên bên phải hiển thị thực tế theo thời gian thực:
    - Nếu nhân vật bị vướng, phải gọi lại `buildGhostWalkPath` từ tọa độ hiện tại, tuyệt đối không `waypoints.shift()` nhảy cóc qua tường.
 4. **Luôn giữ vùng bảo vệ quanh Sư Phụ (`SU_PHU_POS = { x: 0.0, z: -4.85 }`, `r = 1.10m`):**
    - Không cho bất kỳ nhân vật hay GHOST nào đi xuyên qua tọa cụ của Sư Phụ.
+
+---
+
+## 8. Quy Ước Phân Quyền Điểm Đến (Access Control & Administrative Destinations)
+
+Dự án áp dụng quy chuẩn phân quyền nghiêm ngặt giữa **Khách hành hương thông thường** và **Tác giả / Quản trị viên (`Thiện Tuệ`)**:
+
+1. **Người dùng thông thường (Khách hành hương):**
+   - **Màn hình chào đầu vào:** Chỉ hiện ô nhập Pháp danh, nút chọn ngẫu nhiên `🎲` và chọn Giới tính (Nam áo lam / Nữ áo hồng). Ẩn hoàn toàn khung chọn điểm đến.
+   - **Danh sách tên ngẫu nhiên (`pdList`):** Tuyệt đối KHÔNG chứa tên `Thiện Tuệ`.
+   - **Vị trí xuất phát mặc định:** Luôn xuất hiện ở **phía ngoài Đại Cổng Tam Quan** (`tam_quan_ngoai` tại $x = 0.0, z = 52.0$), mặt hướng Bắc nhìn thẳng vào cổng chùa, camera đặt sau lưng (góc quay ngang lưng).
+   - **Menu điểm đến trên HUD (`#dest-menu`):** Khóa cứng chỉ hiển thị đúng **8 vị trí truyền thống**:
+     1. Chánh Điện Đại Thiền Đường
+     2. Đài Tượng Phật Hoàng Trần Nhân Tông
+     3. Đài Tượng Chủ Tịch Hồ Chí Minh
+     4. Đài Tượng Bồ Tát Quán Thế Âm
+     5. Sân Thiền Vườn & Gác Chuông
+     6. Đường Thiền Hành (Kinh Hành)
+     7. Hồ Sen & Giếng Cổ Đá Ong
+     8. Đại Cổng Tam Quan
+   - **Khu vực mở rộng (Đại Hồ, Vọng Cảnh Đài và các công trình mới):** Bị ẩn trên menu HUD. Người dùng muốn vãng cảnh thì phải tự điều khiển đi bộ bằng tay ("khổ hạnh thiền môn").
+
+2. **Tác giả / Quản trị viên (Pháp danh `Thiện Tuệ`):**
+   - Khi nhập pháp danh là `Thiện Tuệ` (hoặc `thien tue`, không phân biệt hoa thường):
+     - Màn hình chào lập tức mở rộng khung chọn **👑 Đặc quyền Thiện Tuệ: Chọn nơi đến** với đầy đủ tất cả các vị trí.
+     - Sau khi vào game, menu HUD `#dest-menu` hiển thị **100% tất cả các điểm đến** (kể cả Bờ Đại Hồ, Vọng Cảnh Đài) để tiện kiểm tra, sửa chữa và cập nhật.
+
+3. **Lưu ý tối quan trọng cho AI các phiên sau:**
+   - Khi tạo thêm bất kỳ địa điểm / công trình mới nào trong tương lai, **bắt buộc phải gắn thuộc tính `data-admin-only="true"`** trên thẻ `.dest-item` trong `#dest-menu` để đảm bảo người thường không thấy, chỉ riêng Pháp danh `Thiện Tuệ` mới có quyền truy cập nhanh qua menu.
+
+---
+
+## 🧭 HỆ THỐNG DẪN ĐƯỜNG ĐẠI HỒ & THUẬT TOÁN LỆCH LÀN NGẪU NHIÊN
+
+### 1. Dẫn đường đến Vọng Cảnh Đài (`buildPathToVongCanhDai`):
+- **Xuất phát từ trong Chùa ($z < 46.0$) hoặc sân ngoài ($z < 69.8$):**
+  - Đi qua Cổng Tam Quan $\to$ Trục đại lộ trung tâm ($x = 0$) $\to$ Bước lên Bậc Tam Cấp Bến Hồ (nâng cao độ $0.0 \to 0.40\text{m}$) $\to$ Thềm Bến Minh Đường ($x = 0, z = 69.8$).
+  - Tại Thềm Bến Minh Đường: Ngẫu nhiên 50% rẽ trái (cung Tây) hoặc 50% rẽ phải (cung Đông).
+  - Đi theo tim đường cong lát đá nâng cao $0.40\text{m}$ (chuẩn theo phương trình elip lượn sóng của Đại Hồ) $\to$ Cửa Nam $\to$ Sàn Vọng Cảnh Đài ($x = 0, z = 158.0$). Tuyệt đối không rớt xuống thảm cỏ.
+- **Xuất phát khi đã ở trên đường dạo quanh hồ:**
+  - Nếu đang ở cung Tây ($x < -5.0$ và $z \ge 68.0$): Tiếp tục đi xuôi cung Tây về phía Nam tới Vọng Cảnh Đài, tuyệt đối không lộn ngược về Bắc.
+  - Nếu đang ở cung Đông ($x > 5.0$ và $z \ge 68.0$): Tiếp tục đi xuôi cung Đông về phía Nam tới Vọng Cảnh Đài, tuyệt đối không lộn ngược về Bắc.
+
+### 2. Thuật toán Lệch Làn Ngẫu Nhiên Toàn Cục (`applySmoothLaneOffset`):
+- **Phạm vi áp dụng:** Toàn bộ nhân vật gồm Người chơi (khi tự hành `auto_nav`) và 8 GHOST đồng tu (khi đi bộ `walk_path`).
+- **Biên độ ngẫu nhiên:** $\pm 0.45\text{m}$ quanh tim đường (khoảng dao động tự do $0.9\text{m}$ nằm an toàn trong lòng đường đại lộ rộng $4.2\text{m}$ và đường hồ rộng $4.0\text{m}$).
+- **Quy tắc Damping (triệt tiêu lệch làn về 0):**
+  - Tại điểm xuất phát: Damping = 0 để bước đi ban đầu êm ái.
+  - Tại điểm đích là bồ đoàn hoặc điểm đỗ ngắm cảnh: Damping = 0 để ngồi/đứng chính xác tâm bồ đoàn.
+  - Khi đi qua các khe cửa hẹp (`isNearAnyDoorway`): Damping = 0 để đi thẳng qua tâm cửa/cổng, tránh quẹt vào mép tường.
+- **Hiệu quả:** Mỗi nhân vật có một "vệt chân" riêng biệt ngẫu nhiên, xác suất đi trùng chân nhau là cực hiếm, tạo cảm giác sống động, tự nhiên như đời thực.
+
