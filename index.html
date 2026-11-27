@@ -3253,10 +3253,15 @@ function buildWallsAndExterior(){
         candidates.push(customPath.trim());
       }
       const num = idx + 1; // 1 đến 34
+      const numPad = String(num).padStart(2, '0');
       candidates.push(`${folderName}/${num}.jpg`);
+      candidates.push(`${folderName}/${numPad}.jpg`);
       candidates.push(`${folderName}/${num}.png`);
+      candidates.push(`${folderName}/${numPad}.png`);
       candidates.push(`${folderName}/${num}.webp`);
+      candidates.push(`${folderName}/${numPad}.webp`);
       candidates.push(`${folderName}/${num}.jpeg`);
+      candidates.push(`${folderName}/${numPad}.jpeg`);
       candidates.push(`${folderName}/${id}.jpg`);
       candidates.push(`${folderName}/${id}.png`);
 
