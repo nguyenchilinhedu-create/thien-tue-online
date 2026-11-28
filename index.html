@@ -2002,6 +2002,38 @@ function buildWallsAndExterior(){
         'Sư Đoài',
         'Sư 4 phương 8 hướng'
       ]
+    },
+    {
+      id: 'oct_tower_4',
+      cx: -27.24, cz: 162.18, rotY: 2.90, R: 7.80,
+      topStatue: 'bac_ho',
+      monkNames: [
+        'Sư Hưu Môn',
+        'Sư Sinh Môn',
+        'Sư Thương Môn',
+        'Sư Đỗ Môn',
+        'Sư Cảnh Môn',
+        'Sư Tử Môn',
+        'Sư Kinh Môn',
+        'Sư Khai Môn',
+        'Sư Bát Môn'
+      ]
+    },
+    {
+      id: 'oct_tower_5',
+      cx: 51.73, cz: -28.00, rotY: -0.92, R: 7.80,
+      topStatue: 'bac_ho',
+      monkNames: [
+        'Sư Nhãn Thức',
+        'Sư Nhĩ Thức',
+        'Sư Tỷ Thức',
+        'Sư Thiệt Thức',
+        'Sư Thân Thức',
+        'Sư Ý Thức',
+        'Sư Mạt-na Thức',
+        'Sư A-lại-da Thức',
+        'Sư Bát Thức'
+      ]
     }
   ];
 
@@ -8771,8 +8803,9 @@ function canMoveTo(nx, nz){
       return false;
     }
     // Rào chắn an toàn 2 bên lan can đường bậc thang vòng quanh Núi Chí Linh (nz <= -28.0) & Khu 3 Phòng sườn núi:
-    // Giữ người đi bộ thủ công luôn nằm an toàn trong lòng đường, cầu thang nhánh, hiên chung 3 phòng hoặc trên sàn Lầu Sơn Đài!
-    if(nz <= -28.0 && nz >= -125.0){
+    // (Bỏ qua nếu đang đứng trong phạm vi bất kỳ Tòa Nhà Bát Giác nào đặt phía sau chùa như Tòa Bát Thức x=51.73, z=-28.00)
+    const inAnyOctTowerArea = (Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.some(t => Math.hypot(nx - t.cx, nz - t.cz) <= t.R + 1.8));
+    if(nz <= -28.0 && nz >= -125.0 && !inAnyOctTowerArea){
       // (A) Khu 3 Phòng sườn núi (Coaching · Đào Tạo · Thư Giãn, x ∈ [-7.25, +11.15], z ∈ [-41.15, -34.25])
       const inHillRoomsArea = (nx >= -7.25 && nx <= 11.15 && nz >= -41.15 && nz <= -34.25);
       if(inHillRoomsArea){
