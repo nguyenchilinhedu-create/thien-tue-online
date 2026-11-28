@@ -353,11 +353,14 @@
       <button class="gbtn sel" id="g-nam" onclick="selG('nam')">🧘 Nam<br><small style="color:#777">Áo lam</small></button>
       <button class="gbtn"     id="g-nu"  onclick="selG('nu')" >🧘‍♀️ Nữ<br><small style="color:#777">Áo hồng</small></button>
     </div>
-    <!-- Bảng chọn vị trí đặc quyền dành riêng cho Pháp danh Thiện Tuệ (ẩn mặc định đối với người dùng thông thường) -->
+    <!-- Bảng chọn vị trí đặc quyền dành riêng cho Pháp danh Thiện Tuệ & Admin C (ẩn mặc định đối với người dùng thông thường) -->
     <div id="thien-tue-dest-box" style="display:none; text-align:left; margin-bottom:12px;">
-      <label class="mlabel" style="color:#f5c842; font-weight:600;">👑 Đặc quyền Thiện Tuệ: Chọn nơi đến</label>
+      <label id="lbl-admin-dest" class="mlabel" style="color:#f5c842; font-weight:600;">👑 Đặc quyền Quản trị: Chọn nơi đến</label>
       <select id="sel-dest" onchange="onDestSelectChange(this.value)">
         <option value="chanh_dien">🏯 Chánh Điện Đại Thiền Đường</option>
+        <option value="nui_chi_linh">🏔️ Tượng Phật Trên Núi Chí Linh</option>
+        <option value="khu_phong_nui">🏛️ Phòng Coaching · Đào Tạo · Thư Giãn</option>
+        <option value="phong_thu_gian_nui">🛋️ Phòng Thư Giãn sau chùa</option>
         <option value="quan_am">🕊️ Đài Tượng Bồ Tát Quán Thế Âm</option>
         <option value="gac_chuong">🔔 Sân Thiền Vườn & Gác Chuông</option>
         <option value="ho_sen">🌿 Hồ Sen & Giếng Cổ Đá Ong</option>
@@ -395,6 +398,30 @@
         <div class="dest-info">
           <span class="dest-name">Chánh Điện Đại Thiền Đường</span>
           <span class="dest-sub">Trung tâm lễ Phật &amp; Tọa thiền</span>
+        </div>
+        <span class="dest-dot">●</span>
+      </div>
+      <div class="dest-item" data-dest="nui_chi_linh" onclick="goToDestination('nui_chi_linh')">
+        <span class="dest-ico">🏔️</span>
+        <div class="dest-info">
+          <span class="dest-name">Tượng Phật Trên Núi Chí Linh</span>
+          <span class="dest-sub">Đại Tôn Tượng Thích Ca Mâu Ni &amp; 6 Bồ Đoàn trên đỉnh núi</span>
+        </div>
+        <span class="dest-dot">●</span>
+      </div>
+      <div class="dest-item" data-dest="khu_phong_nui" onclick="goToDestination('khu_phong_nui')">
+        <span class="dest-ico">🏛️</span>
+        <div class="dest-info">
+          <span class="dest-name">Phòng Coaching · Đào Tạo · Thư Giãn</span>
+          <span class="dest-sub">3 gian phòng đục âm vào sườn Núi Chí Linh dưới chân Tượng Phật</span>
+        </div>
+        <span class="dest-dot">●</span>
+      </div>
+      <div class="dest-item" data-dest="phong_thu_gian_nui" onclick="goToDestination('phong_thu_gian_nui')">
+        <span class="dest-ico">🛋️</span>
+        <div class="dest-info">
+          <span class="dest-name">Phòng Thư Giãn sau chùa</span>
+          <span class="dest-sub">Không gian nghỉ chân "Tùy Nghi Sử Dụng" trên sườn Núi Chí Linh</span>
         </div>
         <span class="dest-dot">●</span>
       </div>
@@ -602,6 +629,7 @@ const BUDDHA_STATUES = [
   { id: 'phat_hoang_left', name: 'Phật Hoàng Trần Nhân Tông',    position: new THREE.Vector3(-22, 0, -5.5) },
   { id: 'bac_ho_right',    name: 'Chủ tịch Hồ Chí Minh',         position: new THREE.Vector3(22, 0, -5.5) },
   { id: 'quan_am_garden',  name: 'Bồ Tát Quán Thế Âm',           position: new THREE.Vector3(6.5, 0, 25.8) },
+  { id: 'nui_chi_linh',    name: 'Tượng Phật Trên Núi Chí Linh', position: new THREE.Vector3(2.0, 21.0, -84.0) },
 ];
 
 function findNearestBuddha(playerPos) {
@@ -798,6 +826,11 @@ for(const rz of [14.5, 16.2, 17.9])
 for(const cx of [5.3, 6.1, 6.9, 7.7])
   BD_POS.push({ x:cx, z:28.6, zone:'quan_am' });
 
+// 6. 6 Bồ đoàn tại Sơn Đài Núi Chí Linh (trên mặt sàn bê tông cao độ Y=21.00m, trước Tôn Tượng Thích Ca Mâu Ni)
+for(const rz of [-77.4, -75.8])
+  for(const cx of [0.4, 2.0, 3.6])
+    BD_POS.push({ x:cx, y:21.00, z:rz, zone:'nui_chi_linh' });
+
 // Bồ đoàn đang bị chiếm — key "x_z" (ghosts + player)
 const BD_OCCUPIED = new Set();
 
@@ -816,7 +849,7 @@ const ghostObjs = [];
 const SPEED = 0.024;
 const BND_X   = 7.5;   // trái/phải trong chánh điện
 const BND_XOUT= 85.0;  // giới hạn ngoại cảnh bao trọn cả Đại Hồ Minh Đường và đồi núi hai bên
-const BND_ZMIN= -42.0; // phía bắc — khu vườn sau chùa & chân Đại Sơn
+const BND_ZMIN= -125.0; // phía bắc — bao trọn cả đường bậc thang vòng quanh 360° sau lưng Núi Chí Linh (z ≈ -111m)
 const BND_ZMAX= 172.0; // phía nam — bao trọn toàn bộ con đường dạo vòng quanh bờ Đại Hồ Minh Đường
 
 // ═══════════════════════════════════════════════════════════
@@ -870,7 +903,27 @@ function isBDOccupied(bd){
 }
 
 function findNearestFreeBD(x, z){
-  // 1. Nếu người chơi đang ở khu vực Đài Tượng Bồ Tát Quán Thế Âm (bán kính < 6.5m quanh đài tượng)
+  // 1A. Nếu người chơi đang ở khu vực Lầu Tượng Phật Núi Chí Linh (hình tròn tâm (2.0, -81.2), bán kính 12.0m)
+  const isNearNuiChiLinh = (Math.hypot(x - 2.0, z - (-81.2)) <= 12.0);
+  if(isNearNuiChiLinh){
+    // CHỈ quét và chọn trong 6 bồ đoàn của Núi Chí Linh
+    const freeNuiBDs = BD_POS.filter(bd => bd.zone === 'nui_chi_linh' && !isBDOccupied(bd));
+    if(freeNuiBDs.length > 0){
+      const scored = freeNuiBDs.map(bd => {
+        let d = Math.hypot(bd.x - x, bd.z - z);
+        if(playerLastSitBD && Math.abs(bd.x - playerLastSitBD.x) < 0.1 && Math.abs(bd.z - playerLastSitBD.z) < 0.1 && freeNuiBDs.length > 1){
+          d += 0.20;
+        }
+        return { bd, dist: d };
+      });
+      scored.sort((a, b) => a.dist - b.dist);
+      return scored[0].bd;
+    }
+    // Nếu cả 6 bồ đoàn trên núi đều có người ngồi -> trả về null, tuyệt đối KHÔNG chạy xuống núi!
+    return null;
+  }
+
+  // 1B. Nếu người chơi đang ở khu vực Đài Tượng Bồ Tát Quán Thế Âm (bán kính < 6.5m quanh đài tượng)
   const isNearQuanAm = (Math.hypot(x - 6.5, z - 26.8) < 6.5) || (x >= 2.0 && x <= 11.0 && z >= 23.0 && z <= 33.0);
   if(isNearQuanAm){
     // Lấy danh sách 4 bồ đoàn của Đài Quán Thế Âm mà chưa có ai ngồi
@@ -897,6 +950,7 @@ function findNearestFreeBD(x, z){
   // 2. Logic tổng quát cho toàn bộ Thiền Viện (Chánh Điện, Phật Hoàng, Bác Hồ, Sân Vườn)
   let nearest = null, bestScore = Infinity;
   BD_POS.forEach(bd => {
+    if(bd.zone === 'nui_chi_linh') return; // Không bao giờ tự ý leo lên đỉnh núi khi đang ở dưới chùa!
     if(isBDOccupied(bd)) return;
     const wp = buildGhostWalkPath(x, z, bd.x, bd.z);
     const pathDist = calcWalkPathDist(x, z, wp);
@@ -971,21 +1025,35 @@ function updateFloorY(x, z, dt){
     if(d < 0.56){
       // Nâng mượt từ mép ngoài (0.56m) vào mặt trên bồ đoàn (0.40m -> cao 0.12m)
       const ramp = d <= 0.40 ? 1.0 : (0.56 - d) / 0.16;
-      const baseH = (bd.zone === 'chanh_dien') ? HALL_FLOOR_Y : 0.006;
+      const baseH = (bd.zone === 'chanh_dien') ? HALL_FLOOR_Y : ((bd.y !== undefined) ? bd.y : 0.006);
       tgt = Math.max(tgt, baseH + 0.12 * ramp);
     }
   }
 
-  // 2. Raycast 5 điểm dưới bàn chân để phát hiện mọi bậc tam cấp (0.15m -> 0.30m -> 0.45m), nền thiền đường, bệ tượng, gác chuông
-  feetRay.far = 2.2;
+  // 2. Raycast 5 điểm dưới bàn chân để phát hiện mọi bậc tam cấp (0.15m -> 0.30m -> 0.45m), nền thiền đường, bệ tượng, gác chuông, đường dốc núi
+  const curHeadY = (playerMesh ? playerMesh.position.y : floorY) + 1.85;
+  feetRay.far = 3.2;
   for(const [ox, oz] of _FOOT_OFFSETS){
-    feetRay.ray.origin.set(x + ox, 1.8, z + oz);
+    feetRay.ray.origin.set(x + ox, curHeadY, z + oz);
     const hits = feetRay.intersectObjects(sceneFloorMeshes, false);
     for(const h of hits){
-      if(h.point.y > 0.015 && h.point.y < 1.25){
+      if(h.point.y > 0.015 && h.point.y <= curHeadY - 0.15){
         if(h.point.y > tgt) tgt = h.point.y;
         break;
       }
+    }
+  }
+
+  // 2B. Lầu Sơn Đài Núi Chí Linh (đúng hình tròn sàn bê tông tâm (2.0, -81.2), bán kính 11.75m), Khu 3 Phòng sườn núi & Đường bậc thang vòng quanh núi
+  if(Math.hypot(x - 2.0, z - (-81.2)) <= 11.75){
+    tgt = Math.max(tgt, 21.00);
+  } else if(x >= -7.30 && x <= 11.30 && z >= -41.20 && z <= -34.15){
+    // Sàn Khu 3 Phòng Coaching · Đào Tạo · Thư Giãn (Y = 4.48m) & Hiên đá phía trước (Y = 4.46m)
+    tgt = (z <= -36.45) ? 4.48 : 4.46;
+  } else if(z <= -20.0 && z > -125.0 && Math.abs(x - 2.0) <= 50.0 && typeof window.getTrailOrHillSurfaceY === 'function'){
+    const surf = window.getTrailOrHillSurfaceY(x, z);
+    if(surf > 0.02){
+      tgt = Math.max(tgt, surf);
     }
   }
 
@@ -1179,7 +1247,7 @@ function setupLights(){
     [  0.0,  5.8,  46.0, 0xffb84d, 2.4, 26], // Đại Cổng Tam Quan
     [  0.0,  5.0,  70.0, 0xffc868, 2.0, 26], // Quảng trường Bến Hồ Minh Đường
     [  0.0, 15.0, 106.0, 0xfff2d4, 3.8, 55], // Đại Tượng Bồ Tát Quán Thế Âm giữa Đại Hồ
-    [  2.0, 24.5, -84.0, 0xffb84d, 2.0, 24]  // Am Thiền Vọng Nguyệt trên Đại Sơn
+    [  2.0, 26.0, -84.0, 0xffeaa0, 3.2, 48]  // Đại Tôn Tượng Đức Phật Thích Ca trên Đại Sơn (scale x5)
   ];
   archLightSpecs.forEach(([x, y, z, col, intensity, dist]) => {
     const nl = new THREE.PointLight(col, intensity, dist, 1.5);
@@ -2024,9 +2092,13 @@ function buildWallsAndExterior(){
   // Tạo mesh Bồ Đoàn ngoài trời cho tất cả tọa độ ngoài Chánh Điện
   BD_POS.forEach(bd => {
     if(bd.zone === 'chanh_dien') return; // trong chánh điện đã có sẵn trong GLB
-    const baseH = 0.006;
-    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.40, 0.12, 20), bdMat);
-    cushion.position.set(bd.x, baseH + 0.06, bd.z);
+    const baseH = (bd.y !== undefined) ? bd.y : 0.006;
+    const isNui = (bd.zone === 'nui_chi_linh');
+    const radTop = isNui ? 0.42 : 0.38;
+    const radBot = isNui ? 0.44 : 0.40;
+    const cushionH = isNui ? 0.14 : 0.12;
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(radTop, radBot, cushionH, 20), bdMat);
+    cushion.position.set(bd.x, baseH + cushionH / 2, bd.z);
     cushion.castShadow = true; cushion.receiveShadow = true;
     g.add(cushion);
     sceneFloorMeshes.push(cushion); // để raycast nâng nhân vật lên khi bước/ngồi lên bồ đoàn!
@@ -3368,6 +3440,257 @@ function buildWallsAndExterior(){
     monkPos: SU_BINH_TAM_POS
   });
 
+  // ── 6C-2. KHỐI BLOCK PHÒNG VỆ SINH CHUẨN ĐỘC LẬP (MODULAR STANDARD WC BLOCK) ──
+  // Thiết kế độc lập dạng prefab chuẩn (1.70m x 1.70m x 2.55m):
+  // - Nền gạch lót sáng sạch, 4 mặt tường kín + trần kín + đèn âm trần nhẹ
+  // - Cửa ra vào đóng kín có khóa nắm tròn vặn (gắn sẵn trục bản lề doorPivot để sẵn sàng mở khi cần) + bảng "WC" bên ngoài
+  // - Bên trong đầy đủ: 1 bồn cầu sứ trắng 3D chi tiết + treo đủ 12 tấm ảnh (AnhTrongWC/1.jpg .. 12.jpg) đóng khung trên 3 vách
+  // - Tự động đăng ký vùng va chạm vào window.WC_BLOCKS để đặt ở bất kỳ đâu cũng hoạt động ngay!
+  window.WC_BLOCKS = window.WC_BLOCKS || [];
+  let _wcSharedAssets = null;
+  function getWCSharedAssets(){
+    if(_wcSharedAssets) return _wcSharedAssets;
+    const tLoader = new THREE.TextureLoader();
+
+    // 1. Nền gạch men sáng sạch (procedural ceramic tile)
+    const cvTile = document.createElement('canvas');
+    cvTile.width = 256; cvTile.height = 256;
+    const ct = cvTile.getContext('2d');
+    ct.fillStyle = '#e9e6df'; ct.fillRect(0, 0, 256, 256);
+    ct.strokeStyle = '#c8c3b8'; ct.lineWidth = 3;
+    for(let k = 0; k <= 256; k += 64){
+      ct.beginPath(); ct.moveTo(k, 0); ct.lineTo(k, 256); ct.stroke();
+      ct.beginPath(); ct.moveTo(0, k); ct.lineTo(256, k); ct.stroke();
+    }
+    const floorTex = new THREE.CanvasTexture(cvTile);
+    floorTex.colorSpace = THREE.SRGBColorSpace;
+    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(2, 2);
+
+    // 2. Biển hiệu "WC" rõ nét bên ngoài cửa
+    const cvWC = document.createElement('canvas');
+    cvWC.width = 256; cvWC.height = 112;
+    const cw = cvWC.getContext('2d');
+    cw.fillStyle = '#1f1914'; cw.fillRect(0, 0, 256, 112);
+    cw.strokeStyle = '#d4af37'; cw.lineWidth = 6; cw.strokeRect(6, 6, 244, 100);
+    cw.fillStyle = '#fce8a6'; cw.font = 'bold 62px "Times New Roman", serif';
+    cw.textAlign = 'center'; cw.textBaseline = 'middle';
+    cw.fillText('WC', 128, 58);
+    const wcSignTex = new THREE.CanvasTexture(cvWC);
+    wcSignTex.colorSpace = THREE.SRGBColorSpace;
+
+    // 3. Tải sẵn 12 tấm ảnh trong thư mục AnhTrongWC (1.jpg -> 12.jpg) dùng chung cho mọi block WC
+    const picMats = [];
+    for(let i = 1; i <= 12; i++){
+      const tex = tLoader.load(`AnhTrongWC/${i}.jpg`);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      picMats.push(new THREE.MeshBasicMaterial({ map: tex }));
+    }
+
+    _wcSharedAssets = {
+      floorMat:     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.45, metalness: 0.05 }),
+      wallMat:      new THREE.MeshStandardMaterial({ color: 0xf4f2ec, roughness: 0.78, metalness: 0.02 }),
+      ceilMat:      new THREE.MeshStandardMaterial({ color: 0xebe8e0, roughness: 0.85 }),
+      doorFrameMat: new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.65 }),
+      doorLeafMat:  new THREE.MeshStandardMaterial({ color: 0x7c583c, roughness: 0.52, metalness: 0.04 }),
+      knobMat:      new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.22, metalness: 0.88 }),
+      porcelainMat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0.06 }),
+      framePicMat:  new THREE.MeshLambertMaterial({ color: 0x2a1f16 }),
+      wcSignMat:    new THREE.MeshBasicMaterial({ map: wcSignTex }),
+      picMats
+    };
+    return _wcSharedAssets;
+  }
+
+  function createStandardWCBlock(cx, baseY, cz, rotY = 0){
+    const A = getWCSharedAssets();
+    const wcGrp = new THREE.Group();
+    wcGrp.name = 'standardWCBlock';
+    wcGrp.position.set(cx, baseY, cz);
+    wcGrp.rotation.y = rotY;
+
+    const w = 1.70, d = 1.70, h = 2.55, t = 0.08;
+    const hw = w / 2, hd = d / 2;
+
+    // 1. Nền gạch men lót sàn & Trần kín
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), A.floorMat);
+    floor.position.set(0, 0.02, 0); floor.receiveShadow = true;
+    wcGrp.add(floor);
+
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, d), A.ceilMat);
+    ceil.position.set(0, h - 0.03, 0); ceil.castShadow = true;
+    wcGrp.add(ceil);
+
+    // 2. Ba vách tường kín (Hậu, Trái, Phải)
+    const wBack = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), A.wallMat);
+    wBack.position.set(0, h / 2, -hd + t / 2); wBack.castShadow = true; wBack.receiveShadow = true;
+    wcGrp.add(wBack);
+
+    const wLeft = new THREE.Mesh(new THREE.BoxGeometry(t, h, d - t * 2), A.wallMat);
+    wLeft.position.set(-hw + t / 2, h / 2, 0); wLeft.castShadow = true; wLeft.receiveShadow = true;
+    wcGrp.add(wLeft);
+
+    const wRight = new THREE.Mesh(new THREE.BoxGeometry(t, h, d - t * 2), A.wallMat);
+    wRight.position.set(hw - t / 2, h / 2, 0); wRight.castShadow = true; wRight.receiveShadow = true;
+    wcGrp.add(wRight);
+
+    // 3. Mặt trước kín có ô cửa ra vào (rộng 0.78m, cao 2.04m)
+    const doorW = 0.78, doorH = 2.04;
+    const sideW = (w - doorW) / 2;
+    const fLeft = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), A.wallMat);
+    fLeft.position.set(-hw + sideW / 2, h / 2, hd - t / 2); fLeft.castShadow = true;
+    wcGrp.add(fLeft);
+
+    const fRight = new THREE.Mesh(new THREE.BoxGeometry(sideW, h, t), A.wallMat);
+    fRight.position.set(hw - sideW / 2, h / 2, hd - t / 2); fRight.castShadow = true;
+    wcGrp.add(fRight);
+
+    const topH = h - (0.04 + doorH);
+    const fTop = new THREE.Mesh(new THREE.BoxGeometry(doorW, topH, t), A.wallMat);
+    fTop.position.set(0, 0.04 + doorH + topH / 2, hd - t / 2); fTop.castShadow = true;
+    wcGrp.add(fTop);
+
+    // Khung bao cửa gỗ sẫm
+    const jfL = new THREE.Mesh(new THREE.BoxGeometry(0.05, doorH, t + 0.02), A.doorFrameMat);
+    jfL.position.set(-doorW / 2 + 0.025, 0.04 + doorH / 2, hd - t / 2); wcGrp.add(jfL);
+    const jfR = new THREE.Mesh(new THREE.BoxGeometry(0.05, doorH, t + 0.02), A.doorFrameMat);
+    jfR.position.set(doorW / 2 - 0.025, 0.04 + doorH / 2, hd - t / 2); wcGrp.add(jfR);
+    const jfT = new THREE.Mesh(new THREE.BoxGeometry(doorW, 0.05, t + 0.02), A.doorFrameMat);
+    jfT.position.set(0, 0.04 + doorH - 0.025, hd - t / 2); wcGrp.add(jfT);
+
+    // 4. Cánh cửa đóng kín gắn trên trục bản lề doorPivot + Khóa nắm tròn vặn (2 mặt trong & ngoài)
+    const doorPivot = new THREE.Group();
+    doorPivot.name = 'wcDoorPivot';
+    doorPivot.position.set(-doorW / 2 + 0.04, 0.04, hd - t / 2);
+    doorPivot.rotation.y = 0; // Hiện tại đóng kín (sau này xoay góc Y để mở)
+
+    const leafW = doorW - 0.08, leafH = doorH - 0.05;
+    const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.045), A.doorLeafMat);
+    doorLeaf.position.set(leafW / 2, leafH / 2, 0);
+    doorLeaf.castShadow = true; doorLeaf.receiveShadow = true;
+    doorPivot.add(doorLeaf);
+
+    // Tay nắm khóa tròn vặn bằng inox (cả mặt ngoài & mặt trong cánh cửa)
+    const knobX = leafW - 0.10, knobY = 0.94;
+    [1, -1].forEach(side => {
+      const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.012, 16), A.knobMat);
+      rose.rotation.x = Math.PI / 2;
+      rose.position.set(knobX, knobY, side * 0.028);
+      doorPivot.add(rose);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.015, 0.042, 12), A.knobMat);
+      neck.rotation.x = Math.PI / 2;
+      neck.position.set(knobX, knobY, side * 0.048);
+      doorPivot.add(neck);
+
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 12), A.knobMat);
+      ball.scale.set(1.0, 1.0, 0.82);
+      ball.position.set(knobX, knobY, side * 0.072);
+      doorPivot.add(ball);
+    });
+    wcGrp.add(doorPivot);
+    wcGrp.userData.doorPivot = doorPivot;
+
+    // 5. Bảng hiệu "WC" rõ nét bên ngoài phía trên cửa
+    const signPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.20, 0.02), A.doorFrameMat);
+    signPlaque.position.set(0, 2.28, hd + 0.012);
+    wcGrp.add(signPlaque);
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.17), A.wcSignMat);
+    signFace.position.set(0, 2.28, hd + 0.024);
+    wcGrp.add(signFace);
+
+    // 6. Bồn cầu sứ trắng 3D chi tiết bên trong (đặt sát vách hậu, quay mặt ra cửa +Z)
+    {
+      const toiletG = new THREE.Group();
+      toiletG.position.set(0, 0.04, -hd + t + 0.34);
+
+      // Chân đế bồn cầu
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.32, 16), A.porcelainMat);
+      ped.position.set(0, 0.16, 0.04); ped.castShadow = true;
+      toiletG.add(ped);
+
+      // Thân bệ ngồi hình bầu dục
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.14, 0.16, 20), A.porcelainMat);
+      bowl.scale.set(0.92, 1.0, 1.24);
+      bowl.position.set(0, 0.35, 0.06); bowl.castShadow = true;
+      toiletG.add(bowl);
+
+      // Vành ngồi & Nắp đậy sứ trắng
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.195, 0.032, 20), A.porcelainMat);
+      lid.scale.set(0.92, 1.0, 1.22);
+      lid.position.set(0, 0.445, 0.06);
+      toiletG.add(lid);
+
+      // Két nước phía sau
+      const tank = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.42, 0.18), A.porcelainMat);
+      tank.position.set(0, 0.62, -0.20); tank.castShadow = true;
+      toiletG.add(tank);
+
+      const tankCap = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.04, 0.21), A.porcelainMat);
+      tankCap.position.set(0, 0.84, -0.20);
+      toiletG.add(tankCap);
+
+      // Nút nhấn xả nước mạ chrome trên nắp két
+      const flushBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.016, 12), A.knobMat);
+      flushBtn.position.set(0, 0.865, -0.20);
+      toiletG.add(flushBtn);
+
+      wcGrp.add(toiletG);
+    }
+
+    // 7. Treo đầy đủ 12 tấm ảnh (AnhTrongWC/1.jpg -> 12.jpg) đóng khung trên 3 vách bên trong WC
+    {
+      const pw = 0.34, ph = 0.25;
+      const addFramedPic = (matIdx, px, py, pz, ry) => {
+        const pG = new THREE.Group();
+        pG.position.set(px, py, pz);
+        pG.rotation.y = ry;
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.04, ph + 0.04, 0.016), A.framePicMat);
+        pG.add(fr);
+        const img = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), A.picMats[matIdx]);
+        img.position.z = 0.010;
+        pG.add(img);
+        wcGrp.add(pG);
+      };
+
+      // Vách Trái (4 tấm: 1..4) — mặt hướng vào trong (+X, ry = +PI/2)
+      const leftCoords = [
+        [-0.30, 1.72], [0.28, 1.72],
+        [-0.30, 1.28], [0.28, 1.28]
+      ];
+      leftCoords.forEach(([oz, py], idx) => addFramedPic(idx, -hw + t + 0.012, py, oz, Math.PI / 2));
+
+      // Vách Hậu (4 tấm: 5..8) — mặt hướng vào trong (+Z, ry = 0), treo phía trên két nước
+      const backCoords = [
+        [-0.30, 1.84], [0.30, 1.84],
+        [-0.30, 1.40], [0.30, 1.40]
+      ];
+      backCoords.forEach(([ox, py], idx) => addFramedPic(4 + idx, ox, py, -hd + t + 0.012, 0));
+
+      // Vách Phải (4 tấm: 9..12) — mặt hướng vào trong (-X, ry = -PI/2)
+      const rightCoords = [
+        [-0.30, 1.72], [0.28, 1.72],
+        [-0.30, 1.28], [0.28, 1.28]
+      ];
+      rightCoords.forEach(([oz, py], idx) => addFramedPic(8 + idx, hw - t - 0.012, py, oz, -Math.PI / 2));
+    }
+
+    // 8. Đèn trần nhỏ bên trong WC (sáng rõ nội thất khi mở cửa)
+    const wcFix = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.03, 12), A.porcelainMat);
+    wcFix.position.set(0, h - 0.07, 0);
+    wcGrp.add(wcFix);
+
+    // Tự động đăng ký hộp va chạm của Block WC vào danh sách toàn cục (chặn đi xuyên tường & cửa đóng)
+    window.WC_BLOCKS.push({
+      cx, cz, baseY,
+      halfW: hw + 0.14,
+      halfD: hd + 0.14
+    });
+
+    return wcGrp;
+  }
+  window.createStandardWCBlock = createStandardWCBlock;
+
   // ── 6D. PHÒNG NGHỈ MỞ CHO LỮ KHÁCH NGOÀI CỔNG TAM QUAN ("TÙY NGHI SỬ DỤNG") ──
   function buildGuestRestRoom(){
     const roomGroup = new THREE.Group();
@@ -3572,12 +3895,13 @@ function buildWallsAndExterior(){
       new THREE.PlaneGeometry(2.40, 0.75),
       new THREE.MeshBasicMaterial({ map: signTex })
     );
-    signMesh.position.set(cx, 2.05, cz - halfL + 0.02);
+    // Dịch bảng chữ sang trái để cân đối hoàn hảo với khu giường nghỉ (chừa góc trong bên phải đặt Block WC)
+    signMesh.position.set(cx - 0.85, 2.05, cz - halfL + 0.02);
     roomGroup.add(signMesh);
 
-    // 8. Nội thất bên trong: 3 bộ chăn nệm gối futon trải sàn & Máy lạnh
-    // (A) Ba bộ chăn nệm gối futon
-    const bedXOffsets = [-1.55, 0.0, 1.55];
+    // 8. Nội thất bên trong: 2 bộ chăn nệm gối futon trải sàn, Máy lạnh & Block WC chuẩn khép kín góc trong bên phải
+    // (A) Hai bộ chăn nệm gối futon gọn gàng bên trái & giữa phòng
+    const bedXOffsets = [-1.72, -0.22];
     bedXOffsets.forEach(ox => {
       const bx = cx + ox;
       const bz = cz - 0.65;
@@ -3601,9 +3925,9 @@ function buildWallsAndExterior(){
       roomGroup.add(blanket);
     });
 
-    // (B) Máy lạnh (Điều hòa nhiệt độ) treo tường vách phải
+    // (B) Máy lạnh (Điều hòa nhiệt độ) treo tường vách phải (dịch nhẹ ra phía trước khối WC)
     const acGroup = new THREE.Group();
-    acGroup.position.set(cx + halfW - 0.15, 2.55, cz);
+    acGroup.position.set(cx + halfW - 0.15, 2.55, cz + 0.95);
 
     const acBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 1.05), acMat);
     acBody.castShadow = true; acGroup.add(acBody);
@@ -3620,6 +3944,10 @@ function buildWallsAndExterior(){
     acGroup.add(acLed);
 
     roomGroup.add(acGroup);
+
+    // (C) Block WC chuẩn khép kín đặt gọn góc trong bên phải phòng (cửa quay về phía trước +Z, đóng kín có khóa tròn vặn)
+    const wcLakeRoom = createStandardWCBlock(cx + halfW - 0.87, 0.10, cz - halfL + 0.87, 0);
+    roomGroup.add(wcLakeRoom);
 
     // 9. Hệ thống đèn điện trần luôn sáng ban đêm
     const roomLights = [
@@ -3983,15 +4311,58 @@ function buildWallsAndExterior(){
 
   // ── 10B. ĐỊA THẾ PHONG THỦY "TỰA SƠN HƯỚNG THỦY": ĐẠI SƠN SAU CHÙA, ĐẠI HỒ TRƯỚC MẶT, ĐỒI NÚI, RỪNG CÂY & ĐƯỜNG HÀNH HƯƠNG VÒNG QUA NÚI ──
   {
-    const mtnForestMat = new THREE.MeshLambertMaterial({ color: 0x3f5b2e });
-    const mtnMidMat    = new THREE.MeshLambertMaterial({ color: 0x4c6838 });
-    const mtnRockMat   = new THREE.MeshLambertMaterial({ color: 0x6c726b });
-    const hillGrassMat = new THREE.MeshLambertMaterial({ color: 0x526b36 });
+    let buddhaHillMesh = null; // Giữ tham chiếu để Raycaster đo chính xác 100% cao độ sườn đồi
+    const allTerrainHillMeshes = []; // Toàn bộ khối núi & đồi cỏ để đường mòn luôn trồi lên trên địa hình, tuyệt đối không bị núi đè qua!
+    const allTrailDeckMeshes   = []; // Toàn bộ mặt đường mòn phẳng ngang để đồng bộ cao độ bàn chân nhân vật, ghost & camera
+    const trailEmbankMat = new THREE.MeshLambertMaterial({ color: 0x6b7f5a, side: THREE.DoubleSide }); // Bờ kè ta-luy đá rêu xanh tự nhiên hòa quyện với sườn đồi
+    const mtnForestMat = new THREE.MeshLambertMaterial({ color: 0x3f5b2e, side: THREE.DoubleSide });
+    const mtnMidMat    = new THREE.MeshLambertMaterial({ color: 0x4c6838, side: THREE.DoubleSide });
+    const mtnRockMat   = new THREE.MeshLambertMaterial({ color: 0x6c726b, side: THREE.DoubleSide });
+    const hillGrassMat = new THREE.MeshLambertMaterial({ color: 0x526b36, side: THREE.DoubleSide });
+
+    // Texture gạch vuông nhỏ (40cm x 40cm) màu ngả xanh rêu lạt hơn nền cỏ, thanh tịnh tự nhiên
+    const cvTrail = document.createElement('canvas');
+    cvTrail.width = cvTrail.height = 512;
+    const ct = cvTrail.getContext('2d');
+    ct.fillStyle = '#7b8f68'; // Đường ron / mạch vữa xanh rêu nhẹ giữa các viên gạch nhỏ
+    ct.fillRect(0, 0, 512, 512);
+    const trN = 4, trSz = 512 / trN; // 4x4 viên vuông nhỏ (~0.40m x 0.40m với World-Space UV * 0.625)
+    for(let r = 0; r < trN; r++){
+      for(let c = 0; c < trN; c++){
+        const x0 = c * trSz, y0 = r * trSz;
+        const delta = ((r * 13 + c * 7) % 11) - 5;
+        const rr = 148 + delta;
+        const gg = 170 + delta;
+        const bb = 128 + delta;
+        ct.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+        ct.fillRect(x0 + 3, y0 + 3, trSz - 6, trSz - 6);
+        // Vát cạnh nhẹ tạo khối viên gạch vuông tinh tế
+        ct.fillStyle = 'rgba(236, 248, 224, 0.24)';
+        ct.fillRect(x0 + 3, y0 + 3, trSz - 6, 2);
+        ct.fillRect(x0 + 3, y0 + 3, 2, trSz - 6);
+        ct.fillStyle = 'rgba(64, 82, 48, 0.22)';
+        ct.fillRect(x0 + 3, y0 + trSz - 5, trSz - 6, 2);
+        ct.fillRect(x0 + trSz - 5, y0 + 3, 2, trSz - 6);
+        // Hạt đá li ti tự nhiên trên mặt gạch
+        ct.fillStyle = 'rgba(92, 112, 74, 0.14)';
+        for(let s = 0; s < 14; s++){
+          const sx = x0 + 8 + ((r * 31 + c * 17 + s * 29) % (trSz - 16));
+          const sy = y0 + 8 + ((r * 19 + c * 37 + s * 23) % (trSz - 16));
+          ct.fillRect(sx, sy, 3, 3);
+        }
+      }
+    }
+    const trailTileTex = new THREE.CanvasTexture(cvTrail);
+    trailTileTex.wrapS = trailTileTex.wrapT = THREE.RepeatWrapping;
+    trailTileTex.anisotropy = 4;
+    trailTileTex.repeat.set(1, 1);
+
     const trailRoadMat = new THREE.MeshLambertMaterial({
-      color: 0xcab898,
+      map: trailTileTex,
+      side: THREE.DoubleSide, // Bắt buộc DoubleSide để nhìn từ mọi góc độ đều thấy rõ 100%
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4
     });
 
     // (1) Hàm tạo Ngọn Núi / Ngọn Đồi đa diện tự nhiên có gờ đá & rừng cây bao phủ
@@ -4022,7 +4393,7 @@ function buildWallsAndExterior(){
           const b = a + 1;
           const c = a + (segR + 1);
           const d = c + 1;
-          idx.push(a, b, c, b, d, c);
+          idx.push(a, c, b, b, c, d);
         }
       }
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -4030,6 +4401,8 @@ function buildWallsAndExterior(){
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, isRockyPeak ? mtnForestMat : hillGrassMat);
       mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.updateMatrixWorld(true);
+      allTerrainHillMeshes.push(mesh);
       g.add(mesh);
 
       // Nếu là núi lớn thì thêm chóp đá xám hùng vĩ và mây mù bảng lảng lưng chừng núi
@@ -4041,10 +4414,10 @@ function buildWallsAndExterior(){
         g.add(crag);
 
         const mistMat = new THREE.MeshLambertMaterial({ color: 0xf4efe6, transparent: true, opacity: 0.28, depthWrite: false });
-        const mist = new THREE.Mesh(new THREE.TorusGeometry(radiusX * 0.52, radiusX * 0.11, 8, 24), mistMat);
+        const mist = new THREE.Mesh(new THREE.TorusGeometry(radiusX * 0.45, radiusX * 0.09, 8, 24), mistMat);
         mist.rotation.x = Math.PI / 2;
         mist.scale.set(1.2, 0.85, 0.45);
-        mist.position.set(cx, height * 0.56, cz + radiusZ * 0.15);
+        mist.position.set(cx, height * 0.78, cz - radiusZ * 0.15); // Nâng cao lên đỉnh núi và lùi sâu ra sau, tuyệt đối không chạm tượng Phật
         g.add(mist);
       }
     }
@@ -4064,29 +4437,245 @@ function buildWallsAndExterior(){
       g.add(pg);
     }
 
-    // (3) Hàm tạo Dải Con Đường Uốn Lượn Mềm Mại (CatmullRom Ribbon liền khối, 0% đè nhau)
-    function addCurvedRoadRibbon(pts3D, width = 3.2, mat = stoneMat, addToFloor = false){
+    // Raycaster bắn tia từ trời xuống để lấy cao độ chính xác 100% của mặt đồi cỏ Núi Chí Linh
+    const hillRaycaster = new THREE.Raycaster();
+    const hillRayDown = new THREE.Vector3(0, -1, 0);
+
+    // Tính toán độ cao chính xác của sườn đồi Núi Chí Linh tại tọa độ (px, pz)
+    function getBuddhaHillSurfaceY(px, pz){
+      if(buddhaHillMesh){
+        hillRaycaster.set(new THREE.Vector3(px, 45.0, pz), hillRayDown);
+        const hits = hillRaycaster.intersectObject(buddhaHillMesh, false);
+        if(hits && hits.length > 0) return hits[0].point.y;
+      }
+      const cx = 2.0, cz = -81.2;
+      const peakH = 20.85;
+      const topRadius = 11.8;
+      const baseRx = 48.0;
+      const baseRz = 56.0;
+      const dx = px - cx, dz = pz - cz;
+      const distBase = (dx / baseRx)**2 + (dz / baseRz)**2;
+      if(distBase >= 1.0) return 0.01;
+      const distTop = (dx / topRadius)**2 + (dz / topRadius)**2;
+      if(distTop <= 1.0) return peakH;
+      let low = 0.0, high = 1.0;
+      for(let iter = 0; iter < 18; iter++){
+        const mid = (low + high) * 0.5;
+        const profile = Math.pow(1.0 - mid, 0.88);
+        const rx = topRadius + (baseRx - topRadius) * profile;
+        const rz = topRadius + (baseRz - topRadius) * profile;
+        const d = (dx / rx)**2 + (dz / rz)**2;
+        if(d > 1.0) high = mid;
+        else low = mid;
+      }
+      const t = (low + high) * 0.5;
+      return Math.pow(t, 1.12) * peakH;
+    }
+    window.getBuddhaHillSurfaceY = getBuddhaHillSurfaceY;
+
+    // Đo cao độ cao nhất của TẤT CẢ các khối đồi núi tại (px, pz) để đường mòn luôn trồi lên trên mặt đất/sườn đồi 100%
+    function getMaxTerrainSurfaceY(px, pz){
+      let maxY = 0.0;
+      if(allTerrainHillMeshes.length > 0){
+        hillRaycaster.set(new THREE.Vector3(px, 80.0, pz), hillRayDown);
+        const hits = hillRaycaster.intersectObjects(allTerrainHillMeshes, false);
+        if(hits && hits.length > 0){
+          for(let k = 0; k < hits.length; k++){
+            if(hits[k].point.y > maxY) maxY = hits[k].point.y;
+          }
+        }
+      }
+      if(pz <= -22.0 && Math.abs(px - 2.0) <= 52.0){
+        const bh = getBuddhaHillSurfaceY(px, pz);
+        if(bh > maxY) maxY = bh;
+      }
+      return maxY;
+    }
+    window.getMaxTerrainSurfaceY = getMaxTerrainSurfaceY;
+
+    // Đo cao độ cao nhất giữa mặt đường mòn phẳng ngang và sườn đồi tại (px, pz) (dùng cho nhân vật, ghost & camera)
+    function getTrailOrHillSurfaceY(px, pz){
+      let maxY = getMaxTerrainSurfaceY(px, pz);
+      if(allTrailDeckMeshes.length > 0){
+        hillRaycaster.set(new THREE.Vector3(px, 80.0, pz), hillRayDown);
+        const hits = hillRaycaster.intersectObjects(allTrailDeckMeshes, false);
+        if(hits && hits.length > 0){
+          for(let k = 0; k < hits.length; k++){
+            if(hits[k].point.y > maxY) maxY = hits[k].point.y;
+          }
+        }
+      }
+      return maxY;
+    }
+    window.getTrailOrHillSurfaceY = getTrailOrHillSurfaceY;
+
+    // (3) Hàm tạo Dải Con Đường Uốn Lượn Mềm Mại (Mặt đường 100% bằng phẳng theo chiều ngang; riêng đường leo núi giật từng cấp 2A: chiếu nghỉ phẳng 0° xen kẽ nhịp bậc thang + Bờ kè ta-luy + Lan can đá)
+    function addCurvedRoadRibbon(pts3D, width = 3.2, mat = stoneMat, addToFloor = false, stickToHill = false){
       const curve = new THREE.CatmullRomCurve3(pts3D.map(p => new THREE.Vector3(p[0], p[1], p[2])));
-      const segs = Math.max(32, pts3D.length * 14);
+      const isTrail = (stickToHill || mat === trailRoadMat);
+      const approxLen = curve.getLength();
+      const segs = stickToHill
+        ? Math.min(720, Math.max(240, Math.round(approxLen / 0.28)))
+        : (isTrail ? Math.max(84, pts3D.length * 24) : Math.max(48, pts3D.length * 16));
       const cPts = curve.getPoints(segs);
-      const pos = [], uvs = [], idx = [];
-      let distAcc = 0;
+      const sections = [];
+
+      // Bước 1: Tính tọa độ 2 mép đường, chiều dài tích lũy arcDist và đo cao độ địa hình tại mép Trái, Tâm, mép Phải
+      let arcDist = 0;
       for(let i = 0; i < cPts.length; i++){
         const p = cPts[i];
-        if(i > 0) distAcc += p.distanceTo(cPts[i - 1]);
+        if(i > 0) arcDist += Math.hypot(p.x - cPts[i - 1].x, p.z - cPts[i - 1].z);
         const prev = cPts[Math.max(0, i - 1)];
         const next = cPts[Math.min(cPts.length - 1, i + 1)];
         const tx = next.x - prev.x, tz = next.z - prev.z;
         const len = Math.hypot(tx, tz) || 1;
         const nx = -tz / len, nz = tx / len;
         const hw = width * 0.5;
-        const lx = p.x + nx * hw, lz = p.z + nz * hw;
-        const rx = p.x - nx * hw, rz = p.z - nz * hw;
-        pos.push(lx, p.y, lz, rx, p.y, rz);
-        uvs.push(lx * 0.625, lz * 0.625, rx * 0.625, rz * 0.625);
-        if(i < cPts.length - 1){
-          const b = i * 2;
+        let lx = p.x + nx * hw, lz = p.z + nz * hw;
+        let rx = p.x - nx * hw, rz = p.z - nz * hw;
+
+        if(!stickToHill){
+          // Tuyệt đối không cho mép đường mòn lấn tràn lên mặt đường vành hồ nâng cao 0.40m (z >= 62.0)
+          if(lz >= 62.0){
+            const czLake = 112.0;
+            const aL = Math.atan2((lz - czLake) / 41.6, lx / 65.8);
+            const wL = 1.0 + 0.08 * Math.sin(aL * 3 + 0.6) + 0.05 * Math.cos(aL * 5);
+            const rxOutL = 65.8 * wL, rzOutL = 41.6 * wL;
+            const dL = Math.hypot(lx / rxOutL, (lz - czLake) / rzOutL);
+            if(dL < 1.008){
+              const sL = 1.010 / dL;
+              lx = lx * sL;
+              lz = czLake + (lz - czLake) * sL;
+            }
+          }
+          if(rz >= 62.0){
+            const czLake = 112.0;
+            const aR = Math.atan2((rz - czLake) / 41.6, rx / 65.8);
+            const wR = 1.0 + 0.08 * Math.sin(aR * 3 + 0.6) + 0.05 * Math.cos(aR * 5);
+            const rxOutR = 65.8 * wR, rzOutR = 41.6 * wR;
+            const dR = Math.hypot(rx / rxOutR, (rz - czLake) / rzOutR);
+            if(dR < 1.008){
+              const sR = 1.010 / dR;
+              rx = rx * sR;
+              rz = czLake + (rz - czLake) * sR;
+            }
+          }
+        }
+
+        if(isTrail){
+          const surfL = getMaxTerrainSurfaceY(lx, lz);
+          const surfC = getMaxTerrainSurfaceY(p.x, p.z);
+          const surfR = getMaxTerrainSurfaceY(rx, rz);
+          const maxSurf = Math.max(surfL, surfC, surfR);
+          const roadY = (maxSurf > 0.02) ? Math.min(20.96, maxSurf + 0.14) : Math.max(0.04, p.y);
+          sections.push({ lx, lz, rx, rz, nx, nz, surfL, surfR, maxSurf, arcDist, y: roadY, smoothY: roadY });
+        } else {
+          const flatY = Math.max(0.04, p.y);
+          sections.push({ lx, lz, rx, rz, nx, nz, surfL: 0, surfR: 0, maxSurf: 0, arcDist, y: flatY, smoothY: flatY });
+        }
+      }
+
+      // Bước 2: Làm mượt cao độ dọc tuyến (smoothY)
+      if(isTrail && sections.length > 2){
+        for(let pass = 0; pass < 3; pass++){
+          const smoothed = sections.map(s => s.y);
+          for(let i = 1; i < sections.length - 1; i++){
+            const avg = (sections[i - 1].y + sections[i].y * 2 + sections[i + 1].y) * 0.25;
+            const minSafe = (sections[i].maxSurf > 0.02) ? Math.min(20.96, sections[i].maxSurf + 0.10) : 0.04;
+            smoothed[i] = Math.min(20.96, Math.max(minSafe, avg));
+          }
+          for(let i = 1; i < sections.length - 1; i++) sections[i].y = smoothed[i];
+        }
+        // Bảo đảm đường leo núi luôn tăng đều (không trũng ngược xuống) và lưu smoothY cho tay vịn lan can mượt
+        if(stickToHill){
+          for(let i = 1; i < sections.length; i++){
+            if(sections[i].y < sections[i - 1].y) sections[i].y = sections[i - 1].y;
+          }
+        }
+        for(let i = 0; i < sections.length; i++) sections[i].smoothY = sections[i].y;
+
+        // Bước 2B (CÁCH 2A): Chuyển đổi đường leo núi thành dạng GIẬT TỪNG CẤP (Chiếu nghỉ phẳng 0° dài 3.6m xen kẽ nhịp 4 bậc tam cấp!)
+        if(stickToHill && sections.length > 10){
+          const totalArc = sections[sections.length - 1].arcDist || 1;
+          const startY   = sections[0].smoothY;
+          const endY     = 20.96;
+          const cycleLen = 5.6;   // Mỗi chu kỳ 5.6m gồm: 3.6m chiếu nghỉ phẳng 0° + 2.0m cụm 4 bậc thang (mỗi bậc sâu 0.50m)
+          const landingLen = 3.6;
+          const stepsPerCycle = 4;
+          const totalCycles = Math.max(1, totalArc / cycleLen);
+          const totalSteps  = Math.round(totalCycles * stepsPerCycle);
+          const stepH       = (endY - startY) / Math.max(1, totalSteps); // ~0.16m / bậc
+
+          let curStepLevel = 0;
+          for(let i = 0; i < sections.length; i++){
+            const s = sections[i];
+            const cycIdx = Math.floor(s.arcDist / cycleLen);
+            const inCyc  = s.arcDist - cycIdx * cycleLen;
+            let stepIdx  = cycIdx * stepsPerCycle;
+            if(inCyc > landingLen){
+              const frac = (inCyc - landingLen) / (cycleLen - landingLen);
+              stepIdx += Math.min(stepsPerCycle, Math.floor(frac * stepsPerCycle) + 1);
+            }
+            // Không bao giờ tụt bậc và luôn cao hơn mặt sườn đồi tối thiểu +0.10m
+            if(stepIdx < curStepLevel) stepIdx = curStepLevel;
+            let candY = Math.min(endY, startY + stepIdx * stepH);
+            const minGroundY = Math.min(endY, s.maxSurf + 0.10);
+            while(candY < minGroundY && stepIdx < totalSteps){
+              stepIdx++;
+              candY = Math.min(endY, startY + stepIdx * stepH);
+            }
+            curStepLevel = stepIdx;
+            s.y = (i === sections.length - 1) ? endY : candY;
+          }
+        }
+      }
+
+      // Bước 3: Dựng Mesh Mặt Đường Phẳng Ngang (ly === ry) + Cổ Bậc Thẳng Đứng (Risers) cho đường giật cấp 2A
+      const pos = [], uvs = [], idx = [];
+      const rPos = [], rIdx = [];
+      if(stickToHill){
+        // Mỗi đoạn là 1 bậc/chiếu nghỉ phẳng tuyệt đối 0° (s1.y tại cả 2 đầu đoạn), nối với bậc tiếp theo bằng cổ bậc thẳng đứng!
+        for(let i = 0; i < sections.length - 1; i++){
+          const s0 = sections[i];
+          const s1 = sections[i + 1];
+          const flatY = s0.y;
+          // Mặt ngang phẳng 0° của đoạn i -> i+1
+          const b = pos.length / 3;
+          pos.push(
+            s0.lx, flatY, s0.lz,
+            s0.rx, flatY, s0.rz,
+            s1.lx, flatY, s1.lz,
+            s1.rx, flatY, s1.rz
+          );
+          uvs.push(
+            s0.lx * 0.625, s0.lz * 0.625,
+            s0.rx * 0.625, s0.rz * 0.625,
+            s1.lx * 0.625, s1.lz * 0.625,
+            s1.rx * 0.625, s1.rz * 0.625
+          );
           idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+
+          // Nếu có bước nhảy cấp lên bậc mới (s1.y > flatY + 0.015): dựng cổ bậc đá thẳng đứng bịt kín 100%
+          if(Math.abs(s1.y - flatY) > 0.015){
+            const rb = rPos.length / 3;
+            rPos.push(
+              s1.lx, flatY, s1.lz,
+              s1.rx, flatY, s1.rz,
+              s1.lx, s1.y,  s1.lz,
+              s1.rx, s1.y,  s1.rz
+            );
+            rIdx.push(rb, rb + 1, rb + 2, rb + 1, rb + 3, rb + 2);
+          }
+        }
+      } else {
+        for(let i = 0; i < sections.length; i++){
+          const s = sections[i];
+          pos.push(s.lx, s.y, s.lz, s.rx, s.y, s.rz);
+          uvs.push(s.lx * 0.625, s.lz * 0.625, s.rx * 0.625, s.rz * 0.625);
+          if(i < sections.length - 1){
+            const b = i * 2;
+            idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          }
         }
       }
       const geo = new THREE.BufferGeometry();
@@ -4096,34 +4685,310 @@ function buildWallsAndExterior(){
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, mat);
       mesh.receiveShadow = true;
+      mesh.updateMatrixWorld(true);
       g.add(mesh);
       if(addToFloor) sceneFloorMeshes.push(mesh);
+      if(isTrail) allTrailDeckMeshes.push(mesh);
+
+      if(rIdx.length > 0){
+        const rGeo = new THREE.BufferGeometry();
+        rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+        rGeo.setIndex(rIdx);
+        rGeo.computeVertexNormals();
+        const riserMat = new THREE.MeshLambertMaterial({ color: 0x768864, side: THREE.DoubleSide });
+        const rMesh = new THREE.Mesh(rGeo, riserMat);
+        rMesh.castShadow = true;
+        rMesh.receiveShadow = true;
+        g.add(rMesh);
+      }
+
+      // Bước 4: Dựng Bờ Kè Ta-Luy Đất Đá (Retaining Embankment) ở 2 bên mép đường khi đi trên sườn dốc (chống hở gầm, vững chãi tự nhiên)
+      if(isTrail){
+        const ePos = [], eIdx = [];
+        const addSkirtSide = (isLeft) => {
+          const baseV = ePos.length / 3;
+          let count = 0;
+          for(let i = 0; i < sections.length; i++){
+            const s = sections[i];
+            const tx = isLeft ? s.lx : s.rx;
+            const tz = isLeft ? s.lz : s.rz;
+            const dir = isLeft ? 1 : -1;
+            const groundY = isLeft ? s.surfL : s.surfR;
+            const drop = Math.max(0.0, s.y - groundY);
+            const outSpan = Math.min(2.2, drop * 0.65 + 0.15);
+            const bx = tx + s.nx * dir * outSpan;
+            const bz = tz + s.nz * dir * outSpan;
+            const by = groundY - 0.65;
+            ePos.push(tx, s.y - 0.01, tz, bx, by, bz);
+            count++;
+          }
+          for(let i = 0; i < count - 1; i++){
+            // Chỉ dựng bờ ta-luy ở đoạn đường thực sự nhô cao trên sườn dốc (y > 0.14m), giữ đoạn đồng bằng phẳng sạch đẹp
+            if(sections[i].y > 0.14 || sections[i + 1].y > 0.14){
+              const b = baseV + i * 2;
+              eIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            }
+          }
+        };
+        addSkirtSide(true);
+        addSkirtSide(false);
+        // Bịt kín mặt cắt đầu & cuối của bờ kè ta-luy (End Caps) để tuyệt đối không bao giờ bị hở lỗ rỗng ở vị trí cao nhất!
+        const addEndCap = (s) => {
+          if(!s || s.y <= 0.14) return;
+          const dropL = Math.max(0.0, s.y - s.surfL);
+          const outL  = Math.min(2.2, dropL * 0.65 + 0.15);
+          const dropR = Math.max(0.0, s.y - s.surfR);
+          const outR  = Math.min(2.2, dropR * 0.65 + 0.15);
+          const b = ePos.length / 3;
+          ePos.push(
+            s.lx, s.y - 0.01, s.lz,
+            s.rx, s.y - 0.01, s.rz,
+            s.lx + s.nx * outL, s.surfL - 0.65, s.lz + s.nz * outL,
+            s.rx - s.nx * outR, s.surfR - 0.65, s.rz - s.nz * outR
+          );
+          eIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        };
+        addEndCap(sections[0]);
+        addEndCap(sections[sections.length - 1]);
+        if(eIdx.length > 0){
+          const eGeo = new THREE.BufferGeometry();
+          eGeo.setAttribute('position', new THREE.Float32BufferAttribute(ePos, 3));
+          eGeo.setIndex(eIdx);
+          eGeo.computeVertexNormals();
+          const eMesh = new THREE.Mesh(eGeo, trailEmbankMat);
+          eMesh.castShadow = true;
+          eMesh.receiveShadow = true;
+          g.add(eMesh);
+        }
+
+        // Bước 5: Hệ thống Lan Can Đá Búp Sen bảo vệ 2 bên đường khi bắt đầu lên dốc (s.y > 0.25m) để người đi không bị té
+        // Chỉ dùng 2 thanh trên (bỏ thanh dưới tránh đâm vào mặt bậc), dịch vào trong 18cm, xoay chân đế theo tiếp tuyến đường & né mép bậc nhảy cấp
+        const trailRailMat  = new THREE.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.58, metalness: 0.04 });
+        const trailBaseMat  = new THREE.MeshStandardMaterial({ color: 0xc8bfab, roughness: 0.72, metalness: 0.04 });
+        const postGeo       = new THREE.BoxGeometry(0.13, 0.86, 0.13);
+        const plinthGeo     = new THREE.BoxGeometry(0.20, 0.10, 0.20); // Đáy đế đặt phẳng khít 100% trên mặt chiếu nghỉ (không thò xuống mép bậc)
+        const capGeo        = new THREE.ConeGeometry(0.095, 0.16, 6);
+        const trailRailGrp  = new THREE.Group();
+
+        // Kiểm tra điểm sections[i] có nằm trọn trên mặt phẳng an toàn (cách mọi mép bậc nhảy cấp ít nhất ±0.22m) hay không
+        const isSectionFlatSafe = (idx) => {
+          const s0 = sections[idx];
+          const cx0 = (s0.lx + s0.rx) * 0.5, cz0 = (s0.lz + s0.rz) * 0.5;
+          for(let j = idx - 1; j >= 0; j--){
+            const sj = sections[j];
+            const d = Math.hypot((sj.lx + sj.rx) * 0.5 - cx0, (sj.lz + sj.rz) * 0.5 - cz0);
+            if(Math.abs(sj.y - s0.y) > 0.025) return false;
+            if(d >= 0.22) break;
+          }
+          for(let j = idx + 1; j < sections.length; j++){
+            const sj = sections[j];
+            const d = Math.hypot((sj.lx + sj.rx) * 0.5 - cx0, (sj.lz + sj.rz) * 0.5 - cz0);
+            if(Math.abs(sj.y - s0.y) > 0.025) return false;
+            if(d >= 0.22) break;
+          }
+          return true;
+        };
+
+        const buildRailingSide = (isLeft) => {
+          const inset = 0.20; // Lùi sâu vào trong 20cm -> mép ngoài chân đế cách mép đường an toàn 10cm ở mọi khúc cua
+          const dir = isLeft ? -1 : 1; // hướng lùi vào tâm đường
+          const sideRuns = [];
+          let curRun = [];
+
+          for(let i = 0; i < sections.length; i++){
+            const s = sections[i];
+            const cx = (s.lx + s.rx) * 0.5;
+            const cz = (s.lz + s.rz) * 0.5;
+            const distJunc = Math.hypot(cx - 0.0, cz - (-26.0));
+            const distHillRoomsBranch = (isLeft) ? Math.hypot(cx - (-11.6), cz - (-33.3)) : 999;
+            // Bắt đầu có lan can ngay khi đường lên dốc (s.y > 0.22m), chừa lối mở ngã ba chân núi (0, -26) và lối rẽ bo góc rộng lên 3 Phòng sườn núi
+            const needRail = stickToHill
+              ? (s.y > 0.22 && distJunc > 1.75 && distHillRoomsBranch > 2.75)
+              : (s.y > 0.30 && distJunc > 2.45);
+            if(needRail){
+              const rx = (isLeft ? s.lx : s.rx) + s.nx * dir * inset;
+              const rz = (isLeft ? s.lz : s.rz) + s.nz * dir * inset;
+              const flatSafe = isSectionFlatSafe(i);
+              // Xoay trụ & chân đế thẳng hàng song song/vuông góc với mép đường theo pháp tuyến (s.nx, s.nz)
+              const yaw = Math.atan2(s.nx, s.nz);
+              curRun.push({ pos: new THREE.Vector3(rx, s.y, rz), yaw, flatSafe });
+            } else if(curRun.length > 0){
+              if(curRun.length >= 2) sideRuns.push(curRun);
+              curRun = [];
+            }
+          }
+          if(curRun.length >= 2) sideRuns.push(curRun);
+
+          const addSlopedBar = (p1, p2, hOffset, w, h, bMat) => {
+            const a = new THREE.Vector3(p1.x, p1.y + hOffset, p1.z);
+            const b = new THREE.Vector3(p2.x, p2.y + hOffset, p2.z);
+            const len = a.distanceTo(b);
+            if(len < 0.05) return;
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, len + 0.04), bMat);
+            bar.position.copy(a).add(b).multiplyScalar(0.5);
+            bar.lookAt(b);
+            bar.castShadow = true;
+            bar.receiveShadow = true;
+            trailRailGrp.add(bar);
+          };
+
+          for(const run of sideRuns){
+            // Tìm điểm đầu & điểm cuối nằm trên mặt phẳng chiếu nghỉ (không đặt trụ đè lên mép bậc thang)
+            let firstIdx = 0;
+            while(firstIdx < run.length - 1 && !run[firstIdx].flatSafe && firstIdx < 12) firstIdx++;
+            let lastIdx = run.length - 1;
+            while(lastIdx > firstIdx && !run[lastIdx].flatSafe && (run.length - 1 - lastIdx) < 12) lastIdx--;
+
+            const posts = [run[firstIdx]];
+            let acc = 0;
+            for(let i = firstIdx + 1; i < lastIdx; i++){
+              acc += run[i].pos.distanceTo(run[i - 1].pos);
+              if(acc >= 2.1){
+                // Chỉ đặt trụ khi đứng trọn trên mặt phẳng cách mọi mép bậc >= 22cm (thanh ngang tự bắc cầu qua nhịp 4 bậc)
+                if(!run[i].flatSafe && acc < 4.5){
+                  continue;
+                }
+                posts.push(run[i]);
+                acc = 0;
+              }
+            }
+            const lastItem = run[lastIdx];
+            if(posts[posts.length - 1].pos.distanceTo(lastItem.pos) > 0.65){
+              posts.push(lastItem);
+            } else {
+              posts[posts.length - 1] = lastItem;
+            }
+
+            for(let k = 0; k < posts.length; k++){
+              const item = posts[k];
+              const pt = item.pos;
+              const plinth = new THREE.Mesh(plinthGeo, trailBaseMat);
+              plinth.position.set(pt.x, pt.y + 0.05, pt.z); // Đáy chân đế áp phẳng khít 100% lên mặt gạch chiếu nghỉ
+              plinth.rotation.y = item.yaw;
+              trailRailGrp.add(plinth);
+
+              const post = new THREE.Mesh(postGeo, trailRailMat);
+              post.position.set(pt.x, pt.y + 0.43, pt.z);
+              post.rotation.y = item.yaw;
+              post.castShadow = true; post.receiveShadow = true;
+              trailRailGrp.add(post);
+
+              const cap = new THREE.Mesh(capGeo, trailRailMat);
+              cap.position.set(pt.x, pt.y + 0.94, pt.z);
+              cap.rotation.y = item.yaw;
+              cap.castShadow = true;
+              trailRailGrp.add(cap);
+
+              if(k < posts.length - 1){
+                const nxt = posts[k + 1].pos;
+                addSlopedBar(pt, nxt, 0.78, 0.075, 0.065, trailRailMat); // Tay vịn trên
+                addSlopedBar(pt, nxt, 0.42, 0.055, 0.050, trailRailMat); // Thanh chắn giữa chống té (đã bỏ thanh dưới cùng)
+              }
+            }
+          }
+        };
+
+        buildRailingSide(true);
+        buildRailingSide(false);
+        if(trailRailGrp.children.length > 0){
+          g.add(trailRailGrp);
+        }
+      }
+
       return cPts;
     }
 
     // ── A. ĐẠI SƠN HUYỀN VŨ SAU LƯNG CHÙA (PHÍA BẮC) & DÃY ĐỒI NÚI BAO QUANH ──
-    // 1. Ngọn Chủ Sơn Đại Hùng (Huyền Vũ Đại Sơn) sừng sững chính Bắc sau lưng Chánh Điện
-    addNaturalMountain(   0, -112, 64, 52, 54, 1.2, true);
-    // Thác nước bạc đổ từ lưng chừng Đại Sơn xuống khe suối sau chùa
-    const waterfallMat = new THREE.MeshLambertMaterial({ color: 0xd8f0f8, emissive: 0x2a5568, transparent: true, opacity: 0.85 });
-    const waterfall = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 26.0), waterfallMat);
-    waterfall.position.set(11.0, 18.0, -68.5);
-    waterfall.rotation.x = -0.58;
-    g.add(waterfall);
+    // 1. Ngọn Chủ Sơn Đại Hùng (Huyền Vũ Đại Sơn) đẩy lùi về z = -182 (cao 68m) mở rộng thung lũng sau lưng Núi Chí Linh cho đường vòng 360°
+    addNaturalMountain(   0, -182, 68, 52, 68, 1.2, true);
 
     // 2. Hai cánh cung núi lớn Tả Thanh Long (Đông Bắc) & Hữu Bạch Hổ (Tây Bắc)
-    addNaturalMountain( -74, -102, 48, 42, 38, 2.4, true);
-    addNaturalMountain(  74, -102, 48, 42, 40, 3.1, true);
+    addNaturalMountain( -88, -142, 48, 42, 42, 2.4, true);
+    addNaturalMountain(  88, -142, 48, 42, 44, 3.1, true);
     addNaturalMountain(-122,  -58, 46, 40, 32, 4.2, true);
     addNaturalMountain( 122,  -58, 46, 40, 34, 5.0, true);
 
     // 3. Các ngọn đồi xanh bao bọc hai bên hông chùa (Đông & Tây) và đồi đệm sau chùa
-    addNaturalMountain( -44,  -54, 24, 20, 12.5, 1.8, false);
-    addNaturalMountain(  44,  -54, 24, 20, 13.0, 2.9, false);
-    addNaturalMountain( -92,   -6, 38, 34, 21.0, 3.7, false);
-    addNaturalMountain(  92,   -6, 38, 34, 22.0, 4.5, false);
-    addNaturalMountain( -84,   42, 34, 30, 16.0, 5.3, false);
-    addNaturalMountain(  84,   42, 34, 30, 16.5, 6.1, false);
+    // Ngọn Đồi Sơn Đài Phật Tích (Grand Buddha Hill) chân đồi chạm đất 100% từ Y = -0.5 lên sườn đỉnh Y = 20.85m
+    // Đục lõm phần sườn Nam dưới chân Tượng Phật (x ∈ [-7.4, +11.4], y ∈ [4.2, 8.0]) để đặt 3 Phòng Coaching · Đào Tạo · Thư Giãn sạch 100% không bị cỏ đâm xuyên
+    {
+      const segR = 64, segH = 32;
+      const geo = new THREE.BufferGeometry();
+      const pos = [], idx = [];
+      const cx = 2.0, cz = -81.2;
+      const peakH = 20.85; // Miệng đồi cỏ kết thúc ở 20.85m (thấp hơn mặt sàn bê tông hoàn thiện 21.00m)
+      const topRadius = 11.8;
+      const baseRx = 48.0;
+      const baseRz = 56.0;
+
+      // 1. Thân đồi: trải đều từ chân đồi chạm đất (Y = -0.5) lên vành đỉnh đồi (Y = 20.85)
+      for(let ih = 0; ih <= segH; ih++){
+        const t = ih / segH; // 0 (chân đồi y=-0.5) -> 1 (đỉnh đồi y=20.85)
+        const y = Math.pow(t, 1.12) * peakH;
+        const profile = Math.pow(1.0 - t, 0.88);
+
+        for(let ir = 0; ir <= segR; ir++){
+          const a = (ir / segR) * Math.PI * 2;
+          const noise = 1.0 + 0.06 * Math.sin(a * 4 + t * 2.5) + 0.04 * Math.cos(a * 7 - t * 3.0);
+          const rx = (topRadius + (baseRx - topRadius) * profile) * (t < 0.98 ? noise : 1.0);
+          const rz = (topRadius + (baseRz - topRadius) * profile) * (t < 0.98 ? noise : 1.0);
+          const px = cx + Math.cos(a) * rx;
+          let pz = cz + Math.sin(a) * rz;
+          let py = (ih === 0) ? -0.50 : y;
+
+          // Hạ nhẹ nền đất đồi dưới lòng cầu thang nhánh hình quạt (x ∈ [-15.2, -6.5], z ∈ [-37.8, -30.5]) để cỏ đồi không đâm xuyên lên mặt bậc thang
+          if(px >= -15.2 && px <= -6.5 && pz >= -37.8 && pz <= -30.5 && py > 0.6 && py <= 5.2){
+            const sxW = Math.min(1.0, Math.min(px - (-15.2), -6.5 - px) / 1.6);
+            const szW = Math.min(1.0, Math.min(pz - (-37.8), -30.5 - pz) / 1.5);
+            py -= 1.35 * Math.max(0.0, Math.min(1.0, sxW * szW));
+          }
+
+          // Đục âm hốc sườn đồi phía Nam cho dãy 3 Phòng (tâm x = 2.0, rộng x ∈ [-6.76, +10.76], sàn Y = 4.40 -> nóc Y = 7.85, lưng z = -41.10)
+          if(pz > -52.0 && px >= -8.8 && px <= 12.8 && py >= 3.2 && py <= 8.6){
+            // Hệ số chuyển tiếp mượt ở mép trái/phải và trên/dưới để đồi ôm khít vào vách phòng
+            const wx = Math.min(1.0, Math.min(px - (-8.8), 12.8 - px) / 1.4);
+            const wy = Math.min(1.0, Math.min(py - 3.2, 8.6 - py) / 0.8);
+            const carve = Math.max(0.0, Math.min(1.0, wx * wy));
+            const targetZ = -42.10;
+            if(pz > targetZ){
+              pz = pz + (targetZ - pz) * carve;
+            }
+          }
+          pos.push(px, py, pz);
+        }
+      }
+
+      // Mặt sườn đồi (chuẩn CCW hướng ra ngoài)
+      for(let ih = 0; ih < segH; ih++){
+        for(let ir = 0; ir < segR; ir++){
+          const a = ih * (segR + 1) + ir;
+          const b = a + 1;
+          const c = a + (segR + 1);
+          const d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+      }
+
+      // Tuyệt đối không tạo Top Cap cỏ ở đỉnh đồi (loại bỏ hoàn toàn Z-fighting chớp sàn; sàn pavFloor sẽ trùm kín 100%)
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+
+      buddhaHillMesh = new THREE.Mesh(geo, hillGrassMat);
+      buddhaHillMesh.castShadow = true;
+      buddhaHillMesh.receiveShadow = true;
+      buddhaHillMesh.updateMatrixWorld(true);
+      allTerrainHillMeshes.push(buddhaHillMesh);
+      g.add(buddhaHillMesh);
+      sceneFloorMeshes.push(buddhaHillMesh);
+    }
+    // Đẩy 6 ngọn đồi bên hông & sau chùa lùi ra ngoài hành lang đường mòn để chân đồi không bao giờ đè qua đường
+    addNaturalMountain( -72,  -60, 24, 20, 13.5, 1.8, false);
+    addNaturalMountain(  72,  -60, 24, 20, 13.5, 2.9, false);
+    addNaturalMountain(-110,   -6, 38, 34, 21.0, 3.7, false);
+    addNaturalMountain( 110,   -6, 38, 34, 22.0, 4.5, false);
+    addNaturalMountain(-102,   42, 34, 30, 16.0, 5.3, false);
+    addNaturalMountain( 102,   42, 34, 30, 16.5, 6.1, false);
     // Hai ngọn đồi xanh hai bên hông Đại Hồ: đẩy lùi ra xa (x = ±116) để chân đồi cách mép đường hồ > 12m thảm cỏ, tuyệt đối không lấn đường/hồ
     addNaturalMountain(-116,   98, 34, 32, 19.0, 2.1, false);
     addNaturalMountain( 116,   98, 34, 32, 19.5, 3.3, false);
@@ -4191,31 +5056,38 @@ function buildWallsAndExterior(){
     }
 
     // ── C. HỆ THỐNG CON ĐƯỜNG ĐI TỚI CHÙA, VÒNG QUA NÚI & VEN ĐẠI HỒ ─────────
-    // 1. Con đường đá hành hương phía Tây: từ ngã ba trước Cổng Tam Quan (z = 58) uốn lượn vòng qua thung lũng núi Tây -> ra sau chân Đại Sơn Bắc
-    const westRoadPts = addCurvedRoadRibbon([
-      [ -2.1, 0.008,  58.0],
-      [-18.0, 0.008,  58.5],
-      [-36.0, 0.008,  54.0],
-      [-48.5, 0.008,  38.0],
-      [-52.0, 0.008,  14.0],
-      [-51.0, 0.008, -12.0],
-      [-42.0, 0.008, -30.0],
-      [-22.0, 0.008, -37.5],
-      [  0.0, 0.008, -39.5]
-    ], 3.2, trailRoadMat);
+    // 1. Con đường mòn đất đỏ phía Tây:
+    //    - Bắt đầu sát mép ngoài phía Tây đại lộ lát đá (x = -2.12, tuyệt đối không đè lên gạch đá x ∈ [-2.10, +2.10])
+    //    - Đi chính giữa khoảng trống 2 đèn đá (z = 52.5 & z = 58.5 -> tâm z = 55.5)
+    //    - Vòng rộng trên bãi cỏ cách tường & trụ góc chùa tối thiểu > 6.5m, không vướng bất kỳ cây cối, cột đèn hay sườn đồi nào
+    window.WEST_TRAIL_PTS = addCurvedRoadRibbon([
+      [ -2.12, 0.040,  55.5], // Bắt đầu sát mép Tây đại lộ lát đá trắng (0mm đè lên đá lát), giữa 2 đèn đá
+      [ -6.50, 0.040,  55.5], // Đi ngang vuông góc qua thảm cỏ Tây (tránh xa cả 2 đèn đá > 1.4m)
+      [-16.00, 0.040,  57.0], // Uốn nhẹ giữa thảm cỏ Tây, cách xa cây Bồ Đề (-8.5, 52) & (-14, 63)
+      [-29.00, 0.040,  56.5], // Vòng rộng trên bãi cỏ phía Nam tường bao (cách tường Nam z=46 tới 10.5m)
+      [-42.00, 0.040,  52.5], // Vòng cực rộng qua ngoài trụ góc Tây Nam (-37.5, 46.0 -> cách mép > 6.5m!)
+      [-48.00, 0.040,  40.0], // Uốn mượt sang hông Tây chùa (cách tường Tây 10.5m, hoàn toàn ngoài chân đồi)
+      [-49.50, 0.040,  20.0], // Chạy dọc hông Tây chùa thông thoáng
+      [-49.50, 0.040,  -4.0], // Ngang hông Chánh Điện
+      [-47.00, 0.050, -20.5], // Vòng rộng qua ngoài trụ góc Tây Bắc (-37.5, -15.5 -> cách mép > 9m!)
+      [-35.00, 0.050, -26.0], // Chạy phía sau lưng chùa trên thảm cỏ phẳng (cách tường Bắc 10.5m)
+      [-17.00, 0.080, -26.0], // Uốn nhẹ tiếp cận chân đồi Núi Chí Linh (tự nổi trên mặt địa hình)
+      [  0.00, 0.150, -26.0]  // Hội tụ tại Chân đồi Núi Chí Linh (điểm bắt đầu đường leo núi!)
+    ], 2.4, trailRoadMat, true);
 
-    // 2. Con đường đá hành hương phía Đông: từ ngã ba trước Cổng Tam Quan (z = 58) uốn lượn vòng qua sườn đồi Đông -> nối khép kín sau chân Đại Sơn Bắc
+    // 2. Con đường mòn đất đỏ phía Đông: Bắt đầu từ thảm cỏ ngoài chân kè bờ Đông hồ, vòng rộng ngoài tường Đông chùa -> chân Núi Chí Linh
     const eastRoadPts = addCurvedRoadRibbon([
-      [  2.1, 0.008,  58.0],
-      [ 18.0, 0.008,  58.5],
-      [ 36.0, 0.008,  54.0],
-      [ 48.5, 0.008,  38.0],
-      [ 52.0, 0.008,  14.0],
-      [ 51.0, 0.008, -12.0],
-      [ 42.0, 0.008, -30.0],
-      [ 22.0, 0.008, -37.5],
-      [  0.0, 0.008, -39.5]
-    ], 3.2, trailRoadMat);
+      [ 22.00, 0.040,  68.5], // Tiếp giáp thảm cỏ ngoài chân kè bờ Đông hồ (tuyệt đối không tràn lên đá hồ)
+      [ 34.00, 0.040,  56.5], // Uốn qua bãi cỏ Đông thông thoáng
+      [ 43.00, 0.040,  51.5], // Vòng rộng qua ngoài trụ góc Đông Nam (37.5, 46.0 -> cách mép > 6.5m!)
+      [ 48.00, 0.040,  40.0], // Hông Đông chùa (cách tường Đông 10.5m, hoàn toàn ngoài chân đồi)
+      [ 49.50, 0.040,  20.0], // Chạy dọc hông Đông chùa
+      [ 49.50, 0.040,  -4.0], // Ngang hông Chánh Điện
+      [ 47.00, 0.050, -20.5], // Vòng rộng qua ngoài trụ góc Đông Bắc (37.5, -15.5)
+      [ 35.00, 0.050, -26.0], // Sau lưng chùa trên thảm cỏ phẳng
+      [ 17.00, 0.080, -26.0], // Tiến vào chân đồi (tự nổi trên mặt địa hình)
+      [  0.00, 0.150, -26.0]  // Hội tụ tại Chân đồi Núi Chí Linh
+    ], 2.4, trailRoadMat, true);
 
     // 3. ĐƯỜNG DẠO VEN BỜ ĐẠI HỒ MINH ĐƯỜNG NÂNG CAO 0.40M & HÀNG RÀO LAN CAN BẢO VỆ 360 ĐỘ
     {
@@ -4940,30 +5812,776 @@ function buildWallsAndExterior(){
       if(lz > 73.0 && Math.abs(lx) > 17.5) addStoneLantern(lx, lz);
     }
 
-    // 4. Đường mòn Sơn Đạo uốn lượn chữ Z leo lên sườn ngọn Đại Sơn phía sau chùa dẫn tới Am Thiền Vọng Nguyệt trên núi
-    addCurvedRoadRibbon([
-      [  0.0,  0.01, -39.5],
-      [-15.0,  2.20, -49.0],
-      [-22.0,  5.80, -60.0],
-      [ -4.0, 10.50, -68.0],
-      [ 16.0, 15.20, -75.0],
-      [  2.0, 21.00, -83.0]
-    ], 2.2, trailRoadMat);
+    // 4. Tuyến đường bậc thang Sơn Đạo kết hợp 1B (vòng quanh 360° thân núi) + 1A (lượn ngắm mặt tiền chùa) + 2A (chiếu nghỉ phẳng xen kẽ nhịp bậc thang):
+    //    Tổng chiều dài ~188m, độ dốc trung bình cực êm ~11% (~6.2°), cắm vuông góc 90° khít kín vào mép Nam sàn Lầu Sơn Đài!
+    window.MOUNTAIN_TRAIL_PTS = addCurvedRoadRibbon([
+      [  0.00,  0.25,  -26.00], // Chân núi Nam đón lối đi từ nhánh Tây & Đông hội tụ
+      [-19.43,  2.68,  -38.15], // Chặng 1: Sườn Tây Nam tầng thấp
+      [-32.36,  5.62,  -62.74], // Sườn Tây ngắm thung lũng
+      [-30.06,  8.53,  -91.01], // Chặng 2 (1B): Vòng qua góc Tây Bắc
+      [-12.34, 11.33, -109.26], // Vòng ra mặt sau (Bắc) Núi Chí Linh ngắm dãy Đại Sơn Huyền Vũ
+      [  8.40, 13.76, -107.83], // Lưng Bắc Đông
+      [ 20.49, 15.79,  -92.93], // Vòng qua góc Đông Bắc
+      [ 20.34, 17.38,  -77.71], // Sườn Đông
+      [ 12.81, 18.76,  -68.48], // Chặng 3 (1A): Lượn ra mặt tiền Đông Nam trên cao ngắm trọn Chùa & Đại Hồ
+      [  5.20, 19.85,  -65.80], // Chuyển hướng trước tiền đài
+      [  2.30, 20.45,  -67.30], // Chặng 4: Cắm thẳng hướng chính Bắc vào cửa Lầu Sơn Đài
+      [  2.00, 20.96,  -69.70]  // ĐÍCH ĐẾN: Khớp vuông góc 90° khít kín vào mép Nam sàn bê tông (R = 11.45..11.75m < 11.80m!)
+    ], 3.0, trailRoadMat, true, true);
 
-    // Am Thiền Vọng Nguyệt trên lưng chừng Đại Sơn (tại x = 2, y = 21m, z = -84)
+    // ── 4B. KHU 3 PHÒNG SƯỜN NÚI CHÍ LINH (ĐỤC ÂM VÀO LÒNG ĐỒI DƯỚI CHÂN TƯỢNG PHẬT) ──
+    // Từ trái sang phải (khi nhìn vào núi): 1. PHÒNG COACHING | 2. PHÒNG ĐÀO TẠO | 3. PHÒNG THƯ GIÃN ("Tùy Nghi Sử Dụng")
     {
-      const amGrp = new THREE.Group();
-      amGrp.position.set(2.0, 21.0, -84.0);
-      const amBase = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.2, 5.5), stoneGreyMat);
-      amBase.position.y = 0.6; amGrp.add(amBase);
-      [[-2.1,-2.1],[2.1,-2.1],[-2.1,2.1],[2.1,2.1]].forEach(([cx,cz]) => {
-        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.4, 8), woodRedMat);
-        c.position.set(cx, 2.8, cz); amGrp.add(c);
+      const hillRoomsGrp = new THREE.Group();
+      hillRoomsGrp.name = 'hillsideThreeRooms';
+
+      const baseY   = 4.40;
+      const wX      = 5.60;
+      const lZ      = 4.60;
+      const hY      = 3.30;
+      const wallT   = 0.18;
+      const stepX   = wX + wallT; // 5.78m
+      const centerX = 2.00;
+      const cz      = -38.80;
+      const backZ   = cz - lZ / 2; // -41.10
+      const frontZ  = cz + lZ / 2; // -36.50
+      const halfW   = wX / 2;      // 2.80
+      const totalW  = wX * 3 + wallT * 4; // 17.52m (x ∈ [-6.76, +10.76])
+
+      const x1 = centerX - stepX; // -3.78 (Trái: Phòng Coaching)
+      const x2 = centerX;         // +2.00 (Giữa: Phòng Đào Tạo)
+      const x3 = centerX + stepX; // +7.78 (Phải: Phòng Thư Giãn)
+
+      // Vật liệu kiến trúc chung
+      const frameMat     = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+      const woodFloorMat = new THREE.MeshStandardMaterial({ color: 0x8a5c38, roughness: 0.42, metalness: 0.05 });
+      const coachFloorM  = new THREE.MeshStandardMaterial({ color: 0x7a4d2c, roughness: 0.45, metalness: 0.05 });
+      const woodCeilMat  = new THREE.MeshLambertMaterial({ color: 0x3d2c20 });
+      const whiteWallMat = new THREE.MeshStandardMaterial({ color: 0xf5f3ed, roughness: 0.85, metalness: 0.02, side: THREE.DoubleSide });
+      const outerWallMat = new THREE.MeshStandardMaterial({ color: 0x262320, roughness: 0.82 });
+      const roofSlabMat  = new THREE.MeshStandardMaterial({ color: 0xede9e1, roughness: 0.85, metalness: 0.02 });
+      const terraceMat   = new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.80 });
+      const foundMat     = new THREE.MeshStandardMaterial({ color: 0x6b7f5a, roughness: 0.92 });
+      const railStoneMat = new THREE.MeshStandardMaterial({ color: 0xe6decb, roughness: 0.58, metalness: 0.04 });
+      const railBaseMat  = new THREE.MeshStandardMaterial({ color: 0xc8bfab, roughness: 0.72, metalness: 0.04 });
+      const woodFurnMat  = new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.48, metalness: 0.05 });
+      const seatPadMat   = new THREE.MeshStandardMaterial({ color: 0xd8c39e, roughness: 0.82 });
+
+      // 1. Khối móng kè đá kiên cố bám sâu xuống sườn đồi (Y = 0 -> 4.42m) & Sân hiên chung phía trước (z: -36.50 -> -34.20)
+      const foundBlock = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.90, baseY + 0.02, lZ + 2.55), foundMat);
+      foundBlock.position.set(centerX, (baseY + 0.02) / 2, cz + 1.15);
+      foundBlock.receiveShadow = true;
+      hillRoomsGrp.add(foundBlock);
+
+      const frontTerrace = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.90, 0.10, 2.35), terraceMat);
+      frontTerrace.position.set(centerX, baseY + 0.01, frontZ + 1.15);
+      frontTerrace.receiveShadow = true;
+      hillRoomsGrp.add(frontTerrace);
+      sceneFloorMeshes.push(frontTerrace);
+
+      // Lan can 2 thanh an toàn dọc mép trước & mép phải hiên chung (mép trái x = -7.20 mở đón cầu thang nhánh)
+      const addRoomRailRun = (pts) => {
+        const pGeo = new THREE.BoxGeometry(0.13, 0.86, 0.13);
+        const bGeo = new THREE.BoxGeometry(0.20, 0.16, 0.20);
+        const cGeo = new THREE.ConeGeometry(0.095, 0.16, 6);
+        for(let i = 0; i < pts.length; i++){
+          const p = pts[i];
+          const pl = new THREE.Mesh(bGeo, railBaseMat);
+          pl.position.set(p.x, p.y + 0.02, p.z); hillRoomsGrp.add(pl);
+          const po = new THREE.Mesh(pGeo, railStoneMat);
+          po.position.set(p.x, p.y + 0.43, p.z); po.castShadow = true; hillRoomsGrp.add(po);
+          const ca = new THREE.Mesh(cGeo, railStoneMat);
+          ca.position.set(p.x, p.y + 0.94, p.z); hillRoomsGrp.add(ca);
+          if(i < pts.length - 1){
+            const q = pts[i + 1];
+            [0.78, 0.42].forEach((ho, idxBar) => {
+              const a = new THREE.Vector3(p.x, p.y + ho, p.z);
+              const b = new THREE.Vector3(q.x, q.y + ho, q.z);
+              const len = a.distanceTo(b);
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(idxBar === 0 ? 0.075 : 0.055, idxBar === 0 ? 0.065 : 0.050, len + 0.04), railStoneMat);
+              bar.position.copy(a).add(b).multiplyScalar(0.5);
+              bar.lookAt(b);
+              bar.castShadow = true;
+              hillRoomsGrp.add(bar);
+            });
+          }
+        }
+      };
+      const frontRailPts = [];
+      for(let rx = -7.00; rx <= 11.01; rx += 2.25) frontRailPts.push(new THREE.Vector3(rx, baseY + 0.06, frontZ + 2.15));
+      frontRailPts.push(new THREE.Vector3(11.05, baseY + 0.06, frontZ + 2.15));
+      frontRailPts.push(new THREE.Vector3(11.05, baseY + 0.06, frontZ + 0.15));
+      addRoomRailRun(frontRailPts);
+
+      // 2. Sân Chiếu Nghỉ Chuyển Tiếp Lát Gạch + Cầu thang nhánh lên 3 Phòng (nâng cao khớp mặt đường chính, triệt tiêu 100% hố đất & tường vô hình)
+      {
+        const mPts = (window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0) ? window.MOUNTAIN_TRAIL_PTS : null;
+        const TL = new THREE.Vector3(-7.15, baseY + 0.04, frontZ + 0.05); // Góc trên-trái sát vách Phòng Coaching
+        const TR = new THREE.Vector3(-7.00, baseY + 0.04, frontZ + 2.15); // Góc trên-phải khớp trụ đầu lan can hiên chung
+        let BL = new THREE.Vector3(-13.8, 2.35, -34.7);
+        let BR = new THREE.Vector3(-9.3,  2.15, -31.8);
+        let CL = new THREE.Vector3(-14.4, 2.35, -35.8);
+        let CR = new THREE.Vector3(-9.9,  2.15, -32.9);
+
+        if(mPts){
+          let centerIdx = 0, bestD = Infinity;
+          for(let i = 0; i < mPts.length; i++){
+            const d = Math.hypot(mPts[i].x - (-11.6), mPts[i].z - (-33.3));
+            if(d < bestD){ bestD = d; centerIdx = i; }
+          }
+          let idxL = centerIdx, idxR = centerIdx;
+          while(idxL < mPts.length - 2 && Math.hypot(mPts[idxL].x - (-11.6), mPts[idxL].z - (-33.3)) < 2.65) idxL++;
+          while(idxR > 1 && Math.hypot(mPts[idxR].x - (-11.6), mPts[idxR].z - (-33.3)) < 2.65) idxR--;
+
+          const getEdgePt = (idx, offsetDist) => {
+            const p = mPts[idx];
+            const pPrev = mPts[Math.max(0, idx - 1)];
+            const pNext = mPts[Math.min(mPts.length - 1, idx + 1)];
+            const tx = pNext.x - pPrev.x, tz = pNext.z - pPrev.z;
+            const tl = Math.hypot(tx, tz) || 1;
+            let nx = -tz / tl, nz = tx / tl;
+            // Đảm bảo pháp tuyến hướng thẳng về phía hiên 3 phòng (lên dốc)
+            const toTopX = ((TL.x + TR.x) * 0.5) - p.x;
+            const toTopZ = ((TL.z + TR.z) * 0.5) - p.z;
+            if(nx * toTopX + nz * toTopZ < 0){ nx = -nx; nz = -nz; }
+            const ex = p.x + nx * offsetDist;
+            const ez = p.z + nz * offsetDist;
+            // Lấy đúng cao độ bề mặt đường lát gạch thực tế (không dùng spline y thấp hơn mặt đất!)
+            const realY = (typeof window.getTrailOrHillSurfaceY === 'function')
+              ? Math.max(p.y, window.getTrailOrHillSurfaceY(p.x, p.z))
+              : p.y;
+            return new THREE.Vector3(ex, realY, ez);
+          };
+
+          // BL, BR: mép gạch đường chính (offset 1.20m — gối liền vào mặt gạch đường chính không khe hở)
+          BL = getEdgePt(idxL, 1.20);
+          BR = getEdgePt(idxR, 1.20);
+          // CL, CR: trùm sâu hẳn vào qua tim đường chính (offset -0.35m) để vùng đi bộ canMoveTo chồng lấn 100%, không còn dải tường vô hình!
+          CL = getEdgePt(idxL, -0.35);
+          CR = getEdgePt(idxR, -0.35);
+        }
+
+        // Cao độ Sân Chiếu Nghỉ Chuyển Tiếp (nâng bằng cao độ mặt gạch chiếu nghỉ đường chính, nổi hẳn trên mặt đất đồi)
+        const junctionY = Math.max(BL.y, BR.y) + 0.03;
+        BL.y = junctionY;
+        BR.y = junctionY;
+
+        // Điểm giữa ML, MR (kết thúc Sân Chiếu Nghỉ Chuyển Tiếp -> bắt đầu bậc thang đi lên 3 phòng)
+        const ML = new THREE.Vector3().lerpVectors(BL, TL, 0.36);
+        const MR = new THREE.Vector3().lerpVectors(BR, TR, 0.36);
+        ML.y = junctionY;
+        MR.y = junctionY;
+
+        window.HILLSIDE_ROOMS_STAIR = {
+          bx: (BL.x + BR.x) * 0.5, by: junctionY, bz: (BL.z + BR.z) * 0.5,
+          tx: (TL.x + TR.x) * 0.5, ty: TL.y,      tz: (TL.z + TR.z) * 0.5,
+          BL, BR, TL, TR, CL, CR,
+          walkPoly: [CL, CR, TR, TL]
+        };
+
+        const pushQuad = (arrPos, arrIdx, p0, p1, p2, p3) => {
+          const b = arrPos.length / 3;
+          arrPos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z);
+          arrIdx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+        };
+
+        // (A) SÂN CHIẾU NGHỈ CHUYỂN TIẾP LÁT GẠCH (nối phẳng từ mép gạch đường chính BL-BR sang chân thang ML-MR, bịt kín 100% khung đỏ!)
+        {
+          const padPos = [], padUV = [], padIdx = [];
+          const wB = BL.distanceTo(BR), lS = BL.distanceTo(ML);
+          padPos.push(
+            BL.x, junctionY, BL.z,
+            BR.x, junctionY, BR.z,
+            MR.x, junctionY, MR.z,
+            ML.x, junctionY, ML.z
+          );
+          padUV.push(0, 0, wB / 1.6, 0, wB / 1.6, lS / 1.6, 0, lS / 1.6);
+          padIdx.push(0, 1, 2, 0, 2, 3);
+          const padGeo = new THREE.BufferGeometry();
+          padGeo.setAttribute('position', new THREE.Float32BufferAttribute(padPos, 3));
+          padGeo.setAttribute('uv', new THREE.Float32BufferAttribute(padUV, 2));
+          padGeo.setIndex(padIdx);
+          padGeo.computeVertexNormals();
+          // Dùng chung chất liệu gạch lát đường leo núi (trailRoadMat) để hòa làm một khối đồng bộ 100%
+          const padMesh = new THREE.Mesh(padGeo, trailRoadMat);
+          padMesh.receiveShadow = true;
+          hillRoomsGrp.add(padMesh);
+          sceneFloorMeshes.push(padMesh);
+
+          // Tường móng kè đá đặc bao quanh 4 mặt dưới Sân Chiếu Nghỉ cắm xuống Y = 0 (chống hở gầm, không bao giờ lọt cỏ)
+          const pSidePos = [], pSideIdx = [];
+          const corners = [BL, BR, MR, ML];
+          for(let ci = 0; ci < 4; ci++){
+            const c0 = corners[ci], c1 = corners[(ci + 1) % 4];
+            pushQuad(pSidePos, pSideIdx,
+              new THREE.Vector3(c0.x, 0, c0.z),
+              new THREE.Vector3(c1.x, 0, c1.z),
+              new THREE.Vector3(c1.x, junctionY, c1.z),
+              new THREE.Vector3(c0.x, junctionY, c0.z)
+            );
+          }
+          const pSideGeo = new THREE.BufferGeometry();
+          pSideGeo.setAttribute('position', new THREE.Float32BufferAttribute(pSidePos, 3));
+          pSideGeo.setIndex(pSideIdx); pSideGeo.computeVertexNormals();
+          const pSideMesh = new THREE.Mesh(pSideGeo, new THREE.MeshStandardMaterial({ color: 0x6b7f5a, roughness: 0.92, side: THREE.DoubleSide }));
+          pSideMesh.receiveShadow = true;
+          hillRoomsGrp.add(pSideMesh);
+        }
+
+        // (B) 10 bậc thang hình quạt nổi hoàn toàn trên mặt đất, nối từ Sân Chiếu Nghỉ (ML, MR) lên thẳng hiên 3 phòng (TL, TR)
+        const nSt = 10;
+        const tPos = [], tIdx = [];
+        const rPos = [], rIdx = [];
+        const sPos = [], sIdx = [];
+
+        for(let s = 0; s < nSt; s++){
+          const f0 = s / nSt;
+          const f1 = (s + 1) / nSt;
+          const yPrev = junctionY + (TL.y - junctionY) * f0;
+          const yCur  = junctionY + (TL.y - junctionY) * f1;
+
+          const p0L = new THREE.Vector3().lerpVectors(ML, TL, f0);
+          const p0R = new THREE.Vector3().lerpVectors(MR, TR, f0);
+          const p1L = new THREE.Vector3().lerpVectors(ML, TL, f1);
+          const p1R = new THREE.Vector3().lerpVectors(MR, TR, f1);
+
+          const a0 = new THREE.Vector3(p0L.x, yCur, p0L.z);
+          const b0 = new THREE.Vector3(p0R.x, yCur, p0R.z);
+          const a1 = new THREE.Vector3(p1L.x, yCur, p1L.z);
+          const b1 = new THREE.Vector3(p1R.x, yCur, p1R.z);
+          pushQuad(tPos, tIdx, a0, b0, b1, a1);
+
+          const a0Bot = new THREE.Vector3(p0L.x, yPrev, p0L.z);
+          const b0Bot = new THREE.Vector3(p0R.x, yPrev, p0R.z);
+          pushQuad(rPos, rIdx, a0Bot, b0Bot, b0, a0);
+
+          pushQuad(sPos, sIdx, new THREE.Vector3(p0L.x, 0, p0L.z), new THREE.Vector3(p1L.x, 0, p1L.z), a1, a0);
+          pushQuad(sPos, sIdx, new THREE.Vector3(p1R.x, 0, p1R.z), new THREE.Vector3(p0R.x, 0, p0R.z), b0, b1);
+        }
+
+        const stairTreadMat = new THREE.MeshStandardMaterial({ color: 0xd8d3c8, roughness: 0.78, side: THREE.DoubleSide });
+        const stairRiserMat = new THREE.MeshLambertMaterial({ color: 0x768864, side: THREE.DoubleSide });
+        const stairSideMat  = new THREE.MeshStandardMaterial({ color: 0x6b7f5a, roughness: 0.92, side: THREE.DoubleSide });
+
+        const tGeo = new THREE.BufferGeometry();
+        tGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+        tGeo.setIndex(tIdx); tGeo.computeVertexNormals();
+        const tMesh = new THREE.Mesh(tGeo, stairTreadMat);
+        tMesh.castShadow = true; tMesh.receiveShadow = true;
+        hillRoomsGrp.add(tMesh);
+        sceneFloorMeshes.push(tMesh);
+
+        const rGeo = new THREE.BufferGeometry();
+        rGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+        rGeo.setIndex(rIdx); rGeo.computeVertexNormals();
+        const rMesh = new THREE.Mesh(rGeo, stairRiserMat);
+        rMesh.receiveShadow = true;
+        hillRoomsGrp.add(rMesh);
+
+        const sGeo = new THREE.BufferGeometry();
+        sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
+        sGeo.setIndex(sIdx); sGeo.computeVertexNormals();
+        const sMesh = new THREE.Mesh(sGeo, stairSideMat);
+        sMesh.receiveShadow = true;
+        hillRoomsGrp.add(sMesh);
+
+        // (C) Lan can 2 bên ôm sát viền ngoài Sân Chiếu Nghỉ -> Cầu thang -> Hiên chung 3 phòng (mặt tiếp giáp đường chính mở hoàn toàn!)
+        const insetTowardCenter = (pt, otherPt, amt) => {
+          const d = new THREE.Vector3().subVectors(otherPt, pt).normalize();
+          return new THREE.Vector3(pt.x + d.x * amt, pt.y, pt.z + d.z * amt);
+        };
+        const railL = [
+          insetTowardCenter(BL, BR, 0.14),
+          insetTowardCenter(ML, MR, 0.14),
+          insetTowardCenter(new THREE.Vector3().lerpVectors(ML, TL, 0.50), new THREE.Vector3().lerpVectors(MR, TR, 0.50), 0.14),
+          insetTowardCenter(TL, TR, 0.10)
+        ];
+        const railR = [
+          insetTowardCenter(BR, BL, 0.14),
+          insetTowardCenter(MR, ML, 0.14),
+          insetTowardCenter(new THREE.Vector3().lerpVectors(MR, TR, 0.50), new THREE.Vector3().lerpVectors(ML, TL, 0.50), 0.14),
+          TR.clone()
+        ];
+        addRoomRailRun(railL);
+        addRoomRailRun(railR);
+      }
+
+      // 3. Khung tường hậu chung, 4 vách ngăn/vách biên và mái liền khối cho cả 3 căn phòng
+      const backWallAll = new THREE.Mesh(new THREE.BoxGeometry(totalW, hY, wallT), whiteWallMat);
+      backWallAll.position.set(centerX, baseY + hY / 2, backZ - wallT / 2);
+      backWallAll.castShadow = true; backWallAll.receiveShadow = true;
+      hillRoomsGrp.add(backWallAll);
+
+      // 4 vách đứng: mép ngoài Trái, vách ngăn Phòng 1-2, vách ngăn Phòng 2-3, mép ngoài Phải
+      [x1 - halfW - wallT / 2, x1 + halfW + wallT / 2, x2 + halfW + wallT / 2, x3 + halfW + wallT / 2].forEach(wx => {
+        const wMesh = new THREE.Mesh(new THREE.BoxGeometry(wallT, hY, lZ), whiteWallMat);
+        wMesh.position.set(wx, baseY + hY / 2, cz);
+        wMesh.castShadow = true; wMesh.receiveShadow = true;
+        hillRoomsGrp.add(wMesh);
       });
-      const amRoof = createCurvedPagodaRoof(6.8, 6.8, 2.0, 0.85, roofMat);
-      amRoof.position.y = 4.4;
-      amGrp.add(amRoof);
-      g.add(amGrp);
+
+      // Mái bê tông phẳng liền khối + viền phào sẫm + đà ngang mặt tiền
+      const roofAll = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.50, 0.16, lZ + wallT + 0.55), roofSlabMat);
+      roofAll.position.set(centerX, baseY + hY + 0.08, cz - wallT / 2 + 0.10);
+      roofAll.castShadow = true; roofAll.receiveShadow = true;
+      hillRoomsGrp.add(roofAll);
+
+      const roofTrimAll = new THREE.Mesh(new THREE.BoxGeometry(totalW + 0.56, 0.05, lZ + wallT + 0.60), frameMat);
+      roofTrimAll.position.set(centerX, baseY + hY + 0.18, cz - wallT / 2 + 0.10);
+      hillRoomsGrp.add(roofTrimAll);
+
+      const frontBeamAll = new THREE.Mesh(new THREE.BoxGeometry(totalW, 0.20, 0.18), frameMat);
+      frontBeamAll.position.set(centerX, baseY + hY - 0.10, frontZ);
+      frontBeamAll.castShadow = true;
+      hillRoomsGrp.add(frontBeamAll);
+
+      // Hàm tạo bảng tên trang trọng đặt trên mặt tiền từng phòng
+      const addRoomFrontSign = (rx, titleText) => {
+        const sBoard = new THREE.Mesh(new THREE.BoxGeometry(2.60, 0.36, 0.06), woodDarkMat);
+        sBoard.position.set(rx, baseY + hY - 0.24, frontZ + 0.10);
+        hillRoomsGrp.add(sBoard);
+        const sBorder = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.40, 0.05), goldMat);
+        sBorder.position.set(rx, baseY + hY - 0.24, frontZ + 0.09);
+        hillRoomsGrp.add(sBorder);
+
+        const cv = document.createElement('canvas');
+        cv.width = 512; cv.height = 80;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#1c140d'; c.fillRect(0, 0, 512, 80);
+        c.strokeStyle = '#cda250'; c.lineWidth = 4; c.strokeRect(4, 4, 504, 72);
+        c.fillStyle = '#fce295'; c.font = 'bold 34px "Times New Roman", serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(titleText, 256, 40);
+        const tex = new THREE.CanvasTexture(cv);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(2.52, 0.32), new THREE.MeshBasicMaterial({ map: tex }));
+        face.position.set(rx, baseY + hY - 0.24, frontZ + 0.135);
+        hillRoomsGrp.add(face);
+      };
+
+      // Hàm lắp 2 đèn trần ấm áp cho từng phòng
+      const addRoomDownlights = (rx) => {
+        [-1.35, 1.35].forEach(ox => {
+          const pl = new THREE.PointLight(0xffeed2, 1.5, 7.5, 1.2);
+          pl.position.set(rx + ox, baseY + hY - 0.22, cz);
+          hillRoomsGrp.add(pl);
+          const fix = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.05, 12), goldMat);
+          fix.position.set(rx + ox, baseY + hY - 0.04, cz);
+          hillRoomsGrp.add(fix);
+          lightingSystem.statueLights.push(pl);
+        });
+      };
+
+      // ──────────────────────────────────────────────────────────────────
+      // PHÒNG 1 (BÊN TRÁI): PHÒNG COACHING (3 vách giống Thư Viện Pháp Bảo, 1 bàn + 2 ghế đối diện 1-1)
+      // ──────────────────────────────────────────────────────────────────
+      {
+        const f1 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), coachFloorM);
+        f1.position.set(x1, baseY + 0.04, cz); f1.receiveShadow = true;
+        hillRoomsGrp.add(f1); sceneFloorMeshes.push(f1);
+
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+        c1.position.set(x1, baseY + hY - 0.04, cz); hillRoomsGrp.add(c1);
+
+        // 3 bức tường dùng đúng 3 tranh ốp vách của Thư Viện Pháp Bảo
+        const tLoader = new THREE.TextureLoader();
+        const mkMuralMat = (path) => {
+          const t = tLoader.load(path);
+          t.colorSpace = THREE.SRGBColorSpace;
+          return new THREE.MeshStandardMaterial({
+            map: t, roughness: 0.55, metalness: 0.03,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+          });
+        };
+        const mH = hY - 0.18;
+        const mY = baseY + 0.08 + mH / 2;
+
+        const mBack = new THREE.Mesh(new THREE.PlaneGeometry(wX - 0.06, mH), mkMuralMat('ThietKeKhongGian/thu_vien_vach_lung.jpg'));
+        mBack.position.set(x1, mY, backZ + 0.03);
+        hillRoomsGrp.add(mBack);
+
+        const mLeft = new THREE.Mesh(new THREE.PlaneGeometry(lZ - 0.06, mH), mkMuralMat('ThietKeKhongGian/thu_vien_vach_trai.jpg'));
+        mLeft.rotation.y = Math.PI / 2;
+        mLeft.position.set(x1 - halfW + 0.03, mY, cz);
+        hillRoomsGrp.add(mLeft);
+
+        const mRight = new THREE.Mesh(new THREE.PlaneGeometry(lZ - 0.06, mH), mkMuralMat('ThietKeKhongGian/thu_vien_vach_phai.jpg'));
+        mRight.rotation.y = -Math.PI / 2;
+        mRight.position.set(x1 + halfW - 0.03, mY, cz);
+        hillRoomsGrp.add(mRight);
+
+        // Bàn coaching gỗ trung tâm (1.25m x 0.82m, cao 0.74m) + bộ ấm trà nhỏ
+        const fy = baseY + 0.08;
+        const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.06, 0.82), woodFurnMat);
+        tblTop.position.set(x1, fy + 0.71, cz - 0.15);
+        tblTop.castShadow = true; tblTop.receiveShadow = true;
+        hillRoomsGrp.add(tblTop);
+        [[-0.52, -0.32], [0.52, -0.32], [-0.52, 0.32], [0.52, 0.32]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.68, 0.06), woodFurnMat);
+          leg.position.set(x1 + lx, fy + 0.34, cz - 0.15 + lz);
+          leg.castShadow = true; hillRoomsGrp.add(leg);
+        });
+        // Ấm trà & 2 tách gốm nhỏ trên bàn coaching
+        const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xeae4d6, roughness: 0.35 });
+        const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), ceramicMat);
+        teapot.scale.set(1, 0.78, 1);
+        teapot.position.set(x1, fy + 0.80, cz - 0.15);
+        hillRoomsGrp.add(teapot);
+        [-0.24, 0.24].forEach(cxCup => {
+          const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.055, 10), ceramicMat);
+          cup.position.set(x1 + cxCup, fy + 0.77, cz - 0.15);
+          hillRoomsGrp.add(cup);
+        });
+
+        // 2 ghế gỗ có tựa lưng & đệm ngồi đặt đối diện nhau hai bên bàn (coaching 1-1)
+        const addCoachChair = (chX, faceDir) => {
+          const chG = new THREE.Group();
+          chG.position.set(chX, fy, cz - 0.15);
+          chG.rotation.y = faceDir > 0 ? Math.PI / 2 : -Math.PI / 2;
+          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 0.52), woodFurnMat);
+          seat.position.set(0, 0.44, 0); seat.castShadow = true; chG.add(seat);
+          const pad = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.05, 0.46), seatPadMat);
+          pad.position.set(0, 0.495, 0); chG.add(pad);
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.06), woodFurnMat);
+          back.position.set(0, 0.70, -0.23); back.castShadow = true; chG.add(back);
+          [[-0.22, -0.21], [0.22, -0.21], [-0.22, 0.21], [0.22, 0.21]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 0.05), woodFurnMat);
+            leg.position.set(lx, 0.22, lz); chG.add(leg);
+          });
+          [-0.25, 0.25].forEach(ax => {
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.48), woodFurnMat);
+            arm.position.set(ax, 0.62, 0); chG.add(arm);
+          });
+          hillRoomsGrp.add(chG);
+        };
+        addCoachChair(x1 - 1.05,  1); // Ghế trái nhìn sang phải
+        addCoachChair(x1 + 1.05, -1); // Ghế phải nhìn sang trái
+
+        addRoomFrontSign(x1, 'PHÒNG COACHING');
+        addRoomDownlights(x1);
+      }
+
+      // ──────────────────────────────────────────────────────────────────
+      // PHÒNG 2 (Ở GIỮA): PHÒNG ĐÀO TẠO (Không treo tranh, có Màn chiếu + Máy chiếu + Ghế học viên)
+      // ──────────────────────────────────────────────────────────────────
+      {
+        const f2 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodFloorMat);
+        f2.position.set(x2, baseY + 0.04, cz); f2.receiveShadow = true;
+        hillRoomsGrp.add(f2); sceneFloorMeshes.push(f2);
+
+        const c2 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+        c2.position.set(x2, baseY + hY - 0.04, cz); hillRoomsGrp.add(c2);
+
+        const fy = baseY + 0.08;
+
+        // Màn chiếu lớn gắn trên vách hậu (3.20m x 1.75m)
+        const scrFrame = new THREE.Mesh(new THREE.BoxGeometry(3.34, 1.88, 0.06), frameMat);
+        scrFrame.position.set(x2, fy + 1.85, backZ + 0.04);
+        hillRoomsGrp.add(scrFrame);
+
+        const cvScr = document.createElement('canvas');
+        cvScr.width = 1024; cvScr.height = 560;
+        const cs = cvScr.getContext('2d');
+        cs.fillStyle = '#fcfcf9'; cs.fillRect(0, 0, 1024, 560);
+        cs.strokeStyle = '#d4af37'; cs.lineWidth = 6; cs.strokeRect(24, 24, 976, 512);
+        cs.fillStyle = '#2b3a2e'; cs.font = 'bold 54px "Times New Roman", serif';
+        cs.textAlign = 'center'; cs.textBaseline = 'middle';
+        cs.fillText('PHÒNG ĐÀO TẠO', 512, 225);
+        cs.fillStyle = '#6c5a3e'; cs.font = 'italic 34px "Times New Roman", serif';
+        cs.fillText('Thiền Tuệ & Tư Duy Ứng Dụng', 512, 315);
+        const scrTex = new THREE.CanvasTexture(cvScr);
+        scrTex.colorSpace = THREE.SRGBColorSpace;
+        const scrFace = new THREE.Mesh(new THREE.PlaneGeometry(3.20, 1.75), new THREE.MeshBasicMaterial({ map: scrTex }));
+        scrFace.position.set(x2, fy + 1.85, backZ + 0.075);
+        hillRoomsGrp.add(scrFace);
+
+        // Máy chiếu treo trần hướng về màn chiếu + chùm tia sáng nhẹ
+        const projPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), frameMat);
+        projPole.position.set(x2, baseY + hY - 0.25, cz + 0.55);
+        hillRoomsGrp.add(projPole);
+        const projBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.14, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0xececec, roughness: 0.35 })
+        );
+        projBody.position.set(x2, baseY + hY - 0.48, cz + 0.55);
+        projBody.castShadow = true;
+        hillRoomsGrp.add(projBody);
+        const projLens = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.06, 12),
+          new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
+        );
+        projLens.rotation.x = Math.PI / 2;
+        projLens.position.set(x2, baseY + hY - 0.48, cz + 0.36);
+        hillRoomsGrp.add(projLens);
+
+        // Bục giảng nhỏ phía trước bên trái màn chiếu
+        const podium = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.05, 0.48), woodFurnMat);
+        podium.position.set(x2 - 2.05, fy + 0.525, backZ + 0.65);
+        podium.castShadow = true;
+        hillRoomsGrp.add(podium);
+
+        // 2 hàng bàn ghế học viên (8 chỗ ngồi) quay mặt thẳng về màn chiếu (-Z), chừa lối đi giữa thoáng
+        const metalMat = new THREE.MeshLambertMaterial({ color: 0x2b2b2b });
+        const rowZs = [cz - 0.10, cz + 1.15];
+        const colXs = [-1.75, -0.82, 0.82, 1.75];
+        rowZs.forEach(rz => {
+          // 2 bàn dài học viên (bên trái & bên phải lối đi)
+          [-1.28, 1.28].forEach(bx => {
+            const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.05, 0.48), woodFurnMat);
+            deskTop.position.set(x2 + bx, fy + 0.72, rz - 0.28);
+            deskTop.castShadow = true; hillRoomsGrp.add(deskTop);
+            [-0.80, 0.80].forEach(lx => {
+              const dLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.70, 0.40), metalMat);
+              dLeg.position.set(x2 + bx + lx, fy + 0.35, rz - 0.28);
+              hillRoomsGrp.add(dLeg);
+            });
+          });
+          // 4 ghế học viên quay mặt về phía màn chiếu (-Z)
+          colXs.forEach(ox => {
+            const stSeat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.40), seatPadMat);
+            stSeat.position.set(x2 + ox, fy + 0.44, rz + 0.12);
+            stSeat.castShadow = true; hillRoomsGrp.add(stSeat);
+            const stBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.04), woodFurnMat);
+            stBack.position.set(x2 + ox, fy + 0.65, rz + 0.30);
+            hillRoomsGrp.add(stBack);
+            [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([lx, lz]) => {
+              const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.42, 0.032), metalMat);
+              sLeg.position.set(x2 + ox + lx, fy + 0.21, rz + 0.12 + lz);
+              hillRoomsGrp.add(sLeg);
+            });
+          });
+        });
+
+        addRoomFrontSign(x2, 'PHÒNG ĐÀO TẠO');
+        addRoomDownlights(x2);
+      }
+
+      // ──────────────────────────────────────────────────────────────────
+      // PHÒNG 3 (BÊN PHẢI): PHÒNG THƯ GIÃN (Copy nguyên mẫu Phòng "TÙY NGHI SỬ DỤNG" ngoài bờ hồ)
+      // ──────────────────────────────────────────────────────────────────
+      {
+        const f3 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodFloorMat);
+        f3.position.set(x3, baseY + 0.04, cz); f3.receiveShadow = true;
+        hillRoomsGrp.add(f3); sceneFloorMeshes.push(f3);
+
+        const c3 = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+        c3.position.set(x3, baseY + hY - 0.04, cz); hillRoomsGrp.add(c3);
+
+        const fy = baseY + 0.08;
+
+        // 4 trụ góc thép đen Zen hiện đại
+        const cornerColMat = new THREE.MeshLambertMaterial({ color: 0x1a1918 });
+        const colSize = 0.14;
+        [
+          [x3 - halfW + colSize / 2, backZ + colSize / 2],
+          [x3 + halfW - colSize / 2, backZ + colSize / 2],
+          [x3 - halfW + colSize / 2, frontZ - colSize / 2],
+          [x3 + halfW - colSize / 2, frontZ - colSize / 2]
+        ].forEach(([px, pz]) => {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(colSize, hY, colSize), cornerColMat);
+          col.position.set(px, baseY + hY / 2, pz);
+          col.castShadow = true; hillRoomsGrp.add(col);
+        });
+
+        // Mặt tiền kính lùa mở hé lối vào rộng ~1.35m ở giữa
+        const glassMat = new THREE.MeshStandardMaterial({
+          color: 0xd6eaf8, roughness: 0.08, metalness: 0.15,
+          transparent: true, opacity: 0.28, side: THREE.DoubleSide
+        });
+        const fRailBot = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.04, 0.14), frameMat);
+        fRailBot.position.set(x3, fy + 0.02, frontZ); hillRoomsGrp.add(fRailBot);
+
+        const glassFixedL = new THREE.Mesh(new THREE.BoxGeometry(1.75, hY - 0.28, 0.04), glassMat);
+        glassFixedL.position.set(x3 - halfW + 0.875, baseY + (hY - 0.10) / 2 + 0.06, frontZ);
+        hillRoomsGrp.add(glassFixedL);
+        const gFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.06, hY - 0.24, 0.08), frameMat);
+        gFrameL.position.set(x3 - halfW + 1.75, baseY + (hY - 0.10) / 2 + 0.06, frontZ);
+        hillRoomsGrp.add(gFrameL);
+
+        const glassFixedR = new THREE.Mesh(new THREE.BoxGeometry(1.75, hY - 0.28, 0.04), glassMat);
+        glassFixedR.position.set(x3 + halfW - 0.875, baseY + (hY - 0.10) / 2 + 0.06, frontZ);
+        hillRoomsGrp.add(glassFixedR);
+        const gFrameR = new THREE.Mesh(new THREE.BoxGeometry(0.06, hY - 0.24, 0.08), frameMat);
+        gFrameR.position.set(x3 + halfW - 1.75, baseY + (hY - 0.10) / 2 + 0.06, frontZ);
+        hillRoomsGrp.add(gFrameR);
+
+        const slideDoor = new THREE.Mesh(new THREE.BoxGeometry(1.75, hY - 0.32, 0.04), glassMat);
+        slideDoor.position.set(x3 + 0.74, baseY + (hY - 0.10) / 2 + 0.06, frontZ - 0.05);
+        hillRoomsGrp.add(slideDoor);
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.85, roughness: 0.2 });
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.85, 12), handleMat);
+        handle.position.set(x3 + 0.74 - 0.76, baseY + 1.30, frontZ - 0.02);
+        hillRoomsGrp.add(handle);
+
+        // Bảng chữ thư pháp "TÙY NGHI SỬ DỤNG" trên vách tường sau (giống nguyên bản phòng ngoài hồ)
+        const cvSign = document.createElement('canvas');
+        cvSign.width = 1024; cvSign.height = 320;
+        const ctx = cvSign.getContext('2d');
+        ctx.fillStyle = '#f8f6f0'; ctx.fillRect(0, 0, 1024, 320);
+        ctx.strokeStyle = '#c5a059'; ctx.lineWidth = 6; ctx.strokeRect(12, 12, 1000, 296);
+        ctx.strokeStyle = '#dfc282'; ctx.lineWidth = 2; ctx.strokeRect(20, 20, 984, 280);
+        ctx.fillStyle = '#2c1e13'; ctx.font = 'bold 64px "Times New Roman", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('TÙY NGHI SỬ DỤNG', 512, 125);
+        ctx.fillStyle = '#6a5a4a'; ctx.font = 'italic 30px "Times New Roman", serif';
+        ctx.fillText('Chốn nghỉ chân thân tâm an lạc cho lữ khách lỡ đường', 512, 210);
+        const signTex = new THREE.CanvasTexture(cvSign);
+        signTex.colorSpace = THREE.SRGBColorSpace;
+        const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.40, 0.75), new THREE.MeshBasicMaterial({ map: signTex }));
+        signMesh.position.set(x3 - 0.85, baseY + 2.05, backZ + 0.03);
+        hillRoomsGrp.add(signMesh);
+
+        // 2 bộ chăn nệm gối futon trải sàn gọn gàng bên trái & giữa phòng (chừa góc trong bên phải đặt Block WC)
+        const futonMat   = new THREE.MeshStandardMaterial({ color: 0xede8dc, roughness: 0.92 });
+        const pillowMat  = new THREE.MeshStandardMaterial({ color: 0xfafafa, roughness: 0.90 });
+        const blanketMat = new THREE.MeshStandardMaterial({ color: 0x283b4d, roughness: 0.82 });
+        [-1.78, -0.24].forEach(ox => {
+          const bx = x3 + ox, bz = cz - 0.65;
+          const futon = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.10, 1.95), futonMat);
+          futon.position.set(bx, fy + 0.05, bz); futon.castShadow = true; futon.receiveShadow = true;
+          hillRoomsGrp.add(futon);
+          const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.11, 0.38), pillowMat);
+          pillow.position.set(bx, fy + 0.11, bz - 0.72); pillow.castShadow = true;
+          hillRoomsGrp.add(pillow);
+          const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.60), blanketMat);
+          blanket.position.set(bx, fy + 0.11, bz + 0.58); blanket.castShadow = true;
+          hillRoomsGrp.add(blanket);
+        });
+
+        // Máy lạnh treo tường vách phải (dịch nhẹ ra trước khối WC) + đèn LED xanh ngọc
+        const acMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.25 });
+        const acLedMat = new THREE.MeshBasicMaterial({ color: 0x00e676 });
+        const acGrp = new THREE.Group();
+        acGrp.position.set(x3 + halfW - 0.15, baseY + 2.55, cz + 1.00);
+        const acBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 1.05), acMat);
+        acBody.castShadow = true; acGrp.add(acBody);
+        const acVent = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 0.95), frameMat);
+        acVent.position.set(-0.02, -0.14, 0); acVent.rotation.z = 0.45; acGrp.add(acVent);
+        const acLed = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.10), acLedMat);
+        acLed.position.set(-0.13, 0.02, 0.36); acGrp.add(acLed);
+        hillRoomsGrp.add(acGrp);
+
+        // Block WC chuẩn khép kín góc trong bên phải Phòng Thư Giãn sau chùa (đồng bộ 100% với phòng ngoài hồ)
+        const wcHillRoom = createStandardWCBlock(x3 + halfW - 0.87, fy, backZ + 0.87, 0);
+        hillRoomsGrp.add(wcHillRoom);
+
+        addRoomFrontSign(x3, 'PHÒNG THƯ GIÃN');
+        addRoomDownlights(x3);
+      }
+
+      g.add(hillRoomsGrp);
+    }
+
+    // Cây Tùng & Đèn đá đặt bên lề cỏ ngoài khúc cua (cách hẳn lòng đường vòng quanh núi)
+    addPineTree(-37.5, 5.0, -60.0, 1.35);  // Khóm tùng ngoài rìa sườn Tây
+    addStoneLantern(-25.5, -52.0);         // Đèn đá soi sáng bên trong cua Tây Nam
+    // 2 Đèn đá hai bên lối lên đón bước chân từ đường bậc thang bước lên sàn đá Lầu Sơn Đài
+    addStoneLantern(-2.0, -72.2);
+    addStoneLantern( 6.2, -71.5);
+
+    // ── ĐẠI TÔN TƯỢNG ĐỨC PHẬT THÍCH CA TRÊN LƯNG CHỪNG ĐẠI SƠN (NÚI CHÍ LINH - SCALE GẤP 5 LẦN) ──
+    {
+      const statueMountGrp = new THREE.Group();
+      statueMountGrp.name = 'mountainGrandBuddhaStatue';
+      statueMountGrp.position.set(2.0, 21.0, -84.0);
+
+      // 0. Sàn đài bê tông / đá hoa cương trùm kín ôm trọn mặt đồi
+      // (Bán kính trên 11.8m, đáy 12.1m, dày 0.35m: từ Y=20.65m cắm ngập vào miệng đồi cỏ lên đến mặt phẳng hoàn thiện Y=21.00m)
+      const pavFloor = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 12.1, 0.35, 36), stoneLightMat);
+      pavFloor.position.set(0, -0.175, 2.8);
+      pavFloor.receiveShadow = true; pavFloor.castShadow = true;
+      statueMountGrp.add(pavFloor);
+      sceneFloorMeshes.push(pavFloor);
+
+      // 1. Bệ đá hoa cương 2 tầng bát giác vững chãi đặt trang nghiêm tại trung tâm lầu
+      // Tầng đế đá rộng (R = 5.2m -> 5.8m, cao 1.0m, đáy áp sát hoàn hảo mặt sàn)
+      const baseLower = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.8, 1.0, 8), stoneGreyMat);
+      baseLower.position.y = 0.50;
+      baseLower.receiveShadow = true; baseLower.castShadow = true;
+      statueMountGrp.add(baseLower);
+      sceneFloorMeshes.push(baseLower);
+
+      // Tầng đài sen đá trên (R = 4.4m -> 4.8m, cao 0.8m)
+      const baseUpper = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.8, 8), stoneLightMat);
+      baseUpper.position.y = 1.40;
+      baseUpper.receiveShadow = true; baseUpper.castShadow = true;
+      statueMountGrp.add(baseUpper);
+      sceneFloorMeshes.push(baseUpper);
+
+      // Viền vàng kim tôn nghiêm bao quanh chân đài sen
+      const goldRing = new THREE.Mesh(new THREE.CylinderGeometry(4.45, 4.45, 0.12, 16), goldMat);
+      goldRing.position.y = 1.82;
+      statueMountGrp.add(goldRing);
+
+      // 2. Đại Tôn Tượng Đức Phật Thích Ca (gấp 5 lần, quay mặt về hướng Nam nhìn bao quát toàn bộ Chùa)
+      // Chân tòa sen của tượng đặt trang nghiêm tại Y = 1.80m trên bệ
+      const grandStatue = createSeatedBuddhaStatue(0, 5.0, 2.5);
+      grandStatue.position.set(0, 1.80, 0);
+      statueMountGrp.add(grandStatue);
+
+      // 3. Hệ 8 Cọc Gỗ Lim Cổ Kính (Trụ Cột Gỗ) nâng đỡ mái ngói che chở cả Phật và 6 bồ đoàn
+      const colHeight = 8.2;
+      const colCoords = [
+        [-5.2, -3.8], [ 5.2, -3.8], // 2 Cột sau lưng Phật
+        [-5.8,  0.8], [ 5.8,  0.8], // 2 Cột bên hông Phật
+        [-5.8,  5.5], [ 5.8,  5.5], // 2 Cột bên hông khu bồ đoàn
+        [-5.2,  9.8], [ 5.2,  9.8]  // 2 Cột mặt tiền trước bồ đoàn
+      ];
+      colCoords.forEach(([px, pz]) => {
+        // Chân tảng đá hoa cương giật cấp đỡ cột
+        const bStone = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.30, 10), stoneGreyMat);
+        bStone.position.set(px, 0.15, pz); bStone.castShadow = true; statueMountGrp.add(bStone);
+
+        // Thân cọc gỗ tròn to chắc (gỗ lim đỏ)
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, colHeight, 14), woodRedMat);
+        col.position.set(px, 0.30 + colHeight / 2, pz); col.castShadow = true; statueMountGrp.add(col);
+
+        // Con bọ / đấu đỡ xà gồ đầu cột
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.28, 0.68), woodRedMat);
+        cap.position.set(px, 0.30 + colHeight + 0.14, pz); statueMountGrp.add(cap);
+      });
+
+      // Hệ xà gồ, câu đầu liên kết các đầu cột gỗ
+      const beamY = 0.30 + colHeight + 0.14;
+      // 2 Xà dọc 2 bên
+      [-5.5, 5.5].forEach(bx => {
+        const longBeam = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 14.6), woodRedMat);
+        longBeam.position.set(bx, beamY, 3.0); statueMountGrp.add(longBeam);
+      });
+      // 4 Xà ngang nối các cặp cột
+      [-3.8, 0.8, 5.5, 9.8].forEach(bz => {
+        const crossBeam = new THREE.Mesh(new THREE.BoxGeometry(11.4, 0.36, 0.36), woodRedMat);
+        crossBeam.position.set(0, beamY + 0.18, bz); statueMountGrp.add(crossBeam);
+      });
+
+      // 4. Mái Đao Cong Lợp Ngói Mũi Hài Chùa Việt (che trọn Tôn Tượng và 6 bồ đoàn)
+      const roofMesh = createCurvedPagodaRoof(15.2, 17.2, 2.9, 1.40, roofMat);
+      roofMesh.position.set(0, beamY + 0.32, 3.0);
+      statueMountGrp.add(roofMesh);
+
+      // Đòn nóc đá xám & Bánh xe Pháp Luân dát vàng trên đỉnh nóc lầu
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.32, 0.32), stoneGreyMat);
+      ridge.position.set(0, beamY + 0.32 + 2.92, 3.0); statueMountGrp.add(ridge);
+      const dharma = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.09, 8, 20), goldMat);
+      dharma.position.set(0, beamY + 0.32 + 3.65, 3.0); statueMountGrp.add(dharma);
+
+      // Bảng Hoành Phi Mặt Tiền Lầu: "SƠN ĐÀI NÚI CHÍ LINH"
+      const signBoard = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.95, 0.14), woodRedMat);
+      signBoard.position.set(0, beamY - 0.55, 9.75); statueMountGrp.add(signBoard);
+      const signRim = new THREE.Mesh(new THREE.BoxGeometry(5.35, 1.08, 0.12), goldMat);
+      signRim.position.set(0, beamY - 0.55, 9.73); statueMountGrp.add(signRim);
+
+      // 4 Đèn lồng đỏ treo dưới 4 góc đao mái (tọa độ thế giới tính từ tâm statueMountGrp x=2, y=21, z=-84)
+      addRedLantern(2.0 - 7.2, 21.0 + beamY - 0.8, -84.0 + 3.0 - 8.2);
+      addRedLantern(2.0 + 7.2, 21.0 + beamY - 0.8, -84.0 + 3.0 - 8.2);
+      addRedLantern(2.0 - 7.2, 21.0 + beamY - 0.8, -84.0 + 3.0 + 8.2);
+      addRedLantern(2.0 + 7.2, 21.0 + beamY - 0.8, -84.0 + 3.0 + 8.2);
+
+      // 5. Cây Tùng cổ thụ mọc hai bên sườn đồi che chở Lầu Sơn Đài
+      addPineTree(-7.8, 21.0, -82.5, 1.40);
+      addPineTree( 8.2, 20.8, -84.2, 1.45);
+
+      g.add(statueMountGrp);
     }
 
     // ── D. RỪNG CÂY CỐI TỰ NHIÊN BÁT NGÁT QUANH ĐỒI NÚI, VEN ĐƯỜNG & BỜ HỒ ──
@@ -4976,10 +6594,10 @@ function buildWallsAndExterior(){
 
     // Trồng rừng Tùng Bách, Bồ Đề & Tre Trúc dọc hai bên con đường vòng qua núi & sườn đồi
     const forestCoords = [
-      // Rừng chân Đại Sơn phía Bắc (sau lưng chùa)
-      [-28, -24, 1.2], [-18, -28, 1.3], [-8, -26, 1.15], [8, -26, 1.2], [18, -28, 1.25], [28, -24, 1.15],
-      [-36, -46, 1.35], [-20, -48, 1.4], [0, -48, 1.3], [20, -48, 1.35], [36, -46, 1.4],
-      [-55, -38, 1.45], [55, -38, 1.45], [-62, -18, 1.35], [62, -18, 1.35],
+      // Rừng chân Đại Sơn phía Bắc (sau lưng chùa — nằm gọn trên thảm cỏ giữa tường Bắc và đường mòn, không chắn lối đi)
+      [-28, -21, 1.2], [-18, -21, 1.3], [-8, -21, 1.15], [8, -21, 1.2], [18, -21, 1.25], [28, -21, 1.15],
+      [-36, -46, 1.35], [-16, -49, 1.4], [0, -48, 1.3], [20, -48, 1.35], [36, -46, 1.4],
+      [-56, -38, 1.45], [56, -38, 1.45], [-62, -18, 1.35], [62, -18, 1.35],
       // Rừng dọc con đường uốn lượn hai bên hông Đông & Tây
       [-43, 28, 1.15], [-58, 22, 1.3], [-44, 4, 1.1], [-59, -2, 1.35],
       [ 43, 28, 1.15], [ 58, 22, 1.3], [ 44, 4, 1.1], [ 59, -2, 1.35],
@@ -4995,7 +6613,7 @@ function buildWallsAndExterior(){
 
     // Thêm các cây Tùng mọc cao trên sườn Đại Sơn & các ngọn đồi
     [
-      [-18, 8.5, -72, 1.3], [16, 9.0, -70, 1.25], [-8, 14.0, -80, 1.2], [12, 15.0, -82, 1.25],
+      [-18, 8.5, -72, 1.3], [22, 9.0, -64, 1.25], [-8, 14.0, -80, 1.2], [12, 15.0, -82, 1.25],
       [-44, 6.5, -48, 1.15], [44, 6.5, -48, 1.15], [-82, 8.0, -4, 1.3], [82, 8.0, -4, 1.3]
     ].forEach(([x, y, z, s]) => addPineTree(x, y, z, s));
   }
@@ -5052,7 +6670,7 @@ function buildWallsAndExterior(){
       [-35.0, 0.2, 34.0], [-45.0, 0.3, 18.0], [-45.0, 0.3, -8.0], [-36.0, 0.4, -22.0],
       [ 35.0, 0.2, 34.0], [ 45.0, 0.3, 18.0], [ 45.0, 0.3, -8.0], [ 36.0, 0.4, -22.0],
       // Trên đường bậc đá dẫn lên Am Thiền Vọng Nguyệt (Đại Sơn)
-      [ -4.2,  4.5, -55.0], [  3.8, 12.0, -70.0], [ -1.8, 21.0, -81.0]
+      [ -4.2,  4.5, -55.0], [  7.5, 19.0, -73.0], [ -1.8, 21.0, -81.0]
     ];
     lampCoords.forEach(([x, y, z]) => addElectricLampPost(x, y, z));
 
@@ -6385,13 +8003,33 @@ function doThien(){
   if(mainState==='sit' || mainState==='glide'){
     stopSit(); return;
   }
-  // Tìm bồ đoàn tự do gần nhất theo đúng lộ trình đường đi chính (không cắt xuyên tường)
-  const bd = findNearestFreeBD(playerMesh.position.x, playerMesh.position.z);
-  if(!bd){ toast('Không còn bồ đoàn trống 🙏'); return; }
+
+  // 1. Kiểm tra phạm vi hợp lệ có bồ đoàn tọa thiền:
+  // - Nội tự Chùa: z <= 46.0 (trong cổng Tam Quan) và z >= -15.0 (sân chùa) và |x| <= 38.0
+  // - Hoặc trên thềm Lầu Sơn Đài Núi Chí Linh: z <= -70.0 và |x - 2.0| <= 12.0
+  const px = playerMesh.position.x, pz = playerMesh.position.z;
+  const inTempleCourt = (pz <= 46.0 && pz >= -15.0 && Math.abs(px) <= 38.0);
+  const onNuiChiLinhPlatform = (Math.hypot(px - 2.0, pz - (-81.2)) <= 12.0);
+
+  if(!inTempleCourt && !onNuiChiLinhPlatform){
+    toast('Khu vực này không có bồ đoàn tọa thiền 🙏');
+    return;
+  }
+
+  // 2. Tìm bồ đoàn tự do gần nhất theo đúng lộ trình đường đi chính (không cắt xuyên tường)
+  const bd = findNearestFreeBD(px, pz);
+  if(!bd){
+    if(onNuiChiLinhPlatform){
+      toast('Các bồ đoàn trên đỉnh núi đã có người ngồi 🙏');
+    } else {
+      toast('Không còn bồ đoàn trống 🙏');
+    }
+    return;
+  }
   startGlideTo(bd);
   const firstWP = (glideWaypoints && glideWaypoints.length > 0) ? glideWaypoints[0] : bd;
-  if(Math.hypot(firstWP.x - playerMesh.position.x, firstWP.z - playerMesh.position.z) > 0.15){
-    playerMesh.rotation.y = Math.atan2(firstWP.x - playerMesh.position.x, firstWP.z - playerMesh.position.z);
+  if(Math.hypot(firstWP.x - px, firstWP.z - pz) > 0.15){
+    playerMesh.rotation.y = Math.atan2(firstWP.x - px, firstWP.z - pz);
   }
   smartCam.manualMode   = false;
   smartCam.userOverride = false;
@@ -6528,6 +8166,13 @@ function isInsideDaiHoWater(x, z){
 }
 
 function canMoveTo(nx, nz){
+  // 0. Va chạm toàn cục cho mọi Block WC chuẩn (đóng kín 4 mặt & cửa đang đóng) đặt tại bất kỳ đâu trong chùa
+  if(window.WC_BLOCKS && window.WC_BLOCKS.length > 0){
+    for(const wc of window.WC_BLOCKS){
+      if(Math.abs(nx - wc.cx) < wc.halfW && Math.abs(nz - wc.cz) < wc.halfD) return false;
+    }
+  }
+
   // 1. Không đi xuyên qua bệ tượng Phật Hoàng (-22, -5.5) và Bác Hồ (+22, -5.5)
   if(Math.abs(nx - (-22)) < 2.5 && Math.abs(nz - (-5.5)) < 2.4) return false;
   if(Math.abs(nx - ( 22)) < 2.5 && Math.abs(nz - (-5.5)) < 2.4) return false;
@@ -6563,14 +8208,85 @@ function canMoveTo(nx, nz){
   }
 
   // 6. Đại Tường Bao Ngoại Vi & Khu Vực Ngoại Cảnh / Đại Hồ Minh Đường
+  // 4 bức Đại Tường Bao thực tế: x = ±37.5 (z ∈ [-15.5, 46.0]), z = -15.5 (x ∈ [-37.5, 37.5]), z = 46.0 (x ∈ [-37.5, 37.5], mở 3 cửa Tam Quan)
+  // (a) Chặn xuyên 2 bức tường bao Đông & Tây (chỉ trong đoạn z ∈ [-16.05, 46.55])
+  if(nz >= -16.05 && nz <= 46.55 && Math.abs(Math.abs(nx) - 37.5) <= 0.58){
+    return false;
+  }
+  // (b) Chặn xuyên bức tường bao phía Bắc sau chùa (chỉ trong đoạn |x| <= 38.08)
+  if(Math.abs(nx) <= 38.08 && nz >= -16.05 && nz <= -14.95){
+    return false;
+  }
+  // (c) Chặn xuyên bức tường bao phía Nam (z = 46.0) CHỈ trong phạm vi tường |x| <= 38.08 (tuyệt đối KHÔNG tạo tường vô hình ngoài chùa!)
+  if(Math.abs(nx) <= 38.08 && nz >= 45.45 && nz <= 46.55){
+    const ax = Math.abs(nx);
+    const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
+    if(!inTamQuan) return false;
+  }
+
   if(nz <= 46.0){
-    // Trong khuôn viên Chùa: Giới hạn nghiêm ngặt trong 4 bức tường rào
-    if(Math.abs(nx) > 36.8 || nz < -14.8) return false;
-    // Bức tường Nam (z = 46.0) chỉ mở qua 3 cửa của Đại Cổng Tam Quan
-    if(nz >= 45.45 && nz <= 46.55){
-      const ax = Math.abs(nx);
-      const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
-      if(!inTamQuan) return false;
+    // Giới hạn phạm vi ngoại vi phía Bắc, Đông, Tây (bao trọn toàn bộ đường mòn ngoài chùa và vòng quanh 360° Núi Chí Linh tới z = -125m)
+    const onMountainTrail = (nz < -16.0 && nz >= -125.0 && Math.abs(nx) <= 45.0);
+    const onOuterPilgrimTrail = (nz <= 46.0 && nz >= -42.0 && Math.abs(nx) <= 62.0);
+    const insideTemple = (Math.abs(nx) < 36.92 && nz > -14.95);
+    if(!insideTemple && !onMountainTrail && !onOuterPilgrimTrail){
+      return false;
+    }
+    // Rào chắn an toàn 2 bên lan can đường bậc thang vòng quanh Núi Chí Linh (nz <= -28.0) & Khu 3 Phòng sườn núi:
+    // Giữ người đi bộ thủ công luôn nằm an toàn trong lòng đường, cầu thang nhánh, hiên chung 3 phòng hoặc trên sàn Lầu Sơn Đài!
+    if(nz <= -28.0 && nz >= -125.0){
+      // (A) Khu 3 Phòng sườn núi (Coaching · Đào Tạo · Thư Giãn, x ∈ [-7.25, +11.15], z ∈ [-41.15, -34.25])
+      const inHillRoomsArea = (nx >= -7.25 && nx <= 11.15 && nz >= -41.15 && nz <= -34.25);
+      if(inHillRoomsArea){
+        if(nz < -40.82 || nz > -34.48 || nx > 10.85) return false; // Tường hậu, lan can trước & lan can phải hiên
+        if(nz < -36.35){
+          if(nx < -6.38 || nx > 10.38) return false; // Tường ngoài trái Phòng 1 & phải Phòng 3
+          if(Math.abs(nx - (-0.89)) < 0.28 || Math.abs(nx - 4.89) < 0.28) return false; // 2 vách ngăn giữa 3 phòng
+        }
+        // Mặt tiền kính lùa Phòng 3 (Phòng Thư Giãn, z = -36.50, x ∈ [4.98, 10.58]): mở cửa tại x ∈ [6.82, 8.20]
+        if(nx >= 4.95 && nx <= 10.60 && Math.abs(nz - (-36.50)) < 0.24){
+          if(nx < 6.82 || nx > 8.20) return false;
+        }
+      } else {
+        // (B) Sân Chiếu Nghỉ Chuyển Tiếp + Cầu thang nhánh (walkPoly trùm chồng lấn qua tim đường chính -> triệt tiêu 100% tường vô hình!)
+        let onBranchStair = false;
+        if(window.HILLSIDE_ROOMS_STAIR){
+          const st = window.HILLSIDE_ROOMS_STAIR;
+          const poly = st.walkPoly || ((st.BL && st.BR && st.TL && st.TR) ? [st.BL, st.BR, st.TR, st.TL] : null);
+          if(poly){
+            let inside = false;
+            for(let pi = 0, pj = poly.length - 1; pi < poly.length; pj = pi++){
+              const xi = poly[pi].x, zi = poly[pi].z;
+              const xj = poly[pj].x, zj = poly[pj].z;
+              if(((zi > nz) !== (zj > nz)) && (nx < (xj - xi) * (nz - zi) / ((zj - zi) || 1e-6) + xi)){
+                inside = !inside;
+              }
+            }
+            if(inside) onBranchStair = true;
+          }
+          if(!onBranchStair){
+            const vx = st.tx - st.bx, vz = st.tz - st.bz;
+            const len2 = vx * vx + vz * vz;
+            if(len2 > 0.01){
+              const tProj = Math.max(-0.35, Math.min(1.15, ((nx - st.bx) * vx + (nz - st.bz) * vz) / len2));
+              const pxS = st.bx + vx * tProj, pzS = st.bz + vz * tProj;
+              if(Math.hypot(nx - pxS, nz - pzS) <= 1.35) onBranchStair = true;
+            }
+          }
+        }
+        const distToTerrace = Math.hypot(nx - 2.0, nz - (-81.2));
+        if(!onBranchStair && distToTerrace > 11.45){
+          if(window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0){
+            let minD = Infinity;
+            const mPts = window.MOUNTAIN_TRAIL_PTS;
+            for(let i = 0; i < mPts.length; i += 2){
+              const d = Math.hypot(nx - mPts[i].x, nz - mPts[i].z);
+              if(d < minD) minD = d;
+            }
+            if(minD > 1.15) return false;
+          }
+        }
+      }
     }
   } else {
     // Ngoài Đại Cổng Tam Quan (Khu vực Đại Hồ Minh Đường, z > 46.0):
@@ -6593,12 +8309,6 @@ function canMoveTo(nx, nz){
       if(nz <= 55.40 || nx <= 7.20 || nx >= 12.40) return false;
       // Chặn 2 vách kính cố định mặt tiền (z >= 59.55 mà không thuộc lối mở cửa)
       if(nz >= 59.55 && !inDoorOpening) return false;
-    }
-    // Tường Nam nhìn từ ngoài vào (z = 46.0): chỉ cho phép bước vào lại Chùa qua 3 cửa Tam Quan
-    if(nz <= 46.55){
-      const ax = Math.abs(nx);
-      const inTamQuan = (ax < 1.75) || (ax > 3.15 && ax < 5.45);
-      if(!inTamQuan) return false;
     }
   }
 
@@ -6633,7 +8343,7 @@ function canMoveTo(nx, nz){
   if(Math.hypot(Math.abs(nx) - 2.15, nz - 23.35) < 0.55) return false; // 2 Tượng Phật Chó chào đón Cổng Nội Tự
 
   // 12. Bốn gian phòng dọc vách Tây (x ∈ [-36.8, -30.0], z ∈ [0.5, 41.31] - Mặt tiền mở thoáng)
-  if(nx <= -30.0 && nx >= -37.0){
+  if(nx <= -30.0 && nx >= -37.0 && nz >= 0.35 && nz <= 41.45){
     // Vách Lưng chung phía Tây:
     if(nx < -36.60) return false;
 
@@ -6787,7 +8497,29 @@ const NAV_NODES = {
   // Cầu Đông & Lối đi bộ quanh Đại Tượng Quán Thế Âm (Giữa Hồ, Y=0.40m)
   n_bridge_east:   { x:  63.8, z: 106.0 },
   n_bridge_mid:    { x:  35.0, z: 106.0 },
-  n_quan_am_ho:    { x:   5.2, z: 106.0 }
+  n_quan_am_ho:    { x:   5.2, z: 106.0 },
+
+  // Tuyến đường mòn Sơn Đạo từ mép Tây Đại Lộ (giữa Cổng & Hồ) vòng rộng ngoài tường Tây ra Chân Núi
+  n_mid_gate_lake: { x:   0.0, z:  55.5 }, // Vị trí giữa Cổng Tam Quan và Bến Minh Đường, chính giữa 2 đèn đá (z=52.5 & 58.5)
+  n_trail_lake_w:  { x: -19.0, z:  68.2 }, // Mép ngoài đường vành hồ trên thảm cỏ Tây
+  n_trail_lawn_w:  { x: -16.0, z:  57.0 }, // Thảm cỏ Tây ngoài Cổng Tam Quan (tránh cây Bồ Đề)
+  n_trail_tree_w:  { x: -42.0, z:  52.5 }, // Vòng rộng qua ngoài góc tường Tây Nam (-37.5, 46.0 -> cách > 6.5m)
+  n_trail_wall_1:  { x: -48.0, z:  40.0 }, // Vòng sang hông Tây chùa (ngoài chân đồi, cách tường 10.5m)
+  n_trail_wall_2:  { x: -49.5, z:  20.0 }, // Men theo hàng rào ngoài chùa phía Tây
+  n_trail_wall_3:  { x: -49.5, z:  -4.0 }, // Ngang qua bên hông Chánh Điện
+  n_trail_wall_4:  { x: -47.0, z: -20.5 }, // Vòng rộng qua ngoài góc tường Tây Bắc (-37.5, -15.5)
+  n_trail_back_1:  { x: -35.0, z: -26.0 }, // Vòng ra sau chùa trên thảm cỏ phẳng (cách tường Bắc 10.5m)
+  n_trail_back_2:  { x: -17.0, z: -26.0 }, // Tiếp cận chân đồi Núi Chí Linh
+
+  // Tuyến đường mòn Sơn Đạo leo Núi Chí Linh (leo từ chân núi chạm mép sàn đài là dừng)
+  n_trail_base:    { x:   0.0, z: -26.0 }, // Chân đồi đón đường đất đỏ từ ngoài chùa vòng vào
+  n_trail_1:       { x: -12.0, z: -36.0 }, // Cua 1: sườn Tây Nam
+  n_trail_2:       { x: -22.0, z: -46.0 }, // Cua 2: sườn Tây
+  n_trail_3:       { x: -24.0, z: -56.0 }, // Cua 3: eo núi Tây
+  n_trail_4:       { x: -18.0, z: -62.5 }, // Cua 4: sườn Nam
+  n_trail_5:       { x:  -7.5, z: -64.5 }, // Cua 5: lượn trước tiền đài
+  n_trail_edge:    { x:   2.0, z: -69.7 }, // Mép sàn đá Lầu Sơn Đài (khớp vuông góc vào sàn đài)
+  n_phat_nui:      { x:   2.0, z: -74.8 }  // Thềm Lầu Sơn Đài & 6 Bồ Đoàn Núi Chí Linh
 };
 
 const DOORWAY_NODES = new Set([
@@ -6829,7 +8561,7 @@ const NAV_EDGES = [
   // Ngoại vi Kinh Hành, Đường Đá Vòng Cung Phía Nam Ôm Quanh Hồ Sen, Sân Giếng Cổ & Cổng Tam Quan (100% trên đường đá)
   ['n_kinh_l', 'n_kinh_w_mid'], ['n_kinh_r', 'n_kinh_e_mid'],
   ['n_gate_south_out', 'n_garden_hub'], ['n_garden_hub', 'n_garden_mid'], ['n_garden_mid', 'n_tam_quan'],
-  ['n_tam_quan', 'n_tam_quan_out'], ['n_tam_quan_out', 'n_ben_ho'], ['n_ben_ho', 'n_tam_cap_in'], ['n_tam_cap_in', 'n_ben_ho_view'],
+  ['n_tam_quan', 'n_tam_quan_out'], ['n_tam_quan_out', 'n_mid_gate_lake'], ['n_mid_gate_lake', 'n_ben_ho'], ['n_ben_ho', 'n_tam_cap_in'], ['n_tam_cap_in', 'n_ben_ho_view'],
   // Nhánh bờ Tây vòng quanh Đại Hồ (100% trên tim đường đá nâng cao Y=0.40m):
   ['n_ben_ho_view', 'n_ben_ho_w'], ['n_ben_ho_w', 'n_lake_w1'], ['n_lake_w1', 'n_lake_w2'],
   ['n_lake_w2', 'n_lake_w3'], ['n_lake_w3', 'n_lake_w4'], ['n_lake_w4', 'n_lake_w5'],
@@ -6851,9 +8583,33 @@ const NAV_EDGES = [
   ['n_kinh_w_mid', 'n_pond_w'],
   // Vòng cung phía Nam Hồ Sen (nối bờ Đông <-> bờ Tây hoàn toàn ngoài Tường Rào Nội Tự z = 22.5)
   ['n_ho_sen', 'n_pond_se'], ['n_pond_se', 'n_pond_s'], ['n_pond_s', 'n_pond_sw'], ['n_pond_sw', 'n_pond_w'],
+  // Tuyến đường mòn Sơn Đạo từ Bờ Hồ ven đồi Tây ra Chân Núi
+  ['n_mid_gate_lake', 'n_trail_tree_w'], ['n_mid_gate_lake', 'n_trail_lawn_w'],
+  ['n_ben_ho_w', 'n_trail_lake_w'], ['n_lake_w1', 'n_trail_lake_w'],
+  ['n_trail_lake_w', 'n_trail_lawn_w'], ['n_trail_lawn_w', 'n_trail_tree_w'],
+  ['n_trail_tree_w', 'n_trail_wall_1'], ['n_trail_wall_1', 'n_trail_wall_2'],
+  ['n_trail_wall_2', 'n_trail_wall_3'], ['n_trail_wall_3', 'n_trail_wall_4'],
+  ['n_trail_wall_4', 'n_trail_back_1'], ['n_trail_back_1', 'n_trail_back_2'],
+  ['n_trail_back_2', 'n_trail_base'],
+  // Tuyến hành hương leo Núi Chí Linh (leo từ chân núi chạm mép sàn đài là dừng rồi bước vào lầu)
+  ['n_trail_base', 'n_trail_1'], ['n_trail_1', 'n_trail_2'], ['n_trail_2', 'n_trail_3'],
+  ['n_trail_3', 'n_trail_4'], ['n_trail_4', 'n_trail_5'], ['n_trail_5', 'n_trail_edge'],
+  ['n_trail_edge', 'n_phat_nui'],
 ];
 
 const DESTINATIONS = {
+  nui_chi_linh: {
+    ico: '🏔️', title: 'Tượng Phật Trên Núi Chí Linh',
+    node: 'n_phat_nui', lookAt: { x: 2.0, z: -84.0 }
+  },
+  khu_phong_nui: {
+    ico: '🏛️', title: 'Phòng Coaching · Đào Tạo · Thư Giãn',
+    node: 'n_trail_base', lookAt: { x: 2.0, z: -38.8 }
+  },
+  phong_thu_gian_nui: {
+    ico: '🛋️', title: 'Phòng Thư Giãn sau chùa',
+    node: 'n_trail_base', lookAt: { x: 7.78, z: -39.5 }
+  },
   chanh_dien: {
     ico: '🏯', title: 'Chánh Điện Đại Thiền Đường',
     node: 'n_hall', lookAt: { x: 0, z: -5.8 }
@@ -7274,16 +9030,17 @@ function triggerDestinationArrivalCam(destKey, dest){
   smartCam.manualMode   = false;
   smartCam.userOverride = false;
 
-  if(destKey === 'chanh_dien' || destKey === 'phat_hoang' || destKey === 'bac_ho' || destKey === 'quan_am' || destKey === 'vong_canh_dai' || destKey === 'tam_quan_ngoai'){
+  if(destKey === 'chanh_dien' || destKey === 'phat_hoang' || destKey === 'bac_ho' || destKey === 'quan_am' || destKey === 'vong_canh_dai' || destKey === 'tam_quan_ngoai' || destKey === 'nui_chi_linh'){
     const inHall        = (destKey === 'chanh_dien');
     const isVongCanh    = (destKey === 'vong_canh_dai');
     const isTamQuanOut  = (destKey === 'tam_quan_ngoai');
+    const isNuiChiLinh  = (destKey === 'nui_chi_linh');
     const behindAz      = playerMesh.rotation.y + Math.PI;
-    const dist          = inHall ? 3.15 : (isVongCanh ? 3.85 : (isTamQuanOut ? 3.65 : 3.45));
-    const camH          = inHall ? 0.78 : (isVongCanh ? 0.95 : (isTamQuanOut ? 1.48 : 0.74));
-    const lookY         = floorY + (inHall ? 1.52 : (isVongCanh ? 1.35 : (isTamQuanOut ? 1.55 : 1.85)));
-    const lookX         = THREE.MathUtils.lerp(px, dest.lookAt.x, (isVongCanh || isTamQuanOut) ? 0.20 : 0.35);
-    const lookZ         = THREE.MathUtils.lerp(pz, dest.lookAt.z, (isVongCanh || isTamQuanOut) ? 0.20 : 0.35);
+    const dist          = isNuiChiLinh ? 8.2 : (inHall ? 3.15 : (isVongCanh ? 3.85 : (isTamQuanOut ? 3.65 : 3.45)));
+    const camH          = isNuiChiLinh ? 1.6 : (inHall ? 0.78 : (isVongCanh ? 0.95 : (isTamQuanOut ? 1.48 : 0.74)));
+    const lookY         = floorY + (isNuiChiLinh ? 4.8 : (inHall ? 1.52 : (isVongCanh ? 1.35 : (isTamQuanOut ? 1.55 : 1.85))));
+    const lookX         = THREE.MathUtils.lerp(px, dest.lookAt.x, isNuiChiLinh ? 0.45 : ((isVongCanh || isTamQuanOut) ? 0.20 : 0.35));
+    const lookZ         = THREE.MathUtils.lerp(pz, dest.lookAt.z, isNuiChiLinh ? 0.45 : ((isVongCanh || isTamQuanOut) ? 0.20 : 0.35));
 
     smartCam.statueArrivalView = { active: true, destKey, lookAt: dest.lookAt };
     smartCam.orbitAz           = behindAz;
@@ -7394,6 +9151,21 @@ function applySmoothLaneOffset(waypoints, customOffset = null, isArrivalPrecise 
 // - Nếu trong chùa / ngoài sân: Ra Cổng Tam Quan -> Trục tim đại lộ x=0 -> Bậc Tam Cấp -> Bến Minh Đường (0, 69.8) -> Random 50% rẽ Tây hoặc rẽ Đông quanh bờ hồ -> Vọng Cảnh Đài.
 // - Nếu đã ở trên cung Tây (x < -5.0) hoặc cung Đông (x > 5.0): Tiếp tục đi xuôi cung đó về Nam tới Vọng Cảnh Đài, TUYỆT ĐỐI KHÔNG QUAY LÙI về Bắc.
 function buildPathToVongCanhDai(px, pz){
+  // Nếu đang ở trên Núi Chí Linh hoặc đường mòn ngoài tường Tây: đi xuống hết đường núi về trục giữa Cổng & Bến Hồ (0, 55.5) trước rồi mới ra hồ!
+  if(typeof isOnMountainOrOuterTrail === 'function' && isOnMountainOrOuterTrail(px, pz)){
+    const descentPts = buildMountainDescentPrefix(px, pz);
+    const lakePts    = buildPathToVongCanhDai(0.0, 55.5);
+    const merged = [...descentPts];
+    let last = merged[merged.length - 1] || { x: px, z: pz };
+    for(const p of lakePts){
+      if(Math.hypot(p.x - last.x, p.z - last.z) > 0.20){
+        merged.push(p);
+        last = p;
+      }
+    }
+    return merged;
+  }
+
   const westLakeKeys = [
     'n_lake_w1', 'n_lake_w2', 'n_lake_w3', 'n_lake_w4', 'n_lake_w5',
     'n_lake_w6', 'n_lake_w7', 'n_lake_w8', 'n_lake_w9', 'n_lake_w10',
@@ -7509,6 +9281,216 @@ function buildPathToVongCanhDai(px, pz){
   return roadPts;
 }
 
+// ── DẪN ĐƯỜNG LEO NÚI CHÍ LINH (100% TRÊN TIM CON ĐƯỜNG MÒN ĐỎ, KHÔNG TRẬT 1CM, KHÔNG VA CHẠM) ──
+// Lộ trình chuẩn: Ra Cổng Tam Quan -> Tới điểm giữa Cổng & Hồ (x = 0, z = 55.5) -> Rẽ sát mép Tây đại lộ (-2.12, 55.5) ->
+// Vòng rộng ngoài tường Tây chùa (cách tường > 6.5m) -> Vòng sau chùa -> Chân núi -> 5 khúc cua leo núi -> Mép sàn đài -> Trước Tượng Phật
+function buildPathToNuiChiLinh(px, pz){
+  const rawPts = [];
+  const startInHall = (getZoneCompartment(px, pz) === 'hall');
+  const isInsideChua = (pz >= -16.0 && pz <= 46.5 && Math.abs(px) <= 38.0);
+  const alreadyOnWestOrMtn = (!isInsideChua && !startInHall && (
+    (pz > 46.5 && pz < 67.0 && px <= 2.5) ||
+    (px < -38.0 && pz >= -34.0 && pz <= 67.0) ||
+    (pz < -24.0 && Math.abs(px) <= 42.0)
+  ));
+
+  if(!alreadyOnWestOrMtn){
+    // Đang ở trong Chánh Điện, trong khuôn viên Chùa, bên bờ Đông hoặc ven Đại Hồ:
+    // Đi an toàn theo đồ thị đường đá về vị trí giữa Cổng Tam Quan & Bến Hồ (0.0, 55.5)
+    const startKey = findNearestNavNodeKey(px, pz);
+    const gatePath = findShortestNodePath(startKey, 'n_mid_gate_lake');
+    for(const node of gatePath){
+      rawPts.push({ x: node.x, z: node.z });
+    }
+  }
+
+  // Tuyến đường đất đỏ ngoài chùa (window.WEST_TRAIL_PTS chứa các điểm CatmullRom spline thực tế)
+  const onTopTerraceNow = (Math.hypot(px - 2.0, pz - (-81.2)) <= 12.0);
+  if(window.WEST_TRAIL_PTS && window.WEST_TRAIL_PTS.length > 0){
+    const wPts = window.WEST_TRAIL_PTS;
+    let startIdx = 0;
+    if(alreadyOnWestOrMtn){
+      if(onTopTerraceNow || (pz < -26.0 && Math.abs(px - 2.0) <= 42.0)){
+        startIdx = wPts.length; // Đã ở khu vực sườn núi hoặc trên đài, bỏ qua đoạn đồng bằng ngoài chùa
+      } else {
+        let bestDist = Infinity;
+        for(let i = 0; i < wPts.length; i++){
+          const d = Math.hypot(px - wPts[i].x, pz - wPts[i].z);
+          if(d < bestDist){ bestDist = d; startIdx = i; }
+        }
+      }
+    }
+    const step = Math.max(1, Math.floor(wPts.length / 55));
+    for(let i = startIdx; i < wPts.length; i += step){
+      rawPts.push({ x: wPts[i].x, z: wPts[i].z });
+    }
+    if(startIdx < wPts.length){
+      const lastW = wPts[wPts.length - 1];
+      rawPts.push({ x: lastW.x, z: lastW.z });
+    }
+  } else if(!onTopTerraceNow){
+    const fallbackWest = [
+      { x:  -2.12, z:  55.5 }, { x:  -6.5, z:  55.5 }, { x: -16.0, z:  57.0 },
+      { x: -29.0,  z:  56.5 }, { x: -42.0, z:  52.5 }, { x: -48.0, z:  40.0 },
+      { x: -49.5,  z:  20.0 }, { x: -49.5, z:  -4.0 }, { x: -47.0, z: -20.5 },
+      { x: -35.0,  z: -26.0 }, { x: -17.0, z: -26.0 }, { x:   0.0, z: -26.0 }
+    ];
+    for(const p of fallbackWest) rawPts.push(p);
+  }
+
+  // Tuyến đường leo sườn Núi Chí Linh (window.MOUNTAIN_TRAIL_PTS chứa các điểm CatmullRom spline thực tế)
+  if(!onTopTerraceNow && window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0){
+    const mPts = window.MOUNTAIN_TRAIL_PTS;
+    let startMIdx = 0;
+    if(pz < -26.0 && Math.abs(px - 2.0) <= 42.0){
+      let bestDist = Infinity;
+      for(let i = 0; i < mPts.length; i++){
+        const d = Math.hypot(px - mPts[i].x, pz - mPts[i].z);
+        if(d < bestDist){ bestDist = d; startMIdx = i; }
+      }
+      if(startMIdx < mPts.length - 1 && bestDist < 0.8){
+        startMIdx++;
+      }
+    }
+    const stepM = Math.max(1, Math.floor(mPts.length / 160));
+    for(let i = startMIdx; i < mPts.length; i += stepM){
+      rawPts.push({ x: mPts[i].x, z: mPts[i].z });
+    }
+    const lastM = mPts[mPts.length - 1];
+    rawPts.push({ x: lastM.x, z: lastM.z });
+  } else if(!onTopTerraceNow){
+    const fallbackMtn = [
+      { x:   0.0, z: -26.0 }, { x: -12.0, z: -36.0 }, { x: -22.0, z: -46.0 },
+      { x: -24.0, z: -56.0 }, { x: -18.0, z: -64.0 }, { x:  -8.0, z: -68.0 },
+      { x:   2.0, z: -70.0 }
+    ];
+    for(const p of fallbackMtn) rawPts.push(p);
+  }
+
+  // Điểm đích trên sàn đài: Trước Tôn Tượng Thích Ca Mâu Ni & Bồ Đoàn
+  rawPts.push({ x: 2.0, z: -74.8 });
+
+  // Lọc bỏ các điểm trùng nhau (< 0.20m)
+  const pts = [];
+  let prevX = px, prevZ = pz;
+  for(const p of rawPts){
+    if(Math.hypot(p.x - prevX, p.z - prevZ) > 0.20){
+      pts.push({ x: p.x, z: p.z });
+      prevX = p.x;
+      prevZ = p.z;
+    }
+  }
+  if(pts.length === 0){
+    pts.push({ x: 2.0, z: -74.8 });
+  }
+  return pts;
+}
+
+// Kiểm tra nhân vật có đang đứng trên Núi Chí Linh (sân đài / đường dốc) hoặc đường mòn ngoài tường Tây chùa hay không
+function isOnMountainOrOuterTrail(x, z){
+  // 1. Trên Lầu Sơn Đài hoặc sườn đồi / chân Núi Chí Linh (sau lưng chùa)
+  if(z <= -22.0 && Math.abs(x - 2.0) <= 50.0) return true;
+  // 2. Dọc hông Tây ngoài tường chùa trên đường lát gạch
+  if(x < -38.0 && z >= -34.0 && z <= 64.0) return true;
+  // 3. Trên thảm cỏ/đường mòn Tây dẫn từ đại lộ ra góc chùa
+  if(x < -4.0 && z >= 46.5 && z <= 62.0) return true;
+  return false;
+}
+
+// ── DẪN ĐƯỜNG XUỐNG NÚI CHÍ LINH (100% BÁM NGƯỢC TIM ĐƯỜNG MÒN VỀ TRỤC GIỮA CỔNG & BẾN HỒ (0, 55.5)) ──
+// Dù đang trên Lầu Sơn Đài, lưng chừng dốc núi, hay dọc hông Tây chùa:
+// Đều nhập vào đường chính đi xuống hết giữa 2 hàng lan can -> vòng ngoài tường Tây -> nhập vào trục đại lộ (0.0, 55.5) rồi mới rẽ tiếp tới bất kỳ đích nào!
+function buildMountainDescentPrefix(px, pz){
+  const rawPts = [];
+  const onMountainSlopeOrTop = (pz <= -26.5 && Math.abs(px - 2.0) <= 42.0);
+  const onTopTerrace         = (Math.hypot(px - 2.0, pz - (-81.2)) <= 12.0);
+  const inHillRooms          = (px >= -7.30 && px <= 11.20 && pz >= -41.20 && pz <= -34.20);
+
+  let trailLookupX = px, trailLookupZ = pz;
+  if(inHillRooms && window.HILLSIDE_ROOMS_STAIR){
+    const st = window.HILLSIDE_ROOMS_STAIR;
+    if(pz < -36.35){
+      const exitX = (px >= 4.95) ? 7.50 : px; // Nếu ở Phòng Thư Giãn (Phòng 3) thì đi ra đúng khe cửa kính lùa
+      rawPts.push({ x: exitX, z: -35.35 });
+    }
+    rawPts.push({ x: st.tx, z: st.tz });
+    rawPts.push({ x: st.bx, z: st.bz });
+    trailLookupX = st.bx;
+    trailLookupZ = st.bz;
+  }
+
+  // Chặng 1: Nếu đang trên Lầu Sơn Đài hoặc lưng chừng dốc núi -> đi ngược toàn bộ MOUNTAIN_TRAIL_PTS về chân núi (0, -26)
+  if(onMountainSlopeOrTop){
+    if(window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0){
+      const mPts = window.MOUNTAIN_TRAIL_PTS;
+      let startMIdx = mPts.length - 1;
+      if(!onTopTerrace){
+        let bestDist = Infinity;
+        for(let i = 0; i < mPts.length; i++){
+          const d = Math.hypot(trailLookupX - mPts[i].x, trailLookupZ - mPts[i].z);
+          if(d < bestDist){ bestDist = d; startMIdx = i; }
+        }
+      }
+      const stepM = Math.max(1, Math.floor(mPts.length / 160));
+      for(let i = startMIdx; i >= 0; i -= stepM){
+        rawPts.push({ x: mPts[i].x, z: mPts[i].z });
+      }
+      rawPts.push({ x: mPts[0].x, z: mPts[0].z });
+    } else {
+      const fallbackMtnRev = [
+        { x:   2.0, z: -69.7 }, { x:   1.5, z: -66.8 }, { x:  -7.5, z: -64.5 },
+        { x: -18.0, z: -62.5 }, { x: -24.0, z: -56.0 }, { x: -22.0, z: -46.0 },
+        { x: -12.0, z: -36.0 }, { x:   0.0, z: -26.0 }
+      ];
+      for(const p of fallbackMtnRev) rawPts.push(p);
+    }
+  }
+
+  // Chặng 2: Đi ngược đường lát gạch ngoài tường Tây (WEST_TRAIL_PTS) từ chân núi (hoặc vị trí hiện tại trên đường ngoài) về mép đại lộ (-2.12, 55.5)
+  if(window.WEST_TRAIL_PTS && window.WEST_TRAIL_PTS.length > 0){
+    const wPts = window.WEST_TRAIL_PTS;
+    let startWIdx = wPts.length - 1;
+    if(!onMountainSlopeOrTop){
+      let bestDist = Infinity;
+      for(let i = 0; i < wPts.length; i++){
+        const d = Math.hypot(px - wPts[i].x, pz - wPts[i].z);
+        if(d < bestDist){ bestDist = d; startWIdx = i; }
+      }
+    }
+    const stepW = Math.max(1, Math.floor(wPts.length / 55));
+    for(let i = startWIdx; i >= 0; i -= stepW){
+      rawPts.push({ x: wPts[i].x, z: wPts[i].z });
+    }
+    rawPts.push({ x: wPts[0].x, z: wPts[0].z });
+  } else {
+    const fallbackWestRev = [
+      { x:   0.0, z: -26.0 }, { x: -17.0, z: -26.0 }, { x: -35.0, z: -26.0 },
+      { x: -47.0, z: -20.5 }, { x: -49.5, z:  -4.0 }, { x: -49.5, z:  20.0 },
+      { x: -48.0, z:  40.0 }, { x: -42.0, z:  52.5 }, { x: -29.0, z:  56.5 },
+      { x: -16.0, z:  57.0 }, { x:  -6.5, z:  55.5 }, { x:  -2.12, z: 55.5 }
+    ];
+    for(const p of fallbackWestRev) rawPts.push(p);
+  }
+
+  // Chặng 3: Nhập vào trục trung tâm Đại Lộ giữa Cổng Tam Quan và Bến Minh Đường (0.0, 55.5)
+  rawPts.push({ x: 0.0, z: 55.5 });
+
+  // Lọc bỏ các điểm trùng nhau (< 0.20m)
+  const pts = [];
+  let prevX = px, prevZ = pz;
+  for(const p of rawPts){
+    if(Math.hypot(p.x - prevX, p.z - prevZ) > 0.20){
+      pts.push({ x: p.x, z: p.z });
+      prevX = p.x;
+      prevZ = p.z;
+    }
+  }
+  if(pts.length === 0){
+    pts.push({ x: 0.0, z: 55.5 });
+  }
+  return pts;
+}
+
 function goToDestination(destKey){
   touchTarget = null;
   const wrap = document.getElementById('hud-temple-wrap');
@@ -7554,6 +9536,55 @@ function goToDestination(destKey){
 
   if(destKey === 'vong_canh_dai'){
     autoNavWaypoints = buildPathToVongCanhDai(px, pz);
+  } else if(destKey === 'nui_chi_linh'){
+    autoNavWaypoints = buildPathToNuiChiLinh(px, pz);
+  } else if(destKey === 'khu_phong_nui' || destKey === 'phong_thu_gian_nui'){
+    const rawH = [];
+    const st = window.HILLSIDE_ROOMS_STAIR || { bx: -11.6, bz: -33.3, tx: -7.15, tz: -35.35 };
+    const isRelaxRoom = (destKey === 'phong_thu_gian_nui');
+    const alreadyInRooms = (px >= -7.30 && px <= 11.20 && pz >= -41.20 && pz <= -34.20);
+    if(alreadyInRooms){
+      if(pz < -36.35) rawH.push({ x: (px >= 4.95 ? 7.50 : px), z: -35.35 });
+    } else if(window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0){
+      const mPts = window.MOUNTAIN_TRAIL_PTS;
+      let branchIdx = 0, bestB = Infinity;
+      for(let i = 0; i < mPts.length; i++){
+        const d = Math.hypot(mPts[i].x - st.bx, mPts[i].z - st.bz);
+        if(d < bestB){ bestB = d; branchIdx = i; }
+      }
+      const onMtn = (pz <= -26.5 && Math.abs(px - 2.0) <= 42.0);
+      if(onMtn){
+        let startMIdx = (Math.hypot(px - 2.0, pz - (-81.2)) <= 12.0) ? (mPts.length - 1) : 0;
+        if(startMIdx === 0){
+          let bestS = Infinity;
+          for(let i = 0; i < mPts.length; i++){
+            const d = Math.hypot(px - mPts[i].x, pz - mPts[i].z);
+            if(d < bestS){ bestS = d; startMIdx = i; }
+          }
+        }
+        const stepM = Math.max(1, Math.floor(mPts.length / 160));
+        if(startMIdx >= branchIdx){
+          for(let i = startMIdx; i >= branchIdx; i -= stepM) rawH.push({ x: mPts[i].x, z: mPts[i].z });
+        } else {
+          for(let i = startMIdx; i <= branchIdx; i += stepM) rawH.push({ x: mPts[i].x, z: mPts[i].z });
+        }
+      } else {
+        const upFull = buildPathToNuiChiLinh(px, pz);
+        for(const p of upFull){
+          rawH.push(p);
+          if(Math.hypot(p.x - st.bx, p.z - st.bz) <= 1.6) break;
+        }
+      }
+      rawH.push({ x: st.bx, z: st.bz });
+      rawH.push({ x: st.tx, z: st.tz });
+    }
+    if(isRelaxRoom){
+      rawH.push({ x: 7.50, z: -35.35 }); // Dọc hiên chung đến đúng khe cửa kính lùa Phòng Thư Giãn
+      rawH.push({ x: 7.50, z: -37.55 }); // Bước vào bên trong Phòng Thư Giãn sau chùa
+    } else {
+      rawH.push({ x: 2.0, z: -35.35 });
+    }
+    autoNavWaypoints = rawH;
   } else {
     autoNavWaypoints = buildGhostWalkPath(px, pz, resolvedGoal.x, resolvedGoal.z);
   }
@@ -7583,7 +9614,18 @@ window.buildPathToVongCanhDai = buildPathToVongCanhDai;
 function updateZoneTitle(x, z){
   if(mainState === 'auto_nav') return; // giữ chữ "Đang đến..." khi đang tự hành
   let key = 'ho_sen';
-  if(Math.abs(x) < 8.1 && z > -6.9 && z < 9.2){
+  if(x >= 4.95 && x <= 10.65 && z >= -41.20 && z <= -36.40){
+    key = 'phong_thu_gian_nui';
+  } else if(x >= -7.30 && x <= 11.20 && z >= -41.20 && z <= -34.20){
+    key = 'khu_phong_nui';
+  } else if(z <= -35.0){
+    key = 'nui_chi_linh';
+    if(lastZoneState.key !== 'nui_chi_linh' && Math.hypot(x - 2.0, z - (-81.2)) <= 12.0){
+      setTimeout(() => {
+        toast('💡 Quý Phật tử hãy thu nhỏ (Zoom ra xa) để chiêm ngưỡng toàn cảnh khuôn mặt Đức Phật 🙏', 3600);
+      }, 500);
+    }
+  } else if(Math.abs(x) < 8.1 && z > -6.9 && z < 9.2){
     key = 'chanh_dien';
   } else if(x < -12 && z < 8){
     key = 'phat_hoang';
@@ -7718,6 +9760,11 @@ function handleMove(dt){
           triggerDestinationArrivalCam(finishedKey, dest);
           lastZoneState.key = finishedKey;
           setDestHighlight(finishedKey);
+          if(finishedKey === 'nui_chi_linh'){
+            setTimeout(() => {
+              toast('💡 Quý Phật tử hãy thu nhỏ (Zoom ra xa) để chiêm ngưỡng toàn cảnh khuôn mặt Đức Phật 🙏', 3600);
+            }, 500);
+          }
           if(trinhPhapActive && finishedKey === 'quan_am'){
             trinhPhapActive = false;
             setTimeout(() => {
@@ -7877,6 +9924,7 @@ function animPlayer(dt, t){
           const toastMsg = (buddha && buddha.id === 'quan_am_garden') ? '🕊️ Nam Mô Quán Thế Âm Bồ Tát' :
                            (buddha && buddha.id === 'phat_hoang_left') ? '🙏 Nam Mô Phật Hoàng Trần Nhân Tông' :
                            (buddha && buddha.id === 'bac_ho_right') ? '🪷 Kính Cẩn Tưởng Niệm Chủ Tịch Hồ Chí Minh' :
+                           (buddha && buddha.id === 'nui_chi_linh') ? '🙏 Nam Mô Bổn Sư Thích Ca Mâu Ni Phật (Núi Chí Linh)' :
                            '🙏 Nam Mô Bổn Sư Thích Ca Mâu Ni Phật';
           toast(toastMsg);
         }
@@ -7965,13 +10013,26 @@ const GHOST_ADMIRE_SPOTS = [
   { node: 'n_bac_ho',     x:  22.0, z:  5.0, lookX:  22.0, lookZ: -5.5 }, // Đài Tượng Bác Hồ
   { node: 'n_tam_quan',   x:   0.0, z: 39.5, lookX:   0.0, lookZ: 46.0 }, // Sân Đại Cổng Tam Quan
   { node: 'n_ben_ho_view', x:  0.0, z: 69.5, lookX:   0.0, lookZ: 112.0 }, // Bến Minh Đường ngắm Đại Hồ
-  { node: 'n_lake_s',      x:  0.0, z: 158.0, lookX:  0.0, lookZ: 112.0 }  // Vọng Cảnh Đài bờ Nam ngắm toàn cảnh Chùa
+  { node: 'n_lake_s',      x:  0.0, z: 158.0, lookX:  0.0, lookZ: 112.0 }, // Vọng Cảnh Đài bờ Nam ngắm toàn cảnh Chùa
+  { node: 'n_phat_nui',    x:  2.0, z: -74.8, lookX:   2.0, lookZ: -84.0 }  // Chiêm bái Tượng Phật Trên Núi Chí Linh
 ];
 
-// Tính độ cao mặt sàn chuẩn xác cho đồng tu tại tọa độ (x, z) (bao gồm nền Thượng Điện 0.45m & bậc tam cấp & Vọng Cảnh Đài 3 tầng)
+// Tính độ cao mặt sàn chuẩn xác cho đồng tu tại tọa độ (x, z) (bao gồm nền Thượng Điện 0.45m & bậc tam cấp & Vọng Cảnh Đài 3 tầng & Lầu Núi Chí Linh 21.05m)
 function calcGhostFloorH(x, z, curY = 0.40){
   const ax = Math.abs(x);
   if(ax <= 8.15 && z >= -7.1 && z <= 9.05) return HALL_FLOOR_Y;
+  // Lầu Sơn Đài & Đỉnh Núi Chí Linh (đúng hình tròn tâm (2.0, -81.2), bán kính 11.75m — tuyệt đối không áp cho đường vòng sau lưng núi z ≈ -109!)
+  if(Math.hypot(x - 2.0, z - (-81.2)) <= 11.75) return 21.00;
+  // Đường mòn chân đồi & Đường bậc thang vòng quanh Núi Chí Linh (bám sát 100% mặt bậc thang 2A)
+  if(z <= -20.0 && z > -125.0 && Math.abs(x - 2.0) <= 50.0){
+    if(typeof window.getTrailOrHillSurfaceY === 'function'){
+      const surf = window.getTrailOrHillSurfaceY(x, z);
+      if(surf > 0.02) return surf;
+    }
+    if(z <= -26.0 && typeof window.getBuddhaHillSurfaceY === 'function'){
+      return window.getBuddhaHillSurfaceY(x, z) + 0.16;
+    }
+  }
   // Bậc tam cấp mặt tiền Chánh Điện (z: 9.05 -> 10.45)
   if(ax <= 6.0 && z > 9.05 && z <= 10.45){
     const t = 1.0 - (z - 9.05) / 1.40;
@@ -8129,6 +10190,40 @@ function findNearestNavNodeKey(x, z){
 
 // Lập lộ trình đi bộ 100% trên làn đường đá & đại lộ giữa Chánh Điện (không bao giờ đi xuyên tường, xuyên cột hay xuyên qua Sư Phụ)
 function buildGhostWalkPath(x1, z1, x2, z2, customOffset = null, isArrivalPrecise = true){
+  const startOnTopTerrace = (Math.hypot(x1 - 2.0, z1 - (-81.2)) <= 12.0);
+  const endOnTopTerrace   = (Math.hypot(x2 - 2.0, z2 - (-81.2)) <= 12.0);
+
+  // 1. Nếu cả điểm đi và điểm đến đều nằm trên sân Lầu Sơn Đài (ví dụ đổi bồ đoàn trên núi) -> bước thẳng trên sân đài
+  if(startOnTopTerrace && endOnTopTerrace){
+    return [{ x: x2, z: z2 }];
+  }
+
+  // 2. Nếu đích đến là Núi Chí Linh (Lầu Sơn Đài hoặc Bồ đoàn trên núi): 100% đi theo tuyến đường mòn lên núi
+  if(endOnTopTerrace){
+    const upPts = buildPathToNuiChiLinh(x1, z1);
+    const lastUp = upPts[upPts.length - 1];
+    if(lastUp && Math.hypot(lastUp.x - x2, lastUp.z - z2) > 0.20){
+      upPts.push({ x: x2, z: z2 });
+    }
+    return upPts;
+  }
+
+  // 3. Nếu xuất phát từ trên Núi Chí Linh hoặc đường mòn ngoài tường Tây và muốn đi tới BẤT KỲ vị trí nào ở phía dưới:
+  //    Bắt buộc nhập vào đường chính đi xuống hết núi -> vòng ngoài tường Tây -> nhập vào trục giữa Cổng & Bến Hồ (0.0, 55.5) rồi mới rẽ tiếp!
+  if(typeof isOnMountainOrOuterTrail === 'function' && isOnMountainOrOuterTrail(x1, z1)){
+    const descentPts = buildMountainDescentPrefix(x1, z1);
+    const restPts    = buildGhostWalkPath(0.0, 55.5, x2, z2, customOffset, isArrivalPrecise);
+    const merged     = [...descentPts];
+    let last = merged[merged.length - 1] || { x: x1, z: z1 };
+    for(const p of restPts){
+      if(Math.hypot(p.x - last.x, p.z - last.z) > 0.20){
+        merged.push(p);
+        last = p;
+      }
+    }
+    return merged;
+  }
+
   const rawPts = [];
   const startInHall = (getZoneCompartment(x1, z1) === 'hall');
   const endInHall   = (getZoneCompartment(x2, z2) === 'hall');
@@ -9379,19 +11474,19 @@ function solveCameraCorridor2D(px, pz, cx, cz){
 
   // 3. Đại Tường Bao & Cổng Tam Quan (z = 46.0, x = ±37.5, z = -15.5)
   r = resolveWallZ(px, pz, r.cx, r.cz,  46.0, -37.5, 37.5, [[-5.35, -3.25], [-1.70, 1.70], [3.25, 5.35]], 0.75);
-  if(pz > 46.0){
-    // Ngoài Đại Cổng Tam Quan (Khu vực Đại Hồ Minh Đường, Bến Hồ, Vọng Cảnh Đài):
-    // Cho phép camera tự do bám theo nhân vật êm ái 360 độ khắp chu vi hồ giống như trong thiền viện
-    r.cx = THREE.MathUtils.clamp(r.cx, -84.0, 84.0);
-    r.cz = THREE.MathUtils.clamp(r.cz, 45.2, 172.0);
-  } else if(pz < -15.5){
-    // Sơn đạo & Am Thiền Vọng Nguyệt phía Bắc Đại Sơn:
-    r.cx = THREE.MathUtils.clamp(r.cx, -35.0, 35.0);
-    r.cz = THREE.MathUtils.clamp(r.cz, -90.0, -15.0);
-  } else {
+  r = resolveWallX(px, pz, r.cx, r.cz, -37.5, -15.5, 46.0, [], 0.75);
+  r = resolveWallX(px, pz, r.cx, r.cz,  37.5, -15.5, 46.0, [], 0.75);
+  r = resolveWallZ(px, pz, r.cx, r.cz, -15.5, -37.5, 37.5, [], 0.75);
+  const camInsideTemple = (Math.abs(px) <= 37.5 && pz >= -15.5 && pz <= 46.0);
+  if(camInsideTemple){
     // Bên trong khuôn viên Nội Tự & Sân Chùa (giữa Tường Bắc z = -15.5 và Cổng Tam Quan z = 46.0)
     r.cx = THREE.MathUtils.clamp(r.cx, -36.5, 36.5);
     r.cz = Math.max(-14.5, r.cz);
+  } else {
+    // Ngoài khuôn viên chùa (Đường mòn ngoài tường Tây/Đông, Đại Hồ Minh Đường, Đường bậc thang 360° Núi Chí Linh):
+    // Cho phép camera tự do bám theo nhân vật êm ái 360 độ mà không bị kẹt vào tường bao
+    r.cx = THREE.MathUtils.clamp(r.cx, -84.0, 84.0);
+    r.cz = THREE.MathUtils.clamp(r.cz, -128.0, 172.0);
   }
 
   // 4. Không để camera lọt vào trong bệ đá 2 Đại Tượng (x = ±22, z = -5.2)
@@ -9434,6 +11529,29 @@ function getSafeEyeHeight(px, pz, cx, cz){
                        (Math.abs(cz - 46.0) < 2.8 && Math.abs(cx) < 7.5);
   if(inOrNearHall || nearGate) return 1.52; // Trong điện / qua cửa vòm: tầm mắt thấp 1.52m, tuyệt đối không chạm mái
   return 1.72;                              // Ngoài sân rộng: tầm mắt tự nhiên 1.72m
+}
+
+// 4B. Bảo đảm Camera LUÔN nằm phía trên mặt phẳng nghiêng của sườn đồi/núi (tuyệt đối không chui xuống lòng đồi quay ngược lên!)
+// - Trên mặt đất bằng phẳng: giữ nguyên 100% desiredCamY hiện tại.
+// - Trên đường dốc nghiêng: nâng Y tối thiểu cao hơn mặt đất tại vị trí camera (+minGroundOffset) VÀ thông thoáng tầm nhìn qua đỉnh gờ đồi ở điểm giữa.
+function getTerrainSafeCamY(px, pz, cx, cz, desiredCamY, minGroundOffset = 1.25){
+  const surfFn = window.getTrailOrHillSurfaceY || window.getMaxTerrainSurfaceY;
+  if(typeof surfFn !== 'function') return desiredCamY;
+  if(pz > -18.0 && cz > -18.0 && Math.abs(px) < 52.0 && Math.abs(cx) < 52.0){
+    return desiredCamY;
+  }
+  const camGroundY = surfFn(cx, cz);
+  const midGroundY = surfFn((px + cx) * 0.5, (pz + cz) * 0.5);
+  const playerEyeY = floorY + 1.12;
+
+  // 1. Camera luôn nổi lên trên mặt phẳng nghiêng tại (cx, cz) tối thiểu minGroundOffset
+  let safeY = Math.max(desiredCamY, camGroundY + minGroundOffset);
+
+  // 2. Đường nhìn thẳng từ camera tới nhân vật luôn nằm cao hơn gờ đồi điểm giữa ít nhất 0.55m
+  const losSafeY = 2.0 * (midGroundY + 0.55) - playerEyeY;
+  if(losSafeY > safeY) safeY = losSafeY;
+
+  return safeY;
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -9548,6 +11666,21 @@ function evaluateCameraShot(px, pz, cx, cz, predCx, predCz){
     if(d < minClearance) minClearance = d;
   }
 
+  // 3. Khi đi trên đường dốc nghiêng (Núi Chí Linh, pz < -20): tránh góc máy cắm thẳng vào vách đồi dốc đứng
+  //    và ưu tiên các góc quay dọc theo mặt phẳng nghiêng hoặc hướng ra thung lũng thoáng đãng
+  if(pz < -20.0 && typeof window.getMaxTerrainSurfaceY === 'function'){
+    const camGroundY = window.getMaxTerrainSurfaceY(cx, cz);
+    const midGroundY = window.getMaxTerrainSurfaceY((px + cx) * 0.5, (pz + cz) * 0.5);
+    const slopeRise  = camGroundY - floorY;
+    if(slopeRise > 2.6 || (midGroundY - floorY) > 1.8){
+      return { blocked: true, clearance: -1 };
+    }
+    if(slopeRise > 1.1){
+      const slopePen = Math.max(0.25, 2.2 - slopeRise);
+      if(slopePen < minClearance) minClearance = slopePen;
+    }
+  }
+
   return { blocked: false, clearance: minClearance };
 }
 
@@ -9610,9 +11743,9 @@ function executeCinematicCut(newShotIdx, px, pz, faceAz, inMainHall, statueFocus
   const rawCx = px + Math.sin(smartCam.orbitAz) * dist;
   const rawCz = pz + Math.cos(smartCam.orbitAz) * dist;
   const solved = solveCameraCorridor2D(px, pz, rawCx, rawCz);
-  const camY = floorY + smartCam.curHeight;
+  const camY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, floorY + smartCam.curHeight, 1.28);
 
-  // Bật góc máy tức thì (Hard Cut chuẩn điện ảnh, không xoay quét qua tường)
+  // Bật góc máy tức thì (Hard Cut chuẩn điện ảnh, không xoay quét qua tường, luôn cao hơn mặt phẳng nghiêng đồi)
   cam.position.set(solved.cx, camY, solved.cz);
 
   let lookX = px;
@@ -9668,7 +11801,9 @@ function updateSmartCamera(dt){
     const rawCz = pz + Math.cos(smartCam.orbitAz) * wantDist;
     const solved = solveCameraCorridor2D(px, pz, rawCx, rawCz);
     smartCam.curHeight = THREE.MathUtils.lerp(smartCam.curHeight, 1.42, Math.min(1, dt * 4.0));
-    cam.position.lerp(new THREE.Vector3(solved.cx, floorY + smartCam.curHeight, solved.cz), Math.min(1, dt * 6.0));
+    const bowCamY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, floorY + smartCam.curHeight, 1.25);
+    cam.position.lerp(new THREE.Vector3(solved.cx, bowCamY, solved.cz), Math.min(1, dt * 6.0));
+    cam.position.y = getTerrainSafeCamY(px, pz, cam.position.x, cam.position.z, cam.position.y, 1.15);
     controls.target.lerp(new THREE.Vector3(px, wantLookY, pz), Math.min(1, dt * 6.0));
     cam.lookAt(controls.target);
     return;
@@ -9693,8 +11828,9 @@ function updateSmartCamera(dt){
     const rawCx  = px + Math.sin(smartCam.orbitAz) * smartCam.curDist;
     const rawCz  = pz + Math.cos(smartCam.orbitAz) * smartCam.curDist;
     const solved = solveCameraCorridor2D(px, pz, rawCx, rawCz);
-
-    cam.position.lerp(new THREE.Vector3(solved.cx, floorY + smartCam.curHeight, solved.cz), Math.min(1, dt * 6.0));
+    const arrCamY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, floorY + smartCam.curHeight, 0.72);
+    cam.position.lerp(new THREE.Vector3(solved.cx, arrCamY, solved.cz), Math.min(1, dt * 6.0));
+    cam.position.y = getTerrainSafeCamY(px, pz, cam.position.x, cam.position.z, cam.position.y, 0.72);
     controls.target.lerp(new THREE.Vector3(lookX, lookY, lookZ), Math.min(1, dt * 6.0));
     cam.lookAt(controls.target);
     return;
@@ -9727,7 +11863,9 @@ function updateSmartCamera(dt){
     smartCam.curHeight = THREE.MathUtils.lerp(smartCam.curHeight, targetHeight, Math.min(1, dt * 3.5));
 
     controls.target.lerp(new THREE.Vector3(px, wantLookY, pz), Math.min(1, dt * 6.0));
-    cam.position.lerp(new THREE.Vector3(solved.cx, floorY + smartCam.curHeight, solved.cz), Math.min(1, dt * 5.0));
+    const walkCamY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, floorY + smartCam.curHeight, 1.28);
+    cam.position.lerp(new THREE.Vector3(solved.cx, walkCamY, solved.cz), Math.min(1, dt * 5.0));
+    cam.position.y = getTerrainSafeCamY(px, pz, cam.position.x, cam.position.z, cam.position.y, 1.15);
     cam.lookAt(controls.target);
     return;
   }
@@ -9800,10 +11938,14 @@ function updateSmartCamera(dt){
   smartCam.curHeight = THREE.MathUtils.lerp(smartCam.curHeight, targetH, Math.min(1, dt * 4.5));
 
   // Đặt vị trí camera cách nhân vật đúng curDist về phía trước mặt -> đi lùi đồng bộ tuyệt đối với tốc độ bước chân!
+  // Trên dốc nghiêng: luôn tự động nâng theo mặt phẳng nghiêng tại (cx, cz) để không bao giờ chui vào lòng đồi!
   const rawCamX = px + Math.sin(smartCam.orbitAz) * smartCam.curDist;
   const rawCamZ = pz + Math.cos(smartCam.orbitAz) * smartCam.curDist;
   const solved  = solveCameraCorridor2D(px, pz, rawCamX, rawCamZ);
-  cam.position.set(solved.cx, floorY + smartCam.curHeight, solved.cz);
+  const wantCamY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, floorY + smartCam.curHeight, 1.28);
+  const smoothY  = THREE.MathUtils.lerp(cam.position.y, wantCamY, Math.min(1, dt * 9.0));
+  const finalCamY = getTerrainSafeCamY(px, pz, solved.cx, solved.cz, smoothY, 1.18);
+  cam.position.set(solved.cx, finalCamY, solved.cz);
 
   // Tâm nhìn vào gương mặt và thân trên của nhân vật
   const wantLookY = floorY + (mainState === 'sit' ? 0.85 : (inMainHall ? 1.06 : 1.12));
@@ -9885,7 +12027,12 @@ function loop(){
       );
       cam.position.x = solved.cx;
       cam.position.z = solved.cz;
-      cam.position.y = Math.max(floorY + 0.65, cam.position.y);
+      cam.position.y = getTerrainSafeCamY(
+        playerMesh.position.x, playerMesh.position.z,
+        cam.position.x, cam.position.z,
+        Math.max(floorY + 0.65, cam.position.y),
+        0.90
+      );
     }
   }
 
@@ -10127,8 +12274,55 @@ function initThree(){
     }
   });
 
+  // Dừng mọi thao tác / chuyển động tự động và đưa nhân vật về trạng thái đứng tự do bình thường (phím Space)
+  function resetPlayerToFreeIdle(){
+    if(!playerMesh || isPlayerDead) return;
+    const modal = document.getElementById('modal-overlay');
+    if(modal && modal.style.display !== 'none') return;
+
+    const wasBusy = (mainState !== 'idle') || !!touchTarget || !!bowSeq.active || !!trinhPhapActive || !!smartCam.statueArrivalView;
+
+    touchTarget = null;
+    trinhPhapActive = false;
+    smartCam.statueArrivalView = null;
+
+    if(bowSeq.active || mainState === 'bow_seq'){
+      bowSeq.active = false;
+      controls.autoRotate = false;
+      const bLay  = document.getElementById('b-lay');
+      const bThien= document.getElementById('b-thien');
+      const bKinh = document.getElementById('b-kinh');
+      if(bLay)   bLay.classList.remove('active', 'disabled');
+      if(bThien) bThien.classList.remove('active', 'disabled');
+      if(bKinh)  bKinh.classList.remove('active', 'disabled');
+      setBowHintText('');
+    }
+    if(mainState === 'auto_nav') stopAutoNav();
+    if(mainState === 'kinh_hanh') stopKinhHanh();
+    if(mainState === 'sit' || mainState === 'glide' || playerSitBD) stopSit();
+
+    mainState = 'idle';
+    playerMesh.rotation.x = 0;
+    playerMesh.scale.y    = 1;
+    playerMesh.position.y = floorY;
+    smartCam.manualMode   = true;
+
+    lastZoneState.key = '';
+    updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
+    if(wasBusy){
+      toast('🧍 Đã dừng thao tác — Trạng thái đứng tự do', 1500);
+    }
+  }
+  window.resetPlayerToFreeIdle = resetPlayerToFreeIdle;
+
   window.addEventListener('keydown',e=>{
-    if(document.activeElement && document.activeElement.tagName === 'INPUT') return;
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if(e.code === 'Space' || e.key === ' '){
+      e.preventDefault();
+      resetPlayerToFreeIdle();
+      return;
+    }
     keys[e.key.toLowerCase()]=true;
     if(e.key.toLowerCase()==='e') doThien();
     if(e.key.toLowerCase()==='l') doLay();
@@ -10166,7 +12360,7 @@ async function boot(){
     pdList=(Array.isArray(d)?d.map(x=>typeof x==='string'?x:(x.name||x.phapdanh||'')):[])
       .filter(x => {
         const c = (x || '').trim().toLowerCase();
-        return c !== 'thiện tuệ' && c !== 'thien tue';
+        return c !== 'thiện tuệ' && c !== 'thien tue' && c !== 'c';
       });
   } catch(e){
     pdList=['Huệ Quang','Minh Đức','Thanh Tâm','Diệu Liên','Quảng Đức','Từ Bi','An Lạc','Tịnh Tâm'];
@@ -10195,13 +12389,16 @@ boot();
 // ═══════════════════════════════════════════════════════════
 window.checkAdminPD=function(val){
   const clean = (val || '').trim().toLowerCase();
-  const isAdmin = (clean === 'thiện tuệ' || clean === 'thien tue');
+  const isAdmin = (clean === 'thiện tuệ' || clean === 'thien tue' || clean === 'c');
   const box = document.getElementById('thien-tue-dest-box');
   const btn = document.getElementById('btn-enter');
   const sub = document.getElementById('modal-sub');
+  const lbl = document.getElementById('lbl-admin-dest');
   if(box) box.style.display = isAdmin ? 'block' : 'none';
   if(isAdmin){
-    if(sub) sub.textContent = 'Kính chào Thầy Thiện Tuệ — Chế độ Quản trị & Tu bổ';
+    const adminTitle = (clean === 'c') ? 'Admin C' : 'Thầy Thiện Tuệ';
+    if(lbl) lbl.textContent = `👑 Đặc quyền ${adminTitle}: Chọn nơi đến`;
+    if(sub) sub.textContent = `Kính chào ${adminTitle} — Chế độ Quản trị & Tu bổ`;
     if(btn) btn.textContent = 'Đến khu vực đã chọn →';
   } else {
     if(sub) sub.textContent = 'Kính mời quý Phật tử bước vào Chùa';
@@ -10226,6 +12423,7 @@ window.onDestSelectChange=function(destVal){
   const sub = document.getElementById('modal-sub');
   const names = {
     chanh_dien: 'Vào Chánh Điện →',
+    nui_chi_linh:  'Đến Tượng Phật Trên Núi Chí Linh →',
     quan_am:    'Đến Đài Quán Thế Âm →',
     gac_chuong: 'Đến Sân Vườn Gác Chuông →',
     ho_sen:     'Đến Hồ Sen & Giếng Cổ →',
@@ -10239,6 +12437,7 @@ window.onDestSelectChange=function(destVal){
   };
   const subTexts = {
     chanh_dien:    'Kính mời quý Phật tử vào Chánh Điện',
+    nui_chi_linh:  'Kính mời quý Phật tử vãng cảnh Sơn Đài, chiêm bái Tượng Phật Trên Núi Chí Linh',
     quan_am:       'Kính mời quý Phật tử chiêm bái Bồ Tát Quán Thế Âm',
     gac_chuong:    'Kính mời quý Phật tử vãng cảnh Sân Thiền & Gác Chuông',
     ho_sen:        'Kính mời quý Phật tử tĩnh tâm bên Hồ Sen & Giếng Cổ',
@@ -10261,10 +12460,10 @@ window.enter=function(){
   if(pdEl) pdEl.textContent=v;
 
   const clean = v.toLowerCase();
-  const isAdmin = (clean === 'thiện tuệ' || clean === 'thien tue');
+  const isAdmin = (clean === 'thiện tuệ' || clean === 'thien tue' || clean === 'c');
   window.isAdminUser = isAdmin;
 
-  // Cấu hình menu HUD: chỉ hiển thị điểm admin khi là Thiện Tuệ
+  // Cấu hình menu HUD: hiển thị các điểm đặc quyền quản trị khi là Thiện Tuệ hoặc Admin C
   document.querySelectorAll('#dest-menu .dest-item').forEach(el => {
     const adminOnly = el.getAttribute('data-admin-only') === 'true';
     el.style.display = (adminOnly && !isAdmin) ? 'none' : 'flex';
