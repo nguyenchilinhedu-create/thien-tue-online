@@ -2034,6 +2034,38 @@ function buildWallsAndExterior(){
         'Sư A-lại-da Thức',
         'Sư Bát Thức'
       ]
+    },
+    {
+      id: 'oct_tower_6',
+      cx: -55.73, cz: 33.05, rotY: 2.42, R: 7.80,
+      topStatue: 'bac_ho',
+      monkNames: [
+        'Sư Lợi',
+        'Sư Suy',
+        'Sư Hủy',
+        'Sư Dự',
+        'Sư Xưng',
+        'Sư Cơ',
+        'Sư Khổ',
+        'Sư Lạc',
+        'Sư Bát Phong'
+      ]
+    },
+    {
+      id: 'oct_tower_7',
+      cx: -48.73, cz: 161.87, rotY: 2.76, R: 7.80,
+      topStatue: 'bac_ho',
+      monkNames: [
+        'Sư Lập Xuân',
+        'Sư Xuân Phân',
+        'Sư Lập Hạ',
+        'Sư Hạ Chí',
+        'Sư Lập Thu',
+        'Sư Thu Phân',
+        'Sư Lập Đông',
+        'Sư Đông Chí',
+        'Sư Bát Tiết'
+      ]
     }
   ];
 
@@ -8797,7 +8829,7 @@ function canMoveTo(nx, nz){
   if(nz <= 46.0){
     // Giới hạn phạm vi ngoại vi phía Bắc, Đông, Tây (bao trọn toàn bộ đường mòn ngoài chùa và vòng quanh 360° Núi Chí Linh tới z = -125m)
     const onMountainTrail = (nz < -16.0 && nz >= -125.0 && Math.abs(nx) <= 45.0);
-    const onOuterPilgrimTrail = (nz <= 46.0 && nz >= -42.0 && Math.abs(nx) <= 62.0);
+    const onOuterPilgrimTrail = (nz <= 46.0 && nz >= -42.0 && Math.abs(nx) <= 72.0);
     const insideTemple = (Math.abs(nx) < 36.92 && nz > -14.95);
     if(!insideTemple && !onMountainTrail && !onOuterPilgrimTrail){
       return false;
