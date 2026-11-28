@@ -518,6 +518,7 @@
     <div class="abtn" id="b-kinh"      onclick="doKinhHanh()"> <span class="ico">🚶</span>Kinh Hành</div>
     <div class="abtn" id="b-trinhphap" onclick="doTrinhPhap()"><span class="ico">🕊️</span><span>Trình Pháp</span><span class="sub-lbl">(Tư vấn trực tiếp)</span></div>
     <div class="abtn" id="b-donggop"   onclick="doDongGop()"><span class="ico"><svg style="width:19px;height:19px;vertical-align:-3px;fill:currentColor;display:inline-block;" viewBox="0 0 24 24"><path d="M12,3C12,3 8.5,8.5 8.5,13C8.5,15.5 10,17.5 12,18C14,17.5 15.5,15.5 15.5,13C15.5,8.5 12,3 12,3M12,19.5C9.5,19 7,16.5 7,13.5C7,11.5 8,9 9,7.5C7.5,9.5 5,12 5,14.5C5,18 8,20.5 11.5,21C11.66,21 11.83,21 12,21C12.17,21 12.34,21 12.5,21C16,20.5 19,18 19,14.5C19,12 16.5,9.5 15,7.5C16,9 17,11.5 17,13.5C17,16.5 14.5,19 12,19.5Z"/></svg></span><span>Đóng góp</span><span class="sub-lbl">(Xây Dựng Thiền Viện Online)</span></div>
+    <div class="abtn" id="b-getpos"    style="display:none;" onclick="doGetPosition()" title="Đặc quyền Thiện Tuệ &amp; Admin C: Copy tọa độ (x, y, z) và hướng mặt để đặt WC / công trình"><span class="ico">📍</span><span>Lấy vị trí</span><span class="sub-lbl">(Admin)</span></div>
   </div>
   <div id="hud-hint" style="display:none;"></div>
   <div id="ambient-wave-ind" onclick="ensureAmbientPlaying()" title="Tín hiệu nội bộ: Âm thanh nền Thiền (Ambient ThienNCL.MP3)">
@@ -1012,7 +1013,8 @@ function stopSit(){
 // → Nhân vật nhấc chân nâng cao độ ngay khi mép chân vừa chạm bồ đoàn hoặc bậc cấp, không bao giờ bị "lũi ngang"
 const _FOOT_OFFSETS = [[0,0], [0.22,0], [-0.22,0], [0,0.22], [0,-0.22]];
 function updateFloorY(x, z, dt){
-  let tgt = 0;
+  const inOctTower = (Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.some(t => Math.hypot(x - t.cx, z - t.cz) <= t.R + 0.6));
+  let tgt = inOctTower ? -11.5 : 0;
 
   // 0. Nền Thượng Điện (Chánh Điện Đại Thiền Đường) cao HALL_FLOOR_Y = 0.45m
   if(Math.abs(x) <= 8.35 && z >= -7.25 && z <= 9.45){
@@ -1030,19 +1032,21 @@ function updateFloorY(x, z, dt){
     }
   }
 
-  // 2. Raycast 5 điểm dưới bàn chân để phát hiện mọi bậc tam cấp (0.15m -> 0.30m -> 0.45m), nền thiền đường, bệ tượng, gác chuông, đường dốc núi
-  const curHeadY = (playerMesh ? playerMesh.position.y : floorY) + 1.85;
-  feetRay.far = 3.2;
+  // 2. Raycast 5 điểm dưới bàn chân để phát hiện mọi bậc tam cấp, nền thiền đường, đường dốc núi & 3 Tầng Hầm Tòa Nhà Bát Giác (Y < 0)
+  const curHeadY = (playerMesh ? playerMesh.position.y : floorY) + (inOctTower ? 1.55 : 1.85);
+  feetRay.far = inOctTower ? 3.8 : 3.2;
+  const minHitY = inOctTower ? -11.5 : 0.015;
   for(const [ox, oz] of _FOOT_OFFSETS){
     feetRay.ray.origin.set(x + ox, curHeadY, z + oz);
     const hits = feetRay.intersectObjects(sceneFloorMeshes, false);
     for(const h of hits){
-      if(h.point.y > 0.015 && h.point.y <= curHeadY - 0.15){
+      if(h.point.y > minHitY && h.point.y <= curHeadY - 0.15){
         if(h.point.y > tgt) tgt = h.point.y;
         break;
       }
     }
   }
+  if(inOctTower && tgt < -11.0) tgt = 0;
 
   // 2B. Lầu Sơn Đài Núi Chí Linh (đúng hình tròn sàn bê tông tâm (2.0, -81.2), bán kính 11.75m), Khu 3 Phòng sườn núi & Đường bậc thang vòng quanh núi
   if(Math.hypot(x - 2.0, z - (-81.2)) <= 11.75){
@@ -1949,9 +1953,60 @@ function buildWallsAndExterior(){
 
   console.log('[BUILD] Section 1 DONE (walls, roof, stairs)');
   // ── 2. NỀN CỎ TỰ NHIÊN, SÂN GẠCH TÀU & ĐƯỜNG ĐÁ KINH HÀNH (CẮT SÁT MÉP, KHÔNG ĐÈ NHAU) ──
-  // Thảm cỏ rộng toàn cảnh (hạ y = -0.04 + polygonOffset để tuyệt đối không chớp giựt Z-fighting)
+  // Danh sách cấu hình tập trung cho tất cả các Tòa Nhà Bát Giác 9 Tầng (Block độc lập — thêm 1 mục là tự động khoét đất, dựng đủ 3 hầm + 9 tầng + 9 WC + 9 vị Sư + va chạm!)
+  window.OCT_TOWER_CONFIGS = [
+    {
+      id: 'oct_tower_1',
+      cx: 18.30, cz: 36.21, rotY: -2.29, R: 7.80,
+      topStatue: 'bac_ho',
+      monkNames: [
+        'Sư Sơ Thiền',
+        'Sư Nhị Thiền',
+        'Sư Tam Thiền',
+        'Sư Tứ Thiền',
+        'Sư Không Vô Biên Xứ',
+        'Sư Thức Vô Biên Xứ',
+        'Sư Vô Sở Hữu Xứ',
+        'Sư Phi Tưởng Phi Phi Tưởng Xứ',
+        'Sư Giới Định Tuệ'
+      ]
+    }
+  ];
+
+  // Thảm cỏ rộng toàn cảnh (hạ y = -0.04 + tự động khoét lỗ bát giác cho mọi tòa nhà trong window.OCT_TOWER_CONFIGS)
+  const grassShape = new THREE.Shape();
+  grassShape.moveTo(-280, -280);
+  grassShape.lineTo( 280, -280);
+  grassShape.lineTo( 280,  280);
+  grassShape.lineTo(-280,  280);
+  grassShape.closePath();
+  for(const tCfg of window.OCT_TOWER_CONFIGS){
+    const octHole = new THREE.Path();
+    const hCx = tCfg.cx, hCz = tCfg.cz, hR = (tCfg.R || 7.80) - 0.08, hRot = tCfg.rotY || 0;
+    const cosR = Math.cos(hRot), sinR = Math.sin(hRot);
+    for(let k = 0; k < 8; k++){
+      const ang = (k + 0.5) * (Math.PI / 4);
+      const lx = Math.cos(ang) * hR;
+      const lz = Math.sin(ang) * hR;
+      const wx = hCx + lx * cosR + lz * sinR;
+      const wz = hCz - lx * sinR + lz * cosR;
+      if(k === 0) octHole.moveTo(wx, -wz);
+      else octHole.lineTo(wx, -wz);
+    }
+    octHole.closePath();
+    grassShape.holes.push(octHole);
+  }
+  const grassGeo = new THREE.ShapeGeometry(grassShape);
+  {
+    const gPos = grassGeo.attributes.position;
+    const gUV  = grassGeo.attributes.uv;
+    for(let i = 0; i < gPos.count; i++){
+      gUV.setXY(i, (gPos.getX(i) + 280) / 560, (gPos.getY(i) + 280) / 560);
+    }
+    gUV.needsUpdate = true;
+  }
   const grassPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(560, 560),
+    grassGeo,
     new THREE.MeshLambertMaterial({
       map: grassTex,
       polygonOffset: true,
@@ -3976,46 +4031,436 @@ function buildWallsAndExterior(){
   }
   buildGuestRestRoom();
 
-  // ── 7. GIẾNG CỔ ĐÁ BÁT GIÁC & HÀNG RÀO CÂY UỐN LƯỢN (Như ảnh mẫu) ─────────
-  {
-    const wg = new THREE.Group();
-    wg.position.set(14.5, 0, 27.0);
-
-    // (Sân đá quanh Giếng Cổ đã được lát phẳng liền mạch bằng addStoneRect(11.30, 17.70, 24.20, 29.80) ở Mục 2, không chồng đè)
-
-    // Thành giếng bát giác bằng đá xám
-    const ringOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.22, 0.78, 8), stoneLightMat);
-    ringOuter.position.y = 0.42; ringOuter.castShadow = true; wg.add(ringOuter);
-    const water = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.72, 12),
-      new THREE.MeshLambertMaterial({ color: 0x102838 }));
-    water.position.y = 0.43; wg.add(water);
-
-    // 2 trụ gỗ + mái che hình chóp tứ giác trên giếng
-    [-1.05, 1.05].forEach(px => {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.5, 0.16), woodDarkMat);
-      post.position.set(px, 1.25, 0); post.castShadow = true; wg.add(post);
-    });
-    const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 0.95, 4),
-      new THREE.MeshLambertMaterial({ color: 0x5c3a20 }));
-    wellRoof.rotation.y = Math.PI/4;
-    wellRoof.position.y = 2.85; wellRoof.castShadow = true; wg.add(wellRoof);
-
-    // Hàng rào cây xanh cắt tỉa uốn lượn phía Bắc giếng điểm hoa đỏ cam (chừa trống hoàn toàn lối đi đá trắng z = 27.0)
-    const hedgeMat = new THREE.MeshLambertMaterial({ color: 0x386624 });
-    const flowerMat = new THREE.MeshLambertMaterial({ color: 0xe85a24 });
-    for(let i=0; i<11; i++){
-      const ang = -Math.PI*0.82 + (i/10)*Math.PI*0.64;
-      const hx = Math.cos(ang)*3.7, hz = Math.sin(ang)*3.7;
-      const hSeg = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 8), hedgeMat);
-      hSeg.scale.set(1.2, 0.85, 1.2);
-      hSeg.position.set(hx, 0.42, hz); hSeg.castShadow = true; wg.add(hSeg);
-      if(i % 3 === 0){
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 6), flowerMat);
-        fl.position.set(hx, 0.88, hz); wg.add(fl);
-      }
-    }
-    g.add(wg);
+  // ── 7. KHỐI BLOCK TÒA NHÀ BÁT GIÁC 9 TẦNG + 3 TẦNG HẦM ĐỘC LẬP (MODULAR PREFAB) ──
+  // Đóng gói trọn vẹn 100% không thiếu chi tiết nào: 3 Tầng Hầm (B1-B2 Gửi xe, B3 Bếp) + 9 Tầng Chính + 9 Block WC chuẩn + Cầu thang + Lan can + 9 Vị Sư + Tượng Tầng 9
+  // Chỉ cần thêm 1 mục vào window.OCT_TOWER_CONFIGS (vị trí cx, cz, hướng rotY, mảng 9 tên Sư monkNames) là tự động sinh ra 1 tòa y hệt!
+  let _octSharedMats = null;
+  function getOctSharedMats(){
+    if(_octSharedMats) return _octSharedMats;
+    _octSharedMats = {
+      concFloorMat: new THREE.MeshStandardMaterial({ color: 0xbcb8af, roughness: 0.82, metalness: 0.04 }),
+      concWallMat:  new THREE.MeshStandardMaterial({ color: 0x9e9a92, roughness: 0.88, metalness: 0.03, side: THREE.DoubleSide }),
+      concColMat:   new THREE.MeshStandardMaterial({ color: 0x8f8b82, roughness: 0.85, metalness: 0.05 }),
+      stairStepMat: new THREE.MeshStandardMaterial({ color: 0xc8c4ba, roughness: 0.78 }),
+      railPipeMat:  new THREE.MeshStandardMaterial({ color: 0x3b444b, roughness: 0.45, metalness: 0.65 }),
+      parkLineMat:  new THREE.MeshBasicMaterial({ color: 0xf4d03f }),
+      ledTubeMat:   new THREE.MeshBasicMaterial({ color: 0xf8fbff }),
+      warmLampMat:  new THREE.MeshBasicMaterial({ color: 0xfff3d6 }),
+      inoxMat:      new THREE.MeshStandardMaterial({ color: 0xd5dade, roughness: 0.25, metalness: 0.82 }),
+      darkStoveMat: new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.55, metalness: 0.4 }),
+      woodDaisMat:  new THREE.MeshStandardMaterial({ color: 0x6f4324, roughness: 0.48 }),
+      cushionMat:   new THREE.MeshStandardMaterial({ color: 0x8b2e1f, roughness: 0.85 })
+    };
+    return _octSharedMats;
   }
+
+  function createOctagonalTowerBlock(cfg){
+    const OCT_ID  = cfg.id || 'oct_tower';
+    const OCT_CX  = cfg.cx;
+    const OCT_CZ  = cfg.cz;
+    const OCT_ROT = cfg.rotY || 0;
+    const OCT_R   = cfg.R || 7.80;
+    const cosR = Math.cos(OCT_ROT), sinR = Math.sin(OCT_ROT);
+    const localToWorld = (lx, ly, lz) => ({
+      x: OCT_CX + lx * cosR + lz * sinR,
+      y: ly,
+      z: OCT_CZ - lx * sinR + lz * cosR
+    });
+
+    const octGrp = new THREE.Group();
+    octGrp.name = OCT_ID;
+    octGrp.position.set(OCT_CX, 0, OCT_CZ);
+    octGrp.rotation.y = OCT_ROT;
+
+    const {
+      concFloorMat, concWallMat, concColMat, stairStepMat, railPipeMat,
+      parkLineMat, ledTubeMat, warmLampMat, inoxMat, darkStoveMat, woodDaisMat, cushionMat
+    } = getOctSharedMats();
+
+    // Hàm tạo sàn bát giác dày 0.20m (hỗ trợ khoét ô cầu thang tùy chọn [xMin, xMax, zMin, zMax])
+    // Lưu ý: khi xoay x = -PI/2, tọa độ 2D Shape (sx, sy) ánh xạ sang local 3D (lx = sx, lz = -sy)
+    const addOctSlab = (topY, holeRect = null) => {
+      const sh = new THREE.Shape();
+      for(let k = 0; k < 8; k++){
+        const a = (k + 0.5) * (Math.PI / 4);
+        const sx = Math.cos(a) * OCT_R;
+        const sy = -Math.sin(a) * OCT_R;
+        if(k === 0) sh.moveTo(sx, sy); else sh.lineTo(sx, sy);
+      }
+      sh.closePath();
+      if(holeRect){
+        const [hx0, hx1, hz0, hz1] = holeRect;
+        const hole = new THREE.Path();
+        // lz ∈ [hz0, hz1] => sy ∈ [-hz1, -hz0]
+        hole.moveTo(hx0, -hz1);
+        hole.lineTo(hx1, -hz1);
+        hole.lineTo(hx1, -hz0);
+        hole.lineTo(hx0, -hz0);
+        hole.closePath();
+        sh.holes.push(hole);
+      }
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.20, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, concFloorMat);
+      mesh.position.y = topY - 0.20;
+      mesh.receiveShadow = true;
+      mesh.castShadow = (topY >= 0);
+      octGrp.add(mesh);
+      sceneFloorMeshes.push(mesh);
+    };
+
+    const Y_F9 = 28.96; // Sàn Tầng 9 (tầng đỉnh 9 tầng chính, chờ cột lên mái/sân thượng)
+    const Y_F8 = 25.36; // Sàn Tầng 8 (Sư Phi Tưởng Phi Phi Tưởng Xứ & WC Tầng 8)
+    const Y_F7 = 21.76; // Sàn Tầng 7 (Sư Vô Sở Hữu Xứ & WC Tầng 7)
+    const Y_F6 = 18.16; // Sàn Tầng 6 (Sư Thức Vô Biên Xứ & WC Tầng 6)
+    const Y_F5 = 14.56; // Sàn Tầng 5 (Sư Không Vô Biên Xứ & WC Tầng 5)
+    const Y_F4 = 10.96; // Sàn Tầng 4 (Sư Tứ Thiền & WC Tầng 4)
+    const Y_F3 =  7.36; // Sàn Tầng 3 (Sư Tam Thiền & WC Tầng 3)
+    const Y_F2 =  3.76; // Sàn Tầng 2 (Sư Nhị Thiền & WC Tầng 2)
+    const Y_GF =  0.16; // Tầng Trệt (Sư Sơ Thiền & WC Tầng Trệt)
+    const Y_B1 = -3.24; // Tầng Hầm B1 - Bãi Gửi Xe 1
+    const Y_B2 = -6.64; // Tầng Hầm B2 - Bãi Gửi Xe 2
+    const Y_B3 = -10.04; // Tầng Hầm B3 - Khu Nhà Bếp
+
+    const DOWN_HOLE = [-1.15,  1.15, 1.60, 5.80]; // Ô thang đi xuống 3 tầng hầm
+    const UP_HOLE_L = [-3.30, -1.28, 1.45, 5.65]; // Ô thang bên trái lối vào (lên Tầng 2, 4, 6, 8)
+    const UP_HOLE_R = [ 1.28,  3.30, 1.45, 5.65]; // Ô thang bên phải lối vào (lên Tầng 3, 5, 7, 9)
+
+    addOctSlab(Y_F9, UP_HOLE_R);
+    addOctSlab(Y_F8, UP_HOLE_L);
+    addOctSlab(Y_F7, UP_HOLE_R);
+    addOctSlab(Y_F6, UP_HOLE_L);
+    addOctSlab(Y_F5, UP_HOLE_R);
+    addOctSlab(Y_F4, UP_HOLE_L);
+    addOctSlab(Y_F3, UP_HOLE_R);
+    addOctSlab(Y_F2, UP_HOLE_L);
+    addOctSlab(Y_GF, DOWN_HOLE);
+    addOctSlab(Y_B1, DOWN_HOLE);
+    addOctSlab(Y_B2, DOWN_HOLE);
+    addOctSlab(Y_B3, null);
+
+    // Bậc tam cấp rộng bước từ sân cỏ lên Tầng Trệt ở mặt tiền (+Z = +7.21)
+    const entryStep = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.10, 0.90), concFloorMat);
+    entryStep.position.set(0, 0.04, 7.55);
+    entryStep.receiveShadow = true;
+    octGrp.add(entryStep);
+    sceneFloorMeshes.push(entryStep);
+
+    // 8 vách tường bê tông bao kín 3 tầng hầm (chỉ từ B3 Y = -10.04 lên tới mặt sàn Tầng Trệt Y = 0.16; các tầng trên chưa xây tường!)
+    const baseWallH = Y_GF - Y_B3; // 10.20m
+    const sideLen = 2 * OCT_R * Math.sin(Math.PI / 8) + 0.12;
+    const apothem = OCT_R * Math.cos(Math.PI / 8); // 7.206m
+    for(let k = 0; k < 8; k++){
+      const ang = k * (Math.PI / 4);
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(sideLen, baseWallH, 0.24), concWallMat);
+      wall.position.set(Math.sin(ang) * apothem, Y_B3 + baseWallH / 2, Math.cos(ang) * apothem);
+      wall.rotation.y = ang;
+      wall.receiveShadow = true;
+      octGrp.add(wall);
+    }
+
+    // 8 cột bê tông chịu lực chạy suốt từ đáy hầm B3 lên tới đúng mặt dưới Sàn Tầng 9 (Y_F9 = 28.96m) — Tầng 9 là tầng trên cùng nên KHÔNG thêm cột hay thép râu lên trên!
+    const colTopY = Y_F9 - 0.10; // Dừng gọn dưới mặt sàn Tầng 9
+    const colTotalH = colTopY - Y_B3; // 38.90m
+    const colGeo = new THREE.BoxGeometry(0.46, colTotalH, 0.46);
+    const colVerts = [];
+    for(let k = 0; k < 8; k++){
+      const a = (k + 0.5) * (Math.PI / 4);
+      const cxC = Math.cos(a) * (OCT_R - 0.42);
+      const czC = Math.sin(a) * (OCT_R - 0.42);
+      colVerts.push(localToWorld(cxC, Y_GF, czC));
+      const col = new THREE.Mesh(colGeo, concColMat);
+      col.position.set(cxC, Y_B3 + colTotalH / 2, czC);
+      col.rotation.y = -a;
+      col.castShadow = true; col.receiveShadow = true;
+      octGrp.add(col);
+    }
+
+    // Hàm dựng lan can an toàn quanh viền 8 cạnh sàn trên cao (dùng cho Tầng 2 -> Tầng 9)
+    const addOuterOctRailing = (yFloor) => {
+      for(let k = 0; k < 8; k++){
+        const a0 = (k + 0.5) * (Math.PI / 4);
+        const a1 = (k + 1.5) * (Math.PI / 4);
+        const rRail = OCT_R - 0.28;
+        const p0 = new THREE.Vector3(Math.cos(a0) * rRail, yFloor, Math.sin(a0) * rRail);
+        const p1 = new THREE.Vector3(Math.cos(a1) * rRail, yFloor, Math.sin(a1) * rRail);
+        const segLen = p0.distanceTo(p1);
+        [0.46, 0.92].forEach(ry => {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, segLen), railPipeMat);
+          bar.position.copy(p0).add(p1).multiplyScalar(0.5);
+          bar.position.y = yFloor + ry;
+          bar.lookAt(p1.x, yFloor + ry, p1.z);
+          octGrp.add(bar);
+        });
+        const midP = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.94, 8), railPipeMat);
+        midP.position.set((p0.x + p1.x) * 0.5, yFloor + 0.47, (p0.z + p1.z) * 0.5);
+        octGrp.add(midP);
+      }
+    };
+    [Y_F2, Y_F3, Y_F4, Y_F5, Y_F6, Y_F7, Y_F8, Y_F9].forEach(addOuterOctRailing);
+
+    // Đèn trần LED ấm gắn dưới đáy các sàn trên (tối ưu hiệu năng WebGL khi đặt nhiều tòa: ốp đèn tự phát sáng + PointLight xen kẽ)
+    [Y_F2, Y_F3, Y_F4, Y_F5, Y_F6, Y_F7, Y_F8, Y_F9].forEach((yf, idxF) => {
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 16), warmLampMat);
+      lamp.position.set(0, yf - 0.23, -1.2);
+      octGrp.add(lamp);
+      if(idxF % 3 === 0){
+        const flLight = new THREE.PointLight(0xffefd6, 1.5, 18.0, 1.1);
+        flLight.position.set(0, yf - 0.55, -1.2);
+        octGrp.add(flLight);
+      }
+    });
+
+    // Lan can an toàn quanh hố cầu thang (hỗ trợ cả ô thang xuống hầm lẫn các ô thang lên tầng trên)
+    const addHoleRailing = (floorYLevel, xL, xR, z0, z1) => {
+      const zMid = (z0 + z1) * 0.5;
+      const lenZ = z1 - z0;
+      const wX = xR - xL;
+      const posts = [
+        [xL, z0], [xL, zMid], [xL, z1],
+        [xR, z1], [xR, zMid], [xR, z0]
+      ];
+      posts.forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.92, 8), railPipeMat);
+        p.position.set(px, floorYLevel + 0.46, pz);
+        octGrp.add(p);
+      });
+      [0.46, 0.90].forEach(ry => {
+        const barL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, lenZ), railPipeMat);
+        barL.position.set(xL, floorYLevel + ry, zMid); octGrp.add(barL);
+        const barR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, lenZ), railPipeMat);
+        barR.position.set(xR, floorYLevel + ry, zMid); octGrp.add(barR);
+        const barB = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.04, 0.04, 0.04), railPipeMat);
+        barB.position.set((xL + xR) * 0.5, floorYLevel + ry, z1); octGrp.add(barB);
+      });
+    };
+    addHoleRailing(Y_GF, -1.18,  1.18, 1.62, 5.84);
+    addHoleRailing(Y_B1, -1.18,  1.18, 1.62, 5.84);
+    addHoleRailing(Y_B2, -1.18,  1.18, 1.62, 5.84);
+    addHoleRailing(Y_F2, -3.30, -1.28, 1.48, 5.66); // Hố thang lên Tầng 2 (trái)
+    addHoleRailing(Y_F3,  1.28,  3.30, 1.48, 5.66); // Hố thang lên Tầng 3 (phải)
+    addHoleRailing(Y_F4, -3.30, -1.28, 1.48, 5.66); // Hố thang lên Tầng 4 (trái)
+    addHoleRailing(Y_F5,  1.28,  3.30, 1.48, 5.66); // Hố thang lên Tầng 5 (phải)
+    addHoleRailing(Y_F6, -3.30, -1.28, 1.48, 5.66); // Hố thang lên Tầng 6 (trái)
+    addHoleRailing(Y_F7,  1.28,  3.30, 1.48, 5.66); // Hố thang lên Tầng 7 (phải)
+    addHoleRailing(Y_F8, -3.30, -1.28, 1.48, 5.66); // Hố thang lên Tầng 8 (trái)
+    addHoleRailing(Y_F9,  1.28,  3.30, 1.48, 5.66); // Hố thang lên Tầng 9 (phải)
+
+    // Hàm dựng 1 vế cầu thang bộ đi LÊN tầng tiếp theo (16 bậc, rộng 1.92m, leo từ z = 5.58 lên z = 1.50)
+    const addUpFlight = (yFrom, yTo, cxUp) => {
+      const nUp = 16;
+      const zBot = 5.58, zTop = 1.50;
+      const dzUp = (zTop - zBot) / nUp;
+      const dyUp = (yTo - yFrom) / nUp;
+      for(let s = 0; s < nUp; s++){
+        const sz = zBot + (s + 0.5) * dzUp;
+        const sy = yFrom + (s + 1) * dyUp;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(1.92, dyUp + 0.08, Math.abs(dzUp) + 0.05), stairStepMat);
+        step.position.set(cxUp, sy - (dyUp + 0.08) / 2 + 0.04, sz);
+        step.castShadow = true; step.receiveShadow = true;
+        octGrp.add(step);
+        sceneFloorMeshes.push(step);
+      }
+      [-0.94, 0.94].forEach(ox => {
+        const a = new THREE.Vector3(cxUp + ox, yFrom + 0.85, zBot);
+        const b = new THREE.Vector3(cxUp + ox, yTo + 0.85, zTop);
+        const len = a.distanceTo(b);
+        const hr = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, len), railPipeMat);
+        hr.position.copy(a).add(b).multiplyScalar(0.5);
+        hr.lookAt(b);
+        octGrp.add(hr);
+      });
+    };
+    addUpFlight(Y_GF, Y_F2, -2.29); // Cầu thang Trệt -> Tầng 2 (trái)
+    addUpFlight(Y_F2, Y_F3,  2.29); // Cầu thang Tầng 2 -> Tầng 3 (phải)
+    addUpFlight(Y_F3, Y_F4, -2.29); // Cầu thang Tầng 3 -> Tầng 4 (trái)
+    addUpFlight(Y_F4, Y_F5,  2.29); // Cầu thang Tầng 4 -> Tầng 5 (phải)
+    addUpFlight(Y_F5, Y_F6, -2.29); // Cầu thang Tầng 5 -> Tầng 6 (trái)
+    addUpFlight(Y_F6, Y_F7,  2.29); // Cầu thang Tầng 6 -> Tầng 7 (phải)
+    addUpFlight(Y_F7, Y_F8, -2.29); // Cầu thang Tầng 7 -> Tầng 8 (trái)
+    addUpFlight(Y_F8, Y_F9,  2.29); // Cầu thang Tầng 8 -> Tầng 9 (phải)
+
+    // 3 Vế Cầu Thang Bộ liên hoàn (Trệt -> B1 -> B2 -> B3) đi dọc lz: 1.70 -> 5.70 (rộng 2.05m, có lan can 2 bên)
+    const addBasementFlight = (yTop, yBot) => {
+      const nSteps = 16;
+      const zStart = 1.68, zEnd = 5.72;
+      const dz = (zEnd - zStart) / nSteps;
+      const dy = (yTop - yBot) / nSteps;
+      for(let s = 0; s < nSteps; s++){
+        const sz = zStart + (s + 0.5) * dz;
+        const sy = yTop - (s + 1) * dy;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(2.08, dy + 0.08, dz + 0.04), stairStepMat);
+        step.position.set(0, sy - (dy + 0.08) / 2 + 0.04, sz);
+        step.castShadow = true; step.receiveShadow = true;
+        octGrp.add(step);
+        sceneFloorMeshes.push(step);
+      }
+      // Tay vịn 2 bên vế thang
+      [-1.02, 1.02].forEach(rx => {
+        const a = new THREE.Vector3(rx, yTop + 0.85, zStart);
+        const b = new THREE.Vector3(rx, yBot + 0.85, zEnd);
+        const len = a.distanceTo(b);
+        const hr = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, len), railPipeMat);
+        hr.position.copy(a).add(b).multiplyScalar(0.5);
+        hr.lookAt(b);
+        octGrp.add(hr);
+      });
+    };
+    addBasementFlight(Y_GF, Y_B1);
+    addBasementFlight(Y_B1, Y_B2);
+    addBasementFlight(Y_B2, Y_B3);
+
+    // Hàm gắn biển chỉ dẫn & đèn chiếu sáng cho mỗi tầng hầm
+    const addBasementSignAndLights = (yFloor, title, subTitle, isKitchen = false) => {
+      const cv = document.createElement('canvas');
+      cv.width = 768; cv.height = 160;
+      const c = cv.getContext('2d');
+      c.fillStyle = isKitchen ? '#2b1e14' : '#182430'; c.fillRect(0, 0, 768, 160);
+      c.strokeStyle = '#e6c260'; c.lineWidth = 6; c.strokeRect(6, 6, 756, 148);
+      c.fillStyle = '#fce8a6'; c.font = 'bold 40px "Times New Roman", serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(title, 384, 60);
+      c.fillStyle = '#dce6ef'; c.font = '26px "Times New Roman", serif';
+      c.fillText(subTitle, 384, 114);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.66), new THREE.MeshBasicMaterial({ map: tex }));
+      sign.position.set(0, yFloor + 2.35, -apothem + 0.16);
+      octGrp.add(sign);
+
+      // 2 đèn trần sáng rõ (luôn bật để tầng hầm sáng thoáng)
+      [[-2.4, -1.2], [2.4, -1.2], [0, 2.8]].forEach(([lx, lz]) => {
+        const tube = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.14), ledTubeMat);
+        tube.position.set(lx, yFloor + 3.12, lz);
+        octGrp.add(tube);
+      });
+      const pl1 = new THREE.PointLight(isKitchen ? 0xfff0d4 : 0xf2f7ff, 2.0, 15.5, 1.1);
+      pl1.position.set(0, yFloor + 2.90, -1.5);
+      octGrp.add(pl1);
+      const pl2 = new THREE.PointLight(isKitchen ? 0xfff0d4 : 0xf2f7ff, 1.6, 13.5, 1.1);
+      pl2.position.set(0, yFloor + 2.90, 3.2);
+      octGrp.add(pl2);
+    };
+
+    // Nội thất Hầm B1 & B2: Bãi gửi xe (vạch kẻ ô đỗ xe gọn gàng hai bên trái & phải)
+    [
+      [Y_B1, 'TẦNG HẦM B1 — BÃI GIỮ XE', 'Khu vực gửi xe tầng 1 (Phục vụ hành giả & Phật tử)'],
+      [Y_B2, 'TẦNG HẦM B2 — BÃI GIỮ XE', 'Khu vực gửi xe tầng 2 (Phục vụ hành giả & Phật tử)']
+    ].forEach(([yf, t1, t2]) => {
+      addBasementSignAndLights(yf, t1, t2, false);
+      // Kẻ vạch 6 ô gửi xe đối xứng hai bên trái (-X) & phải (+X)
+      [-4.6, 4.6].forEach(px => {
+        [-3.6, -1.8, 0.0, 1.8].forEach(pz => {
+          const ln = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.08), parkLineMat);
+          ln.rotation.x = -Math.PI / 2;
+          ln.position.set(px, yf + 0.015, pz);
+          octGrp.add(ln);
+        });
+      });
+    });
+
+    // Nội thất Hầm B3: Khu Nhà Bếp (Trai Đường — Quầy bếp inox, bàn sơ chế, tủ lạnh, kệ đồ)
+    {
+      addBasementSignAndLights(Y_B3, 'TẦNG HẦM B3 — KHU NHÀ BẾP', 'Trai Đường & Bếp nấu phục vụ khóa tu Thiền Viện', true);
+      // Quầy bếp nấu inox chạy dọc vách hậu
+      const backCounter = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.88, 0.85), inoxMat);
+      backCounter.position.set(0, Y_B3 + 0.44, -5.85);
+      backCounter.castShadow = true; octGrp.add(backCounter);
+      [-1.8, -0.6, 0.6, 1.8].forEach(bx => {
+        const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.20, 0.04, 14), darkStoveMat);
+        burner.position.set(bx, Y_B3 + 0.90, -5.85); octGrp.add(burner);
+      });
+      // Đảo bếp sơ chế trung tâm
+      const island = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.86, 1.10), inoxMat);
+      island.position.set(0, Y_B3 + 0.43, -2.40);
+      island.castShadow = true; octGrp.add(island);
+      // 2 Tủ lạnh công nghiệp inox 2 bên
+      [-4.4, 4.4].forEach(fx => {
+        const fridge = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.05, 0.80), inoxMat);
+        fridge.position.set(fx, Y_B3 + 1.025, -3.60);
+        fridge.castShadow = true; octGrp.add(fridge);
+      });
+      // 2 Kệ đựng chén bát / lương thực hai bên hông
+      [-5.1, 5.1].forEach(rx => {
+        [0.45, 1.05, 1.65].forEach(ry => {
+          const shf = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 2.40), inoxMat);
+          shf.position.set(rx, Y_B3 + ry, -0.40); octGrp.add(shf);
+        });
+      });
+    }
+
+    // ── NỘI THẤT TẦNG TRỆT (Y = 0.16m) & TẦNG 2 (Y = 3.76m): TỌA CỤ SƯ THIỀN + BLOCK WC CHUẨN ──
+    const addFloorDaisAndWC = (yFloor) => {
+      const dMesh = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.12, 1.35), woodDaisMat);
+      dMesh.position.set(0, yFloor + 0.06, -2.20);
+      dMesh.castShadow = true; dMesh.receiveShadow = true;
+      octGrp.add(dMesh);
+      const cMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.10, 20), cushionMat);
+      cMesh.position.set(0, yFloor + 0.17, -2.20);
+      cMesh.castShadow = true; octGrp.add(cMesh);
+
+      const wcW = localToWorld(3.65, yFloor, -2.35);
+      const wcBlock = createStandardWCBlock(wcW.x, wcW.y, wcW.z, OCT_ROT - Math.PI * 0.25);
+      g.add(wcBlock);
+      return localToWorld(0, yFloor + 0.22, -2.20);
+    };
+
+    const floorYs = [Y_GF, Y_F2, Y_F3, Y_F4, Y_F5, Y_F6, Y_F7, Y_F8, Y_F9];
+    const names = Array.isArray(cfg.monkNames) ? cfg.monkNames : [];
+    const monks = floorYs.map((yf, idx) => {
+      const mPos = addFloorDaisAndWC(yf);
+      return {
+        name: names[idx] || `Sư Tầng ${idx + 1}`,
+        key: `${OCT_ID}_monk_${idx}`,
+        pos: { x: mPos.x, y: mPos.y, z: mPos.z, rotY: OCT_ROT }
+      };
+    });
+
+    // Copy nguyên khối Tượng trên Tầng 9 (mặc định Tượng Chủ tịch Hồ Chí Minh, KHÔNG ghi chú / bảng chữ gì cả)
+    const hasTopStatue = (cfg.topStatue !== 'none');
+    if(hasTopStatue && glbBacHo){
+      const hcmGrp = new THREE.Group();
+      hcmGrp.position.set(0, Y_F9, -4.95);
+      // Bệ đá tam cấp 3 tầng gọn đẹp đỡ Tượng
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.28, 2.5), stoneGreyMat);
+      b1.position.set(0, 0.14, 0); b1.castShadow = true; b1.receiveShadow = true; hcmGrp.add(b1);
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.28, 2.0), stoneLightMat);
+      b2.position.set(0, 0.42, 0); b2.castShadow = true; b2.receiveShadow = true; hcmGrp.add(b2);
+      const b3 = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.24, 1.6), stoneGreyMat);
+      b3.position.set(0, 0.68, 0); b3.castShadow = true; b3.receiveShadow = true; hcmGrp.add(b3);
+
+      const hcmClone = glbBacHo.clone(true);
+      hcmClone.position.set(0, 0.80, 0);
+      hcmClone.traverse(n => {
+        if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; }
+      });
+      hcmGrp.add(hcmClone);
+
+      const hcmSpot = new THREE.PointLight(0xffe299, 1.4, 14.0);
+      hcmSpot.position.set(0, 3.6, 2.0);
+      hcmGrp.add(hcmSpot);
+      lightingSystem.statueLights.push(hcmSpot);
+
+      octGrp.add(hcmGrp);
+    }
+
+    g.add(octGrp);
+
+    return {
+      id: OCT_ID,
+      cx: OCT_CX, cz: OCT_CZ, rotY: OCT_ROT, R: OCT_R, apothem,
+      yF9: Y_F9, yF8: Y_F8, yF7: Y_F7, yF6: Y_F6, yF5: Y_F5, yF4: Y_F4, yF3: Y_F3, yF2: Y_F2, yGF: Y_GF, yB1: Y_B1, yB2: Y_B2, yB3: Y_B3,
+      colVerts,
+      hasTopStatue,
+      maxDaisFloorIdx: floorYs.length - 1,
+      monks
+    };
+  }
+  window.createOctagonalTowerBlock = createOctagonalTowerBlock;
+
+  // Khởi tạo tự động toàn bộ các Tòa Nhà Bát Giác trong window.OCT_TOWER_CONFIGS
+  window.OCT_TOWERS = window.OCT_TOWER_CONFIGS.map(cfg => createOctagonalTowerBlock(cfg));
+  window.OCT_TOWER  = window.OCT_TOWERS[0] || null;
 
   // ── 8. HỒ SEN THẢ HOA ĐĂNG & ĐƯỜNG ĐÁ VÒNG CUNG LIỀN KHỐI ÔM QUANH BỜ HỒ (x = -15.5, z = 27.0) ──
   {
@@ -4287,7 +4732,7 @@ function buildWallsAndExterior(){
 
   // Bố trí Cây Bồ Đề cổ thụ quanh khuôn viên (100% nằm trên thảm cỏ xanh)
   [[-14, -8.5, 1.15], [14, -8.5, 1.15], [-32, -2, 1.25], [32, -2, 1.25],
-   [-16, 16, 1.05], [-24, 36.0, 1.2], [24, 36.0, 1.2], [-12, 41, 1.1], [12, 41, 1.1],
+   [-16, 16, 1.05], [-24, 36.0, 1.2], [-12, 41, 1.1],
    [-34, 22.5, 1.3], [34, 20, 1.3],  [0, -14, 1.35]].forEach(([x,z,s]) => addBodhiTree(x,z,s));
 
   // Bố trí Cây Hoa Sứ trắng trên các thảm cỏ xanh
@@ -7450,6 +7895,25 @@ function spawnGhosts(){
     suHoPhapObj = { m: hpMesh, lbl: hpLbl, baseY: hpBaseY };
   }
 
+  // 1B-2. Khởi tạo tự động toàn bộ các vị Sư Thiền cho MỌI Tòa Nhà Bát Giác trong window.OCT_TOWERS
+  if(glbSuPhu && Array.isArray(window.OCT_TOWERS)){
+    for(const oct of window.OCT_TOWERS){
+      if(!Array.isArray(oct.monks)) continue;
+      for(const mk of oct.monks){
+        if(!mk.pos || window[mk.key]) continue;
+        const mMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
+        mMesh.rotation.order = 'YXZ';
+        mMesh.position.set(mk.pos.x, mk.pos.y, mk.pos.z);
+        mMesh.rotation.y = mk.pos.rotY;
+        mMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+        const mLbl = makeLabel(mk.name, false, true);
+        mMesh.add(mLbl);
+        scene.add(mMesh);
+        window[mk.key] = { m: mMesh, lbl: mLbl, baseY: mk.pos.y };
+      }
+    }
+  }
+
   // 1C. Khởi tạo SƯ HỘ TÔNG tại Triển Lãm Pháp Bảo Tranh Nghệ Thuật
   if(glbSuPhu && !suHoTongObj){
     const htMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
@@ -8166,10 +8630,52 @@ function isInsideDaiHoWater(x, z){
 }
 
 function canMoveTo(nx, nz){
-  // 0. Va chạm toàn cục cho mọi Block WC chuẩn (đóng kín 4 mặt & cửa đang đóng) đặt tại bất kỳ đâu trong chùa
+  const curY = (typeof playerMesh !== 'undefined' && playerMesh) ? playerMesh.position.y : ((typeof floorY === 'number') ? floorY : 0);
+
+  // 0. Va chạm toàn cục cho mọi Block WC chuẩn (chỉ chặn khi nhân vật đang ở cùng cao độ tầng với WC)
   if(window.WC_BLOCKS && window.WC_BLOCKS.length > 0){
     for(const wc of window.WC_BLOCKS){
-      if(Math.abs(nx - wc.cx) < wc.halfW && Math.abs(nz - wc.cz) < wc.halfD) return false;
+      if(Math.abs(curY - (wc.baseY || 0)) < 1.8 && Math.abs(nx - wc.cx) < wc.halfW && Math.abs(nz - wc.cz) < wc.halfD) return false;
+    }
+  }
+
+  // 0B. Va chạm toàn cục cho MỌI Tòa Nhà Bát Giác 9 Tầng + 3 Tầng Hầm trong window.OCT_TOWERS
+  if(Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.length > 0){
+    const pxCur = (typeof playerMesh !== 'undefined' && playerMesh) ? playerMesh.position.x : nx;
+    const pzCur = (typeof playerMesh !== 'undefined' && playerMesh) ? playerMesh.position.z : nz;
+    for(const oct of window.OCT_TOWERS){
+      const dxO = nx - oct.cx, dzO = nz - oct.cz;
+      const distO = Math.hypot(dxO, dzO);
+      const curInThisTower = (Math.hypot(pxCur - oct.cx, pzCur - oct.cz) <= oct.R + 1.2);
+      if(curInThisTower && (curY < -0.50 || curY > 2.20)){
+        // Đang ở trong 3 tầng hầm (B1, B2, B3) hoặc trên các tầng trên của tòa này: giữ an toàn trong lòng 8 cạnh tường/lan can
+        if(distO > oct.apothem - 0.35) return false;
+      }
+      if(distO <= oct.R + 0.4){
+        const cosR = Math.cos(oct.rotY), sinR = Math.sin(oct.rotY);
+        const lx = dxO * cosR - dzO * sinR;
+        const lz = dxO * sinR + dzO * cosR;
+        // Tính chỉ số tầng hiện tại (0 = Trệt, 1 = Tầng 2 ... 8 = Tầng 9)
+        const fIdx = Math.round((curY - oct.yGF) / 3.60);
+        const nearFloor = (Math.abs(curY - (oct.yGF + fIdx * 3.60)) < 1.35);
+        // Chặn 8 cột bê tông chịu lực (dừng dưới Tầng 9 nên Tầng 9 lộ thiên không có cột)
+        if(curY < oct.yF9 - 0.50){
+          for(const cv of oct.colVerts){
+            if(Math.hypot(nx - cv.x, nz - cv.z) < 0.36) return false;
+          }
+        }
+        // Chặn bục tọa cụ các vị Sư Thiền trên từng tầng có Sư ngồi thiền
+        if(curY >= -0.50 && nearFloor && fIdx >= 0 && fIdx <= (oct.maxDaisFloorIdx || 0) && Math.hypot(lx, lz - (-2.20)) < 0.85) return false;
+        // Chặn bệ Tượng trên Tầng 9 (fIdx === 8) nếu tòa có tượng đỉnh
+        if(oct.hasTopStatue && fIdx === 8 && nearFloor && Math.abs(lx) < 1.95 && lz <= -3.55) return false;
+        // Chặn 2 lan can hai bên hố cầu thang xuống hầm (Tầng Trệt, B1, B2)
+        if(curY <= 1.60 && lz >= 1.62 && lz <= 5.84 && (Math.abs(lx - (-1.18)) < 0.14 || Math.abs(lx - 1.18) < 0.14)) return false;
+        // Chặn 2 lan can hai bên hố cầu thang xen kẽ trên các tầng trên (tầng chẵn fIdx = 1,3,5,7 -> trái; tầng lẻ fIdx = 2,4,6,8 -> phải)
+        if(curY > 2.20 && nearFloor && fIdx >= 1 && lz >= 1.48 && lz <= 5.66){
+          if(fIdx % 2 === 1 && (Math.abs(lx - (-3.30)) < 0.14 || Math.abs(lx - (-1.28)) < 0.14)) return false;
+          if(fIdx % 2 === 0 && (Math.abs(lx - 1.28) < 0.14 || Math.abs(lx - 3.30) < 0.14)) return false;
+        }
+      }
     }
   }
 
@@ -8683,7 +9189,7 @@ const STATIC_OBSTACLES = [
   { x: SU_THANH_VAN_POS.x, z: SU_THANH_VAN_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Hòa Thượng Thanh Vân (Triển Lãm Tôn Giáo)
   { x: SU_BINH_TAM_POS.x, z: SU_BINH_TAM_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Thích Bình Tâm (Triển Lãm Đoàn Thể)
   { x: -15.5, z: 27.0, r: 5.35 }, // Hồ Sen (để nhân vật tự động đi uốn cong theo bờ đá vòng cung quanh hồ)
-  { x:  14.5, z: 27.0, r: 1.65 }, // Thành Giếng Cổ đá bát giác
+  // (Giếng Cổ tại 14.5, 27.0 đã tháo dỡ mở rộng sân trước Tòa Nhà Bát Giác)
   { x:   6.5, z: 25.8, r: 1.85 }, // Bệ Đài Sen Tượng Bồ Tát Quán Thế Âm
   { x:   6.5, z: 27.4, r: 0.95 }, // Lư hương Đài Bồ Tát Quán Thế Âm
   { x:   2.7, z: 28.6, r: 0.70 }, // Đèn đá Tây Nam Đài Bồ Tát Quán Thế Âm
@@ -11588,8 +12094,7 @@ const CAMERA_OBSTACLES = [
   { x: -22.0, z: -3.0, r: 0.72 }, // Lư hương Đài Phật Hoàng
   { x:  22.0, z: -3.0, r: 0.72 }, // Lư hương Đài Bác Hồ
   { x:  10.2, z: 17.0, r: 2.45 }, // Gác Chuông 2 Tầng
-  { x:  14.5, z: 27.0, r: 1.35 }, // Giếng Cổ Thanh Lương
-  { x:  14.5, z: 23.6, r: 1.10 }, // Hàng rào cây phía Bắc Giếng Cổ
+  // (Giếng Cổ Thanh Lương & hàng rào cây 14.5, 27.0 đã tháo dỡ)
   { x: -16.0, z: 16.0, r: 0.95 }, // Các gốc cây cổ thụ trong sân chùa
   { x: -15.5, z:  8.2, r: 0.75 },
   { x:  15.5, z:  8.2, r: 0.75 },
@@ -12468,6 +12973,8 @@ window.enter=function(){
     const adminOnly = el.getAttribute('data-admin-only') === 'true';
     el.style.display = (adminOnly && !isAdmin) ? 'none' : 'flex';
   });
+  const btnGetPos = document.getElementById('b-getpos');
+  if(btnGetPos) btnGetPos.style.display = isAdmin ? 'flex' : 'none';
 
   // Người dùng thường: Mặc định xuất hiện phía ngoài Đại Cổng Tam Quan nhìn vào Chùa
   let chosenDest = 'tam_quan_ngoai';
@@ -12482,6 +12989,57 @@ window.enter=function(){
   spawnPlayer(chosenDest);
   spawnGhosts();
   updateLiveMeditationCount();
+};
+
+// ── ĐẶC QUYỀN ADMIN (THIỆN TUỆ & C): LẤY TỌA ĐỘ & HƯỚNG MẶT HIỆN TẠI ĐỂ GỬI AI ĐẶT WC / CÔNG TRÌNH ──
+window.doGetPosition = function(){
+  if(!window.isAdminUser || !playerMesh) return;
+  const x = playerMesh.position.x.toFixed(2);
+  const y = (typeof floorY === 'number' ? floorY : playerMesh.position.y).toFixed(2);
+  const z = playerMesh.position.z.toFixed(2);
+  let ry = playerMesh.rotation.y % (Math.PI * 2);
+  if(ry > Math.PI) ry -= Math.PI * 2;
+  if(ry <= -Math.PI) ry += Math.PI * 2;
+  const deg = Math.round(ry * 180 / Math.PI);
+  // Quy đổi hướng la bàn (+Z là Nam, -Z là Bắc, +X là Đông, -X là Tây)
+  const fx = Math.sin(ry), fz = Math.cos(ry);
+  const dirs = [
+    ['Nam', 0, 1], ['Đông Nam', 0.707, 0.707], ['Đông', 1, 0], ['Đông Bắc', 0.707, -0.707],
+    ['Bắc', 0, -1], ['Tây Bắc', -0.707, -0.707], ['Tây', -1, 0], ['Tây Nam', -0.707, 0.707]
+  ];
+  let compass = 'Nam', bestDot = -2;
+  for(const [name, dx, dz] of dirs){
+    const dot = fx * dx + fz * dz;
+    if(dot > bestDot){ bestDot = dot; compass = name; }
+  }
+  const zoneEl = document.getElementById('zone-title');
+  const zoneName = zoneEl ? zoneEl.textContent.trim() : 'Khu vực Chùa';
+  const info = `📍 Tọa độ: x=${x}, y=${y}, z=${z} | Hướng mặt: rotY=${ry.toFixed(2)} (${deg}° - ${compass}) | Khu vực: ${zoneName}`;
+
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = info;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(ok){
+        toast(`✅ Đã copy vị trí! Nhấn Ctrl+V gửi AI:\n${info}`, 4800);
+        return;
+      }
+    } catch(_e){}
+    window.prompt('Copy thông số vị trí dưới đây (Ctrl+C) để gửi cho AI:', info);
+  };
+
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(info).then(() => {
+      toast(`✅ Đã copy vị trí! Nhấn Ctrl+V gửi AI:\n${info}`, 4800);
+    }).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
 };
 
 </script>
