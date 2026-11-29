@@ -341,7 +341,7 @@
 </div>
 
 <!-- MODAL -->
-<div id="modal-overlay">
+<div id="modal-overlay" style="display:none;">
   <div id="modal-box">
     <h1>Thực Hành Thiền Tuệ Online</h1>
     <p id="modal-sub">Kính mời quý Phật tử bước vào Chùa</p>
@@ -7990,7 +7990,7 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
   let spawnedOctIdx = 0;
   if(chosenDest && chosenDest.startsWith('oct_tower_')){
     const nIdx = parseInt(chosenDest.replace('oct_tower_', ''), 10);
-    const spot = getOctTowerFrontSpot(nIdx);
+    const spot = (typeof sampleFreeTowerQuyYSpot === 'function' ? sampleFreeTowerQuyYSpot(nIdx, 'player') : null) || getOctTowerFrontSpot(nIdx);
     if(spot){
       spawnedOctIdx = nIdx;
       floorY = 0.0;
@@ -8006,15 +8006,23 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
     smartCam.orbitAz = 0.0; // Camera đặt phía sau lưng ở z = 55.65 nhìn về hướng Bắc
     smartCam.curHeight = 1.48;
   } else if(!chosenDest || chosenDest === 'chanh_dien' || !DESTINATIONS[chosenDest]){
+    const hallSpot = (typeof sampleHallDestinationSpot === 'function') ? sampleHallDestinationSpot('player') : { x: 0, z: 3 };
     floorY = HALL_FLOOR_Y;
-    playerMesh.position.set(0, HALL_FLOOR_Y, 3);
-    playerMesh.rotation.y = Math.PI; // Hướng mặt về phía Bàn Thờ Phật trong Chánh Điện
+    playerMesh.position.set(hallSpot.x, HALL_FLOOR_Y, hallSpot.z);
+    playerMesh.rotation.y = Math.atan2(0 - hallSpot.x, -5.8 - hallSpot.z); // Hướng mặt về phía Bàn Thờ Phật trong Chánh Điện
     smartCam.orbitAz = 0.0;
   } else {
     const dest = DESTINATIONS[chosenDest];
     const goalNode = NAV_NODES[dest.node] || { x: 0, z: 12.5 };
-    const resolved = dest.autoKinhHanh ? goalNode : resolveFreeStandingSpot(goalNode.x, goalNode.z, dest.lookAt, 'player');
-    floorY = (chosenDest === 'vong_canh_dai' || chosenDest === 'dai_ho' || chosenDest === 'quan_am_ho') ? 0.40 : 0.0;
+    const isFiveStatue = (chosenDest === 'phat_hoang' || chosenDest === 'bac_ho' || chosenDest === 'quan_am' || chosenDest === 'nui_chi_linh');
+    const resolved = dest.autoKinhHanh
+      ? goalNode
+      : (isFiveStatue && typeof sampleStationArrivalSpot === 'function'
+          ? sampleStationArrivalSpot(chosenDest, 'player')
+          : resolveFreeStandingSpot(goalNode.x, goalNode.z, dest.lookAt, 'player'));
+    floorY = (chosenDest === 'nui_chi_linh') ? 21.00
+           : (chosenDest === 'vong_canh_dai' || chosenDest === 'dai_ho' || chosenDest === 'quan_am_ho') ? 0.40
+           : 0.0;
     playerMesh.position.set(resolved.x, floorY, resolved.z);
 
     if(dest.lookAt){
@@ -8287,6 +8295,12 @@ document.addEventListener('visibilitychange', ()=>{
   if(!document.hidden && ambientWanted) ensureAmbientPlaying();
 });
 window.addEventListener('pointerdown', ()=>{
+  if(ambientWanted && ambientAudio && ambientAudio.paused) ensureAmbientPlaying();
+}, { passive: true });
+window.addEventListener('touchstart', ()=>{
+  if(ambientWanted && ambientAudio && ambientAudio.paused) ensureAmbientPlaying();
+}, { passive: true });
+window.addEventListener('wheel', ()=>{
   if(ambientWanted && ambientAudio && ambientAudio.paused) ensureAmbientPlaying();
 }, { passive: true });
 window.addEventListener('keydown', ()=>{
@@ -10279,6 +10293,10 @@ function goToDestination(destKey){
   touchTarget = null;
   const wrap = document.getElementById('hud-temple-wrap');
   if(wrap) wrap.classList.remove('open');
+  const octSub = document.getElementById('oct-sub-hud');
+  if(octSub) octSub.style.display = 'none';
+  const octCaret = document.getElementById('oct-sub-caret');
+  if(octCaret) octCaret.textContent = '▸';
   if(!playerMesh || mainState === 'bow_seq') return;
 
   const targetItem = document.querySelector(`#dest-menu .dest-item[data-dest="${destKey}"]`);
@@ -10292,12 +10310,11 @@ function goToDestination(destKey){
   if(destKey !== 'quan_am') trinhPhapActive = false;
   if(typeof window.stopQuyY9Thap === 'function') window.stopQuyY9Thap(true);
   if(typeof window.stopDanhLe5Tuong === 'function') window.stopDanhLe5Tuong(true);
-
+  if(typeof stopAutoNav === 'function') stopAutoNav();
   if(mainState === 'sit' || mainState === 'glide') stopSit();
   if(mainState === 'kinh_hanh') stopKinhHanh();
 
-  const px = playerMesh.position.x, pz = playerMesh.position.z;
-  const goalNode = NAV_NODES[dest.node];
+  const goalNode = NAV_NODES[dest.node] || { x: 0, z: 2.4 };
   const isFiveStatueDest = (destKey === 'chanh_dien' || destKey === 'phat_hoang' || destKey === 'bac_ho' || destKey === 'quan_am' || destKey === 'nui_chi_linh');
   const resolvedGoal = dest.autoKinhHanh
     ? goalNode
@@ -10305,101 +10322,48 @@ function goToDestination(destKey){
         ? sampleStationArrivalSpot(destKey, 'player')
         : resolveFreeStandingSpot(goalNode.x, goalNode.z, dest.lookAt, 'player'));
 
-  // Nếu đã đứng ngay tại đích và không bị đè lên nhân vật khác
-  const alreadyAtHall = (destKey === 'chanh_dien' && Math.hypot(px - 0.0, pz - 2.4) <= 2.1 && Math.abs(px) <= 1.65 && Math.abs(floorY - HALL_FLOOR_Y) < 0.25 && !isSpotOccupiedByOthers(px, pz, 0.80, 'player'));
-  const alreadyAtOther = (destKey !== 'chanh_dien' && (Math.hypot(px - resolvedGoal.x, pz - resolvedGoal.z) < 0.8 || Math.hypot(px - goalNode.x, pz - goalNode.z) < 0.8) && !isSpotOccupiedByOthers(px, pz, isFiveStatueDest ? 0.80 : 1.12, 'player'));
-  if(alreadyAtHall || alreadyAtOther){
-    if(dest.autoKinhHanh){ doKinhHanh(); return; }
-    triggerDestinationArrivalCam(destKey, dest);
-    setDestHighlight(destKey);
-    if(trinhPhapActive && destKey === 'quan_am'){
-      trinhPhapActive = false;
-      setTimeout(() => { if(mainState === 'idle') doThien(); }, 350);
-    }
-    return;
-  }
+  // Xác định đúng cao độ mặt sàn tại điểm đến
+  const targetFloorY = (destKey === 'chanh_dien') ? HALL_FLOOR_Y
+                     : (destKey === 'nui_chi_linh') ? 21.00
+                     : (destKey === 'vong_canh_dai' || destKey === 'dai_ho' || destKey === 'quan_am_ho') ? 0.40
+                     : (destKey === 'khu_phong_nui' || destKey === 'phong_thu_gian_nui') ? 4.48
+                     : 0.0;
 
-  // Sử dụng chung hệ thống dẫn đường thông minh buildGhostWalkPath để từ bất kỳ góc tường nào cũng tìm đúng đường ra cửa/cổng
+  // Bật màn hình & dịch chuyển tức thì tới đúng vị trí trống tại điểm đến
+  floorY = targetFloorY;
+  playerMesh.position.set(resolvedGoal.x, floorY, resolvedGoal.z);
+  playerMesh.scale.y = 1;
+  playerMesh.rotation.x = 0;
+  if(dest.lookAt){
+    playerMesh.rotation.y = Math.atan2(dest.lookAt.x - resolvedGoal.x, dest.lookAt.z - resolvedGoal.z);
+  } else if(destKey === 'chanh_dien'){
+    playerMesh.rotation.y = Math.PI;
+  }
+  mainState = 'idle';
+
+  smartCam.manualMode        = false;
+  smartCam.userOverride      = false;
+  smartCam.statueArrivalView = null;
+  smartCam.trail             = [{ x: resolvedGoal.x, z: resolvedGoal.z, y: floorY }];
+  smartCam.forceCut          = true;
+
+  lastZoneState.key = destKey;
+  setDestHighlight(destKey);
   if(dest.autoKinhHanh){
-    setDestHighlight(destKey);
     doKinhHanh();
     return;
   }
 
-  if(destKey === 'vong_canh_dai'){
-    autoNavWaypoints = buildPathToVongCanhDai(px, pz);
-  } else if(destKey === 'nui_chi_linh'){
-    autoNavWaypoints = buildPathToNuiChiLinh(px, pz);
-  } else if(destKey === 'khu_phong_nui' || destKey === 'phong_thu_gian_nui'){
-    const rawH = [];
-    const st = window.HILLSIDE_ROOMS_STAIR || { bx: -11.6, bz: -33.3, tx: -7.15, tz: -35.35 };
-    const isRelaxRoom = (destKey === 'phong_thu_gian_nui');
-    const alreadyInRooms = (px >= -7.30 && px <= 11.20 && pz >= -41.20 && pz <= -34.20);
-    if(alreadyInRooms){
-      if(pz < -36.35) rawH.push({ x: (px >= 4.95 ? 7.50 : px), z: -35.35 });
-    } else if(window.MOUNTAIN_TRAIL_PTS && window.MOUNTAIN_TRAIL_PTS.length > 0){
-      const mPts = window.MOUNTAIN_TRAIL_PTS;
-      let branchIdx = 0, bestB = Infinity;
-      for(let i = 0; i < mPts.length; i++){
-        const d = Math.hypot(mPts[i].x - st.bx, mPts[i].z - st.bz);
-        if(d < bestB){ bestB = d; branchIdx = i; }
-      }
-      const onMtn = (pz <= -26.5 && Math.abs(px - 2.0) <= 42.0);
-      if(onMtn){
-        let startMIdx = (Math.hypot(px - 2.0, pz - (-81.2)) <= 12.0) ? (mPts.length - 1) : 0;
-        if(startMIdx === 0){
-          let bestS = Infinity;
-          for(let i = 0; i < mPts.length; i++){
-            const d = Math.hypot(px - mPts[i].x, pz - mPts[i].z);
-            if(d < bestS){ bestS = d; startMIdx = i; }
-          }
-        }
-        const stepM = Math.max(1, Math.floor(mPts.length / 160));
-        if(startMIdx >= branchIdx){
-          for(let i = startMIdx; i >= branchIdx; i -= stepM) rawH.push({ x: mPts[i].x, z: mPts[i].z });
-        } else {
-          for(let i = startMIdx; i <= branchIdx; i += stepM) rawH.push({ x: mPts[i].x, z: mPts[i].z });
-        }
-      } else {
-        const upFull = buildPathToNuiChiLinh(px, pz);
-        for(const p of upFull){
-          rawH.push(p);
-          if(Math.hypot(p.x - st.bx, p.z - st.bz) <= 1.6) break;
-        }
-      }
-      rawH.push({ x: st.bx, z: st.bz });
-      rawH.push({ x: st.tx, z: st.tz });
-    }
-    if(isRelaxRoom){
-      rawH.push({ x: 7.50, z: -35.35 }); // Dọc hiên chung đến đúng khe cửa kính lùa Phòng Thư Giãn
-      rawH.push({ x: 7.50, z: -37.55 }); // Bước vào bên trong Phòng Thư Giãn sau chùa
-    } else {
-      rawH.push({ x: 2.0, z: -35.35 });
-    }
-    autoNavWaypoints = rawH;
-  } else if(destKey === 'chanh_dien' && typeof findNearestOctTowerFrontSpot === 'function' && typeof buildOctTowerToHallPath === 'function' && Math.abs(floorY) <= 0.35){
-    const nearTower = findNearestOctTowerFrontSpot(px, pz);
-    if(nearTower.spot && nearTower.dist <= 3.5){
-      autoNavWaypoints = buildOctTowerToHallPath(nearTower.idx, resolvedGoal);
-    } else {
-      autoNavWaypoints = buildGhostWalkPath(px, pz, resolvedGoal.x, resolvedGoal.z);
-    }
-  } else {
-    autoNavWaypoints = buildGhostWalkPath(px, pz, resolvedGoal.x, resolvedGoal.z);
+  triggerDestinationArrivalCam(destKey, dest);
+  if(destKey === 'nui_chi_linh'){
+    setTimeout(() => {
+      toast('💡 Quý Phật tử hãy thu nhỏ (Zoom ra xa) để chiêm ngưỡng toàn cảnh khuôn mặt Đức Phật 🙏', 3200);
+    }, 350);
   }
-  autoNavDestKey   = destKey;
-  mainState        = 'auto_nav';
-  if(autoNavWaypoints.length > 0){
-    const w0 = autoNavWaypoints[0];
-    if(Math.hypot(w0.x - px, w0.z - pz) > 0.15){
-      playerMesh.rotation.y = Math.atan2(w0.x - px, w0.z - pz);
-    }
+  if(trinhPhapActive && destKey === 'quan_am'){
+    trinhPhapActive = false;
+    setTimeout(() => { if(mainState === 'idle') doThien(); }, 350);
   }
-  smartCam.manualMode        = false;
-  smartCam.userOverride      = false; // để Smart Camera tự động quay trước mặt nhân vật
-  smartCam.statueArrivalView = null;
-  smartCam.forceCut          = true;
-  setDestHighlight(destKey, `Đang đến: ${dest.title}...`, '🚶');
 }
 window.goToDestination = goToDestination;
 window.getAutoNavInfo = () => ({
@@ -13224,13 +13188,57 @@ async function boot(){
   try { initTempleBirds(); console.log('[BOOT] initTempleBirds OK'); }
   catch(e){ console.error('[BOOT] initTempleBirds CRASH:', e); }
   initAmbientAudio();
+  ensureAmbientPlaying();
 
-  console.log('[BOOT] Showing modal...');
+  console.log('[BOOT] Auto-entering Thiền Viện...');
   setTimeout(()=>{
-    document.getElementById('loading').style.display='none';
-    document.getElementById('modal-overlay').style.display='flex';
-    console.log('[BOOT] Modal visible now');
-  },400);
+    autoEnterRandomAdmin();
+  }, 250);
+}
+
+function autoEnterRandomAdmin(){
+  // Random tên Admin (CL hoặc C) và giới tính (Nam hoặc Nữ)
+  const chosenName = (Math.random() < 0.5) ? 'CL' : 'C';
+  gender = (Math.random() < 0.5) ? 'nam' : 'nu';
+  window._pdName = chosenName;
+  window.isAdminUser = true;
+
+  const pdEl = document.getElementById('pd-display');
+  if(pdEl) pdEl.textContent = chosenName;
+
+  // Hiển thị toàn bộ menu & nút đặc quyền của CL / C
+  document.querySelectorAll('#dest-menu .dest-item').forEach(el => {
+    el.style.display = 'flex';
+  });
+  const octSubHud = document.getElementById('oct-sub-hud');
+  if(octSubHud) octSubHud.style.display = 'none';
+  const btnQuyY = document.getElementById('b-quyy');
+  if(btnQuyY) btnQuyY.style.display = 'flex';
+  const btnDanhLe = document.getElementById('b-danhle');
+  if(btnDanhLe) btnDanhLe.style.display = 'flex';
+  const btnGetPos = document.getElementById('b-getpos');
+  if(btnGetPos) btnGetPos.style.display = 'flex';
+
+  // Random 1 trong toàn bộ 16 vị trí của CL / C (7 khu vực chính + 9 Tháp Bát Giác)
+  const allAdminSpawns = [
+    'chanh_dien', 'nui_chi_linh', 'phat_hoang', 'bac_ho', 'quan_am', 'tam_quan', 'dai_ho',
+    'oct_tower_1', 'oct_tower_2', 'oct_tower_3', 'oct_tower_4', 'oct_tower_5',
+    'oct_tower_6', 'oct_tower_7', 'oct_tower_8', 'oct_tower_9'
+  ];
+  const chosenDest = allAdminSpawns[Math.floor(Math.random() * allAdminSpawns.length)];
+
+  const loadingEl = document.getElementById('loading');
+  if(loadingEl) loadingEl.style.display = 'none';
+  const modalEl = document.getElementById('modal-overlay');
+  if(modalEl) modalEl.style.display = 'none';
+  const hudEl = document.getElementById('hud');
+  if(hudEl) hudEl.style.display = 'block';
+
+  ensureAmbientPlaying();
+  spawnGhosts();
+  spawnPlayer(chosenDest);
+  updateLiveMeditationCount();
+  console.log(`[BOOT] Auto-entered as ${chosenName} (${gender}) at ${chosenDest}`);
 }
 
 boot();
@@ -13295,18 +13303,22 @@ window.toggleOctTowerSubmenu = function(ev){
 
 window.teleportToOctTower = function(idx){
   if(!window.isAdminUser || !playerMesh) return;
-  const spot = getOctTowerFrontSpot(idx);
+  const spot = (typeof sampleFreeTowerQuyYSpot === 'function' ? sampleFreeTowerQuyYSpot(idx, 'player') : null) || getOctTowerFrontSpot(idx);
   if(!spot) return;
 
-  // Dừng mọi trạng thái di chuyển / ngồi / kinh hành hiện tại rồi đứng ngay tại điểm chuẩn trước cửa Tháp
+  // Dừng mọi trạng thái di chuyển / ngồi / kinh hành / Quy Y / Đảnh Lễ hiện tại rồi bật màn hình tới ngay điểm Quy Y trước cửa Tháp
   touchTarget = null;
   trinhPhapActive = false;
+  if(typeof window.stopQuyY9Thap === 'function') window.stopQuyY9Thap(true);
+  if(typeof window.stopDanhLe5Tuong === 'function') window.stopDanhLe5Tuong(true);
   if(typeof stopAutoNav === 'function') stopAutoNav();
   if(mainState === 'kinh_hanh' && typeof stopKinhHanh === 'function') stopKinhHanh();
   if((mainState === 'sit' || mainState === 'glide') && typeof stopSit === 'function') stopSit();
 
   floorY = spot.y;
   playerMesh.position.set(spot.x, spot.y, spot.z);
+  playerMesh.scale.y = 1;
+  playerMesh.rotation.x = 0;
   playerMesh.rotation.y = spot.rotY;
   mainState = 'idle';
 
@@ -13318,6 +13330,8 @@ window.teleportToOctTower = function(idx){
   smartCam.trail = [{ x: spot.x, z: spot.z, y: spot.y }];
   smartCam.forceCut = true;
 
+  const wrap = document.getElementById('hud-temple-wrap');
+  if(wrap) wrap.classList.remove('open');
   const menu = document.getElementById('dest-menu');
   if(menu) menu.classList.remove('open');
   const sub = document.getElementById('oct-sub-hud');
