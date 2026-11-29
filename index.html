@@ -358,20 +358,25 @@
       <label id="lbl-admin-dest" class="mlabel" style="color:#f5c842; font-weight:600;">👑 Đặc quyền Quản trị: Chọn nơi đến</label>
       <select id="sel-dest" onchange="onDestSelectChange(this.value)">
         <option value="chanh_dien">🏯 Chánh Điện Đại Thiền Đường</option>
+        <option value="thap_bat_giac">🏛️ Tháp Bát Giác (1 – 9)</option>
         <option value="nui_chi_linh">🏔️ Tượng Phật Trên Núi Chí Linh</option>
-        <option value="khu_phong_nui">🏛️ Phòng Coaching · Đào Tạo · Thư Giãn</option>
-        <option value="phong_thu_gian_nui">🛋️ Phòng Thư Giãn sau chùa</option>
-        <option value="quan_am">🕊️ Đài Tượng Bồ Tát Quán Thế Âm</option>
-        <option value="gac_chuong">🔔 Sân Thiền Vườn & Gác Chuông</option>
-        <option value="ho_sen">🌿 Hồ Sen & Giếng Cổ Đá Ong</option>
         <option value="phat_hoang">🙏 Đài Tượng Phật Hoàng Trần Nhân Tông</option>
         <option value="bac_ho">🪷 Đài Tượng Chủ Tịch Hồ Chí Minh</option>
+        <option value="quan_am">🕊️ Đài Tượng Bồ Tát Quán Thế Âm</option>
         <option value="tam_quan">⛩️ Đại Cổng Tam Quan</option>
         <option value="dai_ho">🌊 Đường Dạo Bờ Đại Hồ Minh Đường</option>
-        <option value="quan_am_ho">🪷 Đại Tượng Quán Thế Âm (Giữa Lòng Hồ)</option>
-        <option value="vong_canh_dai">🌅 Vọng Cảnh Đài (Bờ Nam Đại Hồ)</option>
-        <option value="kinh_hanh">🚶 Đường Thiền Hành (Kinh Hành)</option>
       </select>
+      <div id="oct-sub-login" style="display:none; margin-top:8px; grid-template-columns:repeat(3,1fr); gap:6px;">
+        <button type="button" class="oct-sub-btn active" data-oct="1" onclick="selectLoginOctTower(1)" style="padding:6px 4px;border-radius:7px;border:1px solid #f5c842;background:rgba(245,200,66,0.22);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 1</button>
+        <button type="button" class="oct-sub-btn" data-oct="2" onclick="selectLoginOctTower(2)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 2</button>
+        <button type="button" class="oct-sub-btn" data-oct="3" onclick="selectLoginOctTower(3)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 3</button>
+        <button type="button" class="oct-sub-btn" data-oct="4" onclick="selectLoginOctTower(4)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 4</button>
+        <button type="button" class="oct-sub-btn" data-oct="5" onclick="selectLoginOctTower(5)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 5</button>
+        <button type="button" class="oct-sub-btn" data-oct="6" onclick="selectLoginOctTower(6)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 6</button>
+        <button type="button" class="oct-sub-btn" data-oct="7" onclick="selectLoginOctTower(7)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 7</button>
+        <button type="button" class="oct-sub-btn" data-oct="8" onclick="selectLoginOctTower(8)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 8</button>
+        <button type="button" class="oct-sub-btn" data-oct="9" onclick="selectLoginOctTower(9)" style="padding:6px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.35);background:rgba(28,22,14,0.75);color:#e8dcc4;font-size:12px;font-weight:600;cursor:pointer;">Tháp 9</button>
+      </div>
     </div>
     <button id="btn-enter" onclick="enter()">Bước vào Cổng Chùa →</button>
   </div>
@@ -409,22 +414,6 @@
         </div>
         <span class="dest-dot">●</span>
       </div>
-      <div class="dest-item" data-dest="khu_phong_nui" onclick="goToDestination('khu_phong_nui')">
-        <span class="dest-ico">🏛️</span>
-        <div class="dest-info">
-          <span class="dest-name">Phòng Coaching · Đào Tạo · Thư Giãn</span>
-          <span class="dest-sub">3 gian phòng đục âm vào sườn Núi Chí Linh dưới chân Tượng Phật</span>
-        </div>
-        <span class="dest-dot">●</span>
-      </div>
-      <div class="dest-item" data-dest="phong_thu_gian_nui" onclick="goToDestination('phong_thu_gian_nui')">
-        <span class="dest-ico">🛋️</span>
-        <div class="dest-info">
-          <span class="dest-name">Phòng Thư Giãn sau chùa</span>
-          <span class="dest-sub">Không gian nghỉ chân "Tùy Nghi Sử Dụng" trên sườn Núi Chí Linh</span>
-        </div>
-        <span class="dest-dot">●</span>
-      </div>
       <div class="dest-item" data-dest="phat_hoang" onclick="goToDestination('phat_hoang')">
         <span class="dest-ico">🙏</span>
         <div class="dest-info">
@@ -449,30 +438,6 @@
         </div>
         <span class="dest-dot">●</span>
       </div>
-      <div class="dest-item" data-dest="gac_chuong" onclick="goToDestination('gac_chuong')">
-        <span class="dest-ico">🔔</span>
-        <div class="dest-info">
-          <span class="dest-name">Sân Thiền Vườn &amp; Gác Chuông</span>
-          <span class="dest-sub">Sân gạch tàu &amp; Đại Hồng Chung</span>
-        </div>
-        <span class="dest-dot">●</span>
-      </div>
-      <div class="dest-item" data-dest="kinh_hanh" onclick="goToDestination('kinh_hanh')">
-        <span class="dest-ico">🚶</span>
-        <div class="dest-info">
-          <span class="dest-name">Đường Thiền Hành (Kinh Hành)</span>
-          <span class="dest-sub">Đi kinh hành chánh niệm dưới rặng trúc</span>
-        </div>
-        <span class="dest-dot">●</span>
-      </div>
-      <div class="dest-item" data-dest="ho_sen" onclick="goToDestination('ho_sen')">
-        <span class="dest-ico">🌿</span>
-        <div class="dest-info">
-          <span class="dest-name">Hồ Sen &amp; Giếng Cổ Đá Ong</span>
-          <span class="dest-sub">Khu vườn cảnh tĩnh tâm phía Nam</span>
-        </div>
-        <span class="dest-dot">●</span>
-      </div>
       <div class="dest-item" data-dest="tam_quan" onclick="goToDestination('tam_quan')">
         <span class="dest-ico">⛩️</span>
         <div class="dest-info">
@@ -489,21 +454,24 @@
         </div>
         <span class="dest-dot">●</span>
       </div>
-      <div class="dest-item" data-dest="quan_am_ho" onclick="goToDestination('quan_am_ho')">
-        <span class="dest-ico">🪷</span>
+      <div class="dest-item" id="dest-oct-parent" data-dest="thap_bat_giac" data-admin-only="true" onclick="toggleOctTowerSubmenu(event)" style="display:none;">
+        <span class="dest-ico">🏛️</span>
         <div class="dest-info">
-          <span class="dest-name">Đại Tượng Quán Thế Âm</span>
-          <span class="dest-sub">Tâm Hồ Minh Đường &amp; Cầu Đông</span>
+          <span class="dest-name">Tháp Bát Giác</span>
+          <span class="dest-sub">Chọn nhanh Tháp 1 → Tháp 9 (Admin)</span>
         </div>
-        <span class="dest-dot">●</span>
+        <span id="oct-sub-caret" style="color:#f5c842;font-size:12px;font-weight:700;">▸</span>
       </div>
-      <div class="dest-item" data-dest="vong_canh_dai" data-admin-only="true" onclick="goToDestination('vong_canh_dai')" style="display:none;">
-        <span class="dest-ico">🌅</span>
-        <div class="dest-info">
-          <span class="dest-name">Vọng Cảnh Đài</span>
-          <span class="dest-sub">Bờ Nam ngắm toàn cảnh Thiền Viện</span>
-        </div>
-        <span class="dest-dot">●</span>
+      <div id="oct-sub-hud" style="display:none; padding:6px 10px 10px; grid-template-columns:repeat(3,1fr); gap:6px; border-top:1px solid rgba(245,200,66,0.16); background:rgba(16,12,8,0.55);">
+        <button type="button" onclick="teleportToOctTower(1)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 1</button>
+        <button type="button" onclick="teleportToOctTower(2)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 2</button>
+        <button type="button" onclick="teleportToOctTower(3)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 3</button>
+        <button type="button" onclick="teleportToOctTower(4)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 4</button>
+        <button type="button" onclick="teleportToOctTower(5)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 5</button>
+        <button type="button" onclick="teleportToOctTower(6)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 6</button>
+        <button type="button" onclick="teleportToOctTower(7)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 7</button>
+        <button type="button" onclick="teleportToOctTower(8)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 8</button>
+        <button type="button" onclick="teleportToOctTower(9)" style="padding:7px 4px;border-radius:7px;border:1px solid rgba(245,200,66,0.38);background:rgba(36,28,16,0.85);color:#fce8a6;font-size:12px;font-weight:600;cursor:pointer;">Tháp 9</button>
       </div>
     </div>
   </div>
@@ -518,6 +486,7 @@
     <div class="abtn" id="b-kinh"      onclick="doKinhHanh()"> <span class="ico">🚶</span>Kinh Hành</div>
     <div class="abtn" id="b-trinhphap" onclick="doTrinhPhap()"><span class="ico">🕊️</span><span>Trình Pháp</span><span class="sub-lbl">(Tư vấn trực tiếp)</span></div>
     <div class="abtn" id="b-donggop"   onclick="doDongGop()"><span class="ico"><svg style="width:19px;height:19px;vertical-align:-3px;fill:currentColor;display:inline-block;" viewBox="0 0 24 24"><path d="M12,3C12,3 8.5,8.5 8.5,13C8.5,15.5 10,17.5 12,18C14,17.5 15.5,15.5 15.5,13C15.5,8.5 12,3 12,3M12,19.5C9.5,19 7,16.5 7,13.5C7,11.5 8,9 9,7.5C7.5,9.5 5,12 5,14.5C5,18 8,20.5 11.5,21C11.66,21 11.83,21 12,21C12.17,21 12.34,21 12.5,21C16,20.5 19,18 19,14.5C19,12 16.5,9.5 15,7.5C16,9 17,11.5 17,13.5C17,16.5 14.5,19 12,19.5Z"/></svg></span><span>Đóng góp</span><span class="sub-lbl">(Xây Dựng Thiền Viện Online)</span></div>
+    <div class="abtn" id="b-quyy"      style="display:none;" onclick="doQuyY9Thap()" title="Đặc quyền Thiện Tuệ &amp; Admin C: Hành lễ Quy Y tuần tự từ Tháp 1 → Tháp 9 rồi quay về Tháp 1"><span class="ico">🙏</span><span>Quy Y</span><span class="sub-lbl">(9 bát tháp)</span></div>
     <div class="abtn" id="b-getpos"    style="display:none;" onclick="doGetPosition()" title="Đặc quyền Thiện Tuệ &amp; Admin C: Copy tọa độ (x, y, z) và hướng mặt để đặt WC / công trình"><span class="ico">📍</span><span>Lấy vị trí</span><span class="sub-lbl">(Admin)</span></div>
   </div>
   <div id="hud-hint" style="display:none;"></div>
@@ -5639,7 +5608,9 @@ function buildWallsAndExterior(){
       [-16.00, 0.040,  57.0], // Uốn nhẹ giữa thảm cỏ Tây, cách xa cây Bồ Đề (-8.5, 52) & (-14, 63)
       [-29.00, 0.040,  56.5], // Vòng rộng trên bãi cỏ phía Nam tường bao (cách tường Nam z=46 tới 10.5m)
       [-42.00, 0.040,  52.5], // Vòng cực rộng qua ngoài trụ góc Tây Nam (-37.5, 46.0 -> cách mép > 6.5m!)
-      [-48.00, 0.040,  40.0], // Uốn mượt sang hông Tây chùa (cách tường Tây 10.5m, hoàn toàn ngoài chân đồi)
+      [-45.80, 0.040,  39.0], // Lượn thoáng sang phía Đông Tháp 6 (-55.73, 33.05 -> cách mép Tháp > 3m!)
+      [-44.80, 0.040,  33.2], // Ôm cung mượt tránh hoàn toàn thân Tháp 6
+      [-46.20, 0.040,  27.2], // Dẫn thẳng về trước cửa Tháp 6 (-49.36, 25.81)
       [-49.50, 0.040,  20.0], // Chạy dọc hông Tây chùa thông thoáng
       [-49.50, 0.040,  -4.0], // Ngang hông Chánh Điện
       [-47.00, 0.050, -20.5], // Vòng rộng qua ngoài trụ góc Tây Bắc (-37.5, -15.5 -> cách mép > 9m!)
@@ -5661,6 +5632,72 @@ function buildWallsAndExterior(){
       [ 17.00, 0.080, -26.0], // Tiến vào chân đồi (tự nổi trên mặt địa hình)
       [  0.00, 0.150, -26.0]  // Hội tụ tại Chân đồi Núi Chí Linh
     ], 2.4, trailRoadMat, true);
+
+    // 2B. HỆ THỐNG ĐƯỜNG NHÁNH LÁT GẠCH NỐI LIỀN TẤT CẢ 9 THÁP BÁT GIÁC VÀO MẠNG LƯỚI ĐƯỜNG CHÍNH (PHỤC VỤ LỄ QUY Y 1 -> 9 -> 1)
+    {
+      // (a) Đường Đông nối trục Đại lộ ngoài Cổng Tam Quan (2.12, 49.0) chạy song song thoáng rộng phía Bắc Đèn Đá (52.5), Cây Bồ Đề (52.0) & Phòng Nghỉ sang nhánh Đông (43.0, 51.5)
+      addCurvedRoadRibbon([
+        [  2.12, 0.035,  49.00],
+        [ 14.00, 0.035,  49.00],
+        [ 28.00, 0.035,  50.50],
+        [ 36.50, 0.035,  51.50],
+        [ 43.00, 0.038,  51.50]
+      ], 2.2, trailRoadMat, true);
+
+      // (b) Nhánh Tháp 1 (trong khuôn viên chùa: nối thẳng từ mặt sân đá Đài Quan Âm x = 9.80 sang cửa Tháp 1 tại 11.04, 29.85 -> không đi sát Lư Hương z = 27.4!)
+      addStoneRect(9.80, 12.14, 28.60, 31.00, 0.008);
+
+      // (c) Nhánh Tháp 2 (từ đường mòn Tây -42.0, 52.5 sang trước cửa Tháp 2 tại -48.46, 53.29)
+      addCurvedRoadRibbon([
+        [-42.00, 0.040,  52.50],
+        [-45.20, 0.035,  52.90],
+        [-48.46, 0.035,  53.29]
+      ], 2.2, trailRoadMat, true);
+
+      // (d) Nhánh Tháp 3 (từ đường mòn Đông 43.0, 51.5 sang trước cửa Tháp 3 tại 46.08, 50.70)
+      addCurvedRoadRibbon([
+        [ 43.00, 0.040,  51.50],
+        [ 44.55, 0.035,  51.10],
+        [ 46.08, 0.035,  50.70]
+      ], 2.2, trailRoadMat, true);
+
+      // (e) Nhánh Tháp 4 (từ đường dạo bờ Nam Đại Hồ -21.26, 146.81 cao 0.40m thoai thoải xuống cửa Tháp 4 tại -24.93, 152.81)
+      addCurvedRoadRibbon([
+        [-21.26, 0.390, 146.81],
+        [-23.10, 0.210, 149.80],
+        [-24.93, 0.035, 152.81]
+      ], 2.2, trailRoadMat, true);
+
+      // (f) Nhánh Tháp 5 (từ đường mòn Đông góc Đông Bắc 47.0, -20.5 vào cửa Tháp 5 tại 44.05, -22.15)
+      addCurvedRoadRibbon([
+        [ 47.00, 0.050, -20.50],
+        [ 45.50, 0.040, -21.35],
+        [ 44.05, 0.035, -22.15]
+      ], 2.2, trailRoadMat, true);
+
+      // (g) Nhánh Tháp 7 (từ đường dạo bờ Tây Nam Đại Hồ -37.19, 145.71 cao 0.40m thoai thoải xuống cửa Tháp 7 tại -45.14, 152.91)
+      addCurvedRoadRibbon([
+        [-37.19, 0.390, 145.71],
+        [-41.15, 0.210, 149.30],
+        [-45.14, 0.035, 152.91]
+      ], 2.2, trailRoadMat, true);
+
+      // (h) Nhánh Tháp 8 (từ đường dạo bờ Tây Đại Hồ -57.26, 138.34 cao 0.40m thoai thoải sang cửa Tháp 8 tại -58.52, 138.92)
+      addCurvedRoadRibbon([
+        [-57.26, 0.390, 138.34],
+        [-57.90, 0.210, 138.63],
+        [-58.52, 0.035, 138.92]
+      ], 2.2, trailRoadMat, true);
+
+      // (i) Tuyến nhánh Tháp 9: nối liền mạch từ đường dạo bờ Đông Bắc Đại Hồ (33.62, 81.26) qua cửa Tháp 9 (45.56, 70.35) lên đường Đông (43.0, 51.5)
+      addCurvedRoadRibbon([
+        [ 33.62, 0.390,  81.26],
+        [ 39.60, 0.210,  75.80],
+        [ 45.56, 0.035,  70.35],
+        [ 43.20, 0.035,  60.00],
+        [ 43.00, 0.040,  51.50]
+      ], 2.2, trailRoadMat, true);
+    }
 
     // 3. ĐƯỜNG DẠO VEN BỜ ĐẠI HỒ MINH ĐƯỜNG NÂNG CAO 0.40M & HÀNG RÀO LAN CAN BẢO VỆ 360 ĐỘ
     {
@@ -7172,7 +7209,7 @@ function buildWallsAndExterior(){
       [-36, -46, 1.35], [-16, -49, 1.4], [0, -48, 1.3], [20, -48, 1.35], [36, -46, 1.4],
       [-56, -38, 1.45], [56, -38, 1.45], [-62, -18, 1.35], [62, -18, 1.35],
       // Rừng dọc con đường uốn lượn hai bên hông Đông & Tây
-      [-43, 28, 1.15], [-58, 22, 1.3], [-44, 4, 1.1], [-59, -2, 1.35],
+      [-41.2, 22.0, 1.15], [-58, 22, 1.3], [-44, 4, 1.1], [-59, -2, 1.35],
       [ 43, 28, 1.15], [ 58, 22, 1.3], [ 44, 4, 1.1], [ 59, -2, 1.35],
       // Rừng cây ven Đại Hồ Minh Đường phía Nam (trên thảm cỏ tự nhiên cách xa lòng đường)
       [-33, 62, 1.2], [ 33, 62, 1.2], [-48, 64, 1.25], [48, 64, 1.25],
@@ -7932,12 +7969,36 @@ function updatePlayerSitSkirt(){
   }
 }
 
+function getOctTowerFrontSpot(idx1Based){
+  const list = window.OCT_TOWER_CONFIGS || [];
+  const cfg = list[idx1Based - 1];
+  if(!cfg) return null;
+  const standDist = (cfg.R || 7.80) + 1.85; // Đứng gọn trên mặt đất phía trước bậc tam cấp cửa vào (~1.5m trước thềm)
+  const sx = cfg.cx + Math.sin(cfg.rotY) * standDist;
+  const sz = cfg.cz + Math.cos(cfg.rotY) * standDist;
+  const faceRotY = cfg.rotY + Math.PI; // Quay mặt nhìn thẳng vào cửa Tháp Bát Giác
+  return { x: sx, y: 0.0, z: sz, rotY: faceRotY, orbitAz: cfg.rotY, idx: idx1Based };
+}
+window.getOctTowerFrontSpot = getOctTowerFrontSpot;
+
 function spawnPlayer(chosenDest = 'chanh_dien'){
   const src = gender==='nam' ? glbNam : glbNu;
   playerMesh = src.clone ? src.clone(true) : src;
   playerMesh.rotation.order = 'YXZ';
 
-  if(chosenDest === 'tam_quan_ngoai'){
+  let spawnedOctIdx = 0;
+  if(chosenDest && chosenDest.startsWith('oct_tower_')){
+    const nIdx = parseInt(chosenDest.replace('oct_tower_', ''), 10);
+    const spot = getOctTowerFrontSpot(nIdx);
+    if(spot){
+      spawnedOctIdx = nIdx;
+      floorY = 0.0;
+      playerMesh.position.set(spot.x, 0.0, spot.z);
+      playerMesh.rotation.y = spot.rotY;
+      smartCam.orbitAz = spot.orbitAz;
+      smartCam.curHeight = 1.65;
+    }
+  } else if(chosenDest === 'tam_quan_ngoai'){
     floorY = 0.0;
     playerMesh.position.set(0.0, 0.0, 52.0); // Ngoài Đại Cổng Tam Quan 6m
     playerMesh.rotation.y = Math.PI; // Hướng mặt về phía Bắc (nhìn thẳng vào Cổng Tam Quan & Chánh Điện)
@@ -7973,8 +8034,12 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
   smartCam.forceCut = true;
 
   // Cập nhật vị trí hiển thị khu vực trên HUD
-  updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
-  setDestHighlight(chosenDest || 'chanh_dien');
+  if(spawnedOctIdx > 0){
+    setDestHighlight('thap_bat_giac', `Tháp ${spawnedOctIdx}`, '🏛️');
+  } else {
+    updateZoneTitle(playerMesh.position.x, playerMesh.position.z);
+    setDestHighlight(chosenDest || 'chanh_dien');
+  }
 
   // Nếu chọn nơi đến ngoài Chánh Điện -> kích hoạt góc quay chiêm bái của điểm đến đó
   if(chosenDest && chosenDest !== 'chanh_dien' && DESTINATIONS[chosenDest]){
@@ -8493,6 +8558,11 @@ function finishBowSequence(returnToSit){
   const bKinh = document.getElementById('b-kinh');
   if(bKinh) bKinh.classList.remove('disabled');
   setBowHintText('');
+
+  // Nếu đang trong lễ Quy Y (9 bát tháp), sau khi đảnh lễ xong Tháp hiện tại sẽ tự động bước tiếp sang Tháp kế tiếp
+  if(typeof window._onQuyYBowDone === 'function'){
+    window._onQuyYBowDone();
+  }
 }
 
 // Hint text nhỏ hiện ở HUD hint khi đang lạy
@@ -10337,6 +10407,7 @@ function handleMove(dt){
   if(mv){
     touchTarget = null; // Khi nhấn phím điều hướng thì hủy mục tiêu chạm
     trinhPhapActive = false;
+    if(typeof window.stopQuyY9Thap === 'function') window.stopQuyY9Thap(true);
     if(mainState==='glide') stopSit();
     if(mainState==='kinh_hanh') stopKinhHanh();
     if(mainState==='auto_nav'){
@@ -10375,8 +10446,10 @@ function handleMove(dt){
     const dx = target.x - playerMesh.position.x;
     const dz = target.z - playerMesh.position.z;
     const dist = Math.hypot(dx, dz);
-    const navSpd = SPEED * 1.18;
-    if(dist <= Math.max(0.24, navSpd * 1.25)){
+    const isQuyYReposition = (autoNavDestKey === 'quy_y_step' && window.quyYState && window.quyYState.repositioning);
+    const navSpd = isQuyYReposition ? (SPEED * 0.72) : (SPEED * 1.18);
+    const arriveDist = isQuyYReposition ? 0.05 : Math.max(0.24, navSpd * 1.25);
+    if(dist <= arriveDist){
       if(canMoveTo(target.x, target.z)){
         playerMesh.position.x = target.x;
         playerMesh.position.z = target.z;
@@ -10386,6 +10459,10 @@ function handleMove(dt){
         const finishedKey = autoNavDestKey;
         const dest = DESTINATIONS[finishedKey];
         stopAutoNav();
+        if(finishedKey === 'quy_y_step'){
+          if(typeof window._onQuyYWalkArrived === 'function') window._onQuyYWalkArrived();
+          return;
+        }
         if(dest){
           if(dest.autoKinhHanh){
             setDestHighlight(finishedKey);
@@ -12918,11 +12995,13 @@ function initThree(){
     const modal = document.getElementById('modal-overlay');
     if(modal && modal.style.display !== 'none') return;
 
-    const wasBusy = (mainState !== 'idle') || !!touchTarget || !!bowSeq.active || !!trinhPhapActive || !!smartCam.statueArrivalView;
+    const wasQuyY = !!(window.quyYState && window.quyYState.active);
+    const wasBusy = (mainState !== 'idle') || !!touchTarget || !!bowSeq.active || !!trinhPhapActive || !!smartCam.statueArrivalView || wasQuyY;
 
     touchTarget = null;
     trinhPhapActive = false;
     smartCam.statueArrivalView = null;
+    if(typeof window.stopQuyY9Thap === 'function') window.stopQuyY9Thap(true);
 
     if(bowSeq.active || mainState === 'bow_seq'){
       bowSeq.active = false;
@@ -13056,9 +13135,77 @@ window.selG=function(g){
   document.getElementById('g-nam').classList.toggle('sel',g==='nam');
   document.getElementById('g-nu' ).classList.toggle('sel',g==='nu');
 };
+window._selectedOctTowerIdx = 1;
+window.selectLoginOctTower = function(idx){
+  window._selectedOctTowerIdx = idx;
+  document.querySelectorAll('#oct-sub-login .oct-sub-btn').forEach(b => {
+    const isSel = (parseInt(b.getAttribute('data-oct'), 10) === idx);
+    b.style.borderColor = isSel ? '#f5c842' : 'rgba(245,200,66,0.35)';
+    b.style.background  = isSel ? 'rgba(245,200,66,0.22)' : 'rgba(28,22,14,0.75)';
+    b.style.color       = isSel ? '#fce8a6' : '#e8dcc4';
+  });
+  const btn = document.getElementById('btn-enter');
+  if(btn) btn.textContent = `Đến Tháp ${idx} →`;
+};
+
+window.toggleOctTowerSubmenu = function(ev){
+  if(ev) ev.stopPropagation();
+  if(!window.isAdminUser) return;
+  const sub = document.getElementById('oct-sub-hud');
+  const caret = document.getElementById('oct-sub-caret');
+  if(!sub) return;
+  const isOpen = (sub.style.display === 'grid');
+  sub.style.display = isOpen ? 'none' : 'grid';
+  if(caret) caret.textContent = isOpen ? '▸' : '▾';
+};
+
+window.teleportToOctTower = function(idx){
+  if(!window.isAdminUser || !playerMesh) return;
+  const spot = getOctTowerFrontSpot(idx);
+  if(!spot) return;
+
+  // Dừng mọi trạng thái di chuyển / ngồi / kinh hành hiện tại rồi đứng ngay tại điểm chuẩn trước cửa Tháp
+  touchTarget = null;
+  trinhPhapActive = false;
+  if(typeof stopAutoNav === 'function') stopAutoNav();
+  if(mainState === 'kinh_hanh' && typeof stopKinhHanh === 'function') stopKinhHanh();
+  if((mainState === 'sit' || mainState === 'glide') && typeof stopSit === 'function') stopSit();
+
+  floorY = spot.y;
+  playerMesh.position.set(spot.x, spot.y, spot.z);
+  playerMesh.rotation.y = spot.rotY;
+  mainState = 'idle';
+
+  smartCam.manualMode = false;
+  smartCam.userOverride = false;
+  smartCam.statueArrivalView = null;
+  smartCam.orbitAz = spot.orbitAz;
+  smartCam.curHeight = 1.65;
+  smartCam.trail = [{ x: spot.x, z: spot.z, y: spot.y }];
+  smartCam.forceCut = true;
+
+  const menu = document.getElementById('dest-menu');
+  if(menu) menu.classList.remove('open');
+  const sub = document.getElementById('oct-sub-hud');
+  if(sub) sub.style.display = 'none';
+  const caret = document.getElementById('oct-sub-caret');
+  if(caret) caret.textContent = '▸';
+
+  setDestHighlight('thap_bat_giac', `Tháp ${idx}`, '🏛️');
+  toast(`🏛️ Đã đứng tại điểm trước cửa Tháp ${idx}`, 2200);
+};
+
 window.onDestSelectChange=function(destVal){
   const btn = document.getElementById('btn-enter');
   const sub = document.getElementById('modal-sub');
+  const octBox = document.getElementById('oct-sub-login');
+  if(octBox) octBox.style.display = (destVal === 'thap_bat_giac') ? 'grid' : 'none';
+  if(destVal === 'thap_bat_giac'){
+    const n = window._selectedOctTowerIdx || 1;
+    if(btn) btn.textContent = `Đến Tháp ${n} →`;
+    if(sub) sub.textContent = 'Chọn nhanh Tháp 1 → Tháp 9 để đứng ngay trước cửa Tháp';
+    return;
+  }
   const names = {
     chanh_dien: 'Vào Chánh Điện →',
     nui_chi_linh:  'Đến Tượng Phật Trên Núi Chí Linh →',
@@ -13106,6 +13253,10 @@ window.enter=function(){
     const adminOnly = el.getAttribute('data-admin-only') === 'true';
     el.style.display = (adminOnly && !isAdmin) ? 'none' : 'flex';
   });
+  const octSubHud = document.getElementById('oct-sub-hud');
+  if(octSubHud) octSubHud.style.display = 'none';
+  const btnQuyY = document.getElementById('b-quyy');
+  if(btnQuyY) btnQuyY.style.display = isAdmin ? 'flex' : 'none';
   const btnGetPos = document.getElementById('b-getpos');
   if(btnGetPos) btnGetPos.style.display = isAdmin ? 'flex' : 'none';
 
@@ -13114,6 +13265,9 @@ window.enter=function(){
   if(isAdmin){
     const sel = document.getElementById('sel-dest');
     chosenDest = (sel && sel.value) ? sel.value : 'chanh_dien';
+    if(chosenDest === 'thap_bat_giac'){
+      chosenDest = `oct_tower_${window._selectedOctTowerIdx || 1}`;
+    }
   }
 
   document.getElementById('modal-overlay').style.display='none';
@@ -13172,6 +13326,369 @@ window.doGetPosition = function(){
     }).catch(fallbackCopy);
   } else {
     fallbackCopy();
+  }
+};
+
+// ── ĐẶC QUYỀN ADMIN (THIỆN TUỆ & C): LỄ QUY Y (9 BÁT THÁP) — TUẦN TỰ THÁP 1 -> 2 -> ... -> 9 -> VỀ THÁP 1 ──
+// Tích hợp tính linh động tự nhiên (Vô thường):
+// 1. Điểm dừng đảnh lễ tại mỗi Tháp ngẫu nhiên trong bán kính 0.50m quanh điểm chuẩn.
+// 2. Đường đi trôi mượt ngẫu nhiên trong dải ±0.25m hai bên tim đường (tổng hành lang linh hoạt 0.50m) -> mỗi lần đi là 1 hành trình duy nhất!
+// 3. Tại mỗi Tháp đảnh lễ 3 lượt (gọi đúng nút Lạy Phật doLay() thuần túy -> tự hướng về tôn tượng Phật gần nhất trong BUDDHA_STATUES, KHÔNG gán Tháp là Phật); giữa mỗi lượt nghỉ ngẫu nhiên 1–3s rồi bước sang vị trí mới trong bán kính 0.50m.
+const QUYY_ROUNDS_PER_TOWER = 3;
+window.quyYState = {
+  active: false,
+  curIdx: 1,
+  targetIdx: 1,
+  returningHome: false,
+  repositioning: false,
+  bowsDoneAtTower: 0,
+  pauseTimer: null,
+  stops: {},
+  returnStop1: null
+};
+
+// Chọn ngẫu nhiên 1 điểm dừng chân an toàn trong hình tròn bán kính 0.50m quanh điểm chuẩn trước cửa Tháp
+// Nếu truyền avoidPos & minDist > 0: ưu tiên chọn điểm mới cách vị trí vừa đứng ít nhất minDist (vẫn nằm gọn trong 0.50m)
+function sampleRandomTowerStop(idx1Based, avoidPos = null, minDist = 0.0){
+  const base = getOctTowerFrontSpot(idx1Based);
+  if(!base) return null;
+  const list = window.OCT_TOWER_CONFIGS || [];
+  const cfg = list[idx1Based - 1];
+  const maxTries = (avoidPos && minDist > 0) ? 28 : 14;
+  let bestCand = null;
+  let bestDist = -1;
+  for(let tries = 0; tries < maxTries; tries++){
+    const r = 0.50 * Math.sqrt(Math.random());
+    const ang = Math.random() * Math.PI * 2;
+    const rx = base.x + Math.cos(ang) * r;
+    const rz = base.z + Math.sin(ang) * r;
+    const clearTower = !cfg || (Math.hypot(rx - cfg.cx, rz - cfg.cz) >= (cfg.R || 7.80) + 1.05);
+    if(clearTower && canMoveTo(rx, rz)){
+      const rotY = cfg ? Math.atan2(cfg.cx - rx, cfg.cz - rz) : base.rotY;
+      const cand = { x: rx, y: 0.0, z: rz, rotY, orbitAz: base.orbitAz, idx: idx1Based };
+      if(!avoidPos || minDist <= 0) return cand;
+      const dAvoid = Math.hypot(rx - avoidPos.x, rz - avoidPos.z);
+      if(dAvoid >= minDist) return cand;
+      if(dAvoid > bestDist){
+        bestDist = dAvoid;
+        bestCand = cand;
+      }
+    }
+  }
+  return bestCand || base;
+}
+
+function sampleLakeRingArc(aStart, aEnd, steps = 32){
+  const out = [];
+  const cz = 112.0;
+  for(let i = 0; i <= steps; i++){
+    const a = aStart + (aEnd - aStart) * (i / steps);
+    const wave = 1.0 + 0.08 * Math.sin(a * 3 + 0.6) + 0.05 * Math.cos(a * 5);
+    out.push({
+      x: 61.8 * wave * 1.03 * Math.cos(a),
+      z: cz + 37.6 * wave * 1.03 * Math.sin(a)
+    });
+  }
+  return out;
+}
+
+function buildQuyYLegPath(fromIdx, toIdx, destStopOverride = null){
+  const raw = [];
+  const pushArr = (arr) => { for(const p of arr) raw.push(Array.isArray(p) ? { x: p[0], z: p[1] } : p); };
+  const sEnd = destStopOverride || sampleRandomTowerStop(toIdx) || getOctTowerFrontSpot(toIdx);
+
+  if(fromIdx === 1 && toIdx === 2){
+    // Tháp 1 -> Thẳng qua sân đá phía trước Đài Quan Âm (z = 29.85, tránh hẳn Lư Hương & Đài Quan Âm) -> Đại lộ Trung tâm -> Cổng Tam Quan -> Đường mòn Tây -> Tháp 2
+    pushArr([
+      [6.5, 29.85], [0.0, 29.85], [0.0, 46.0], [0.0, 55.5],
+      [-6.5, 55.5], [-16.0, 57.0], [-29.0, 56.5], [-42.0, 52.5],
+      [-45.2, 52.9], [sEnd.x, sEnd.z]
+    ]);
+  } else if(fromIdx === 2 && toIdx === 3){
+    // Tháp 2 -> Ngược Đường mòn Tây về trục (0, 55.5) -> Lên trục Đại lộ z = 49.0 -> Đường Đông thoáng (tránh Đèn Đá 52.5, Cây Bồ Đề 52.0 & Phòng Nghỉ) -> Tháp 3
+    pushArr([
+      [-45.2, 52.9], [-42.0, 52.5], [-29.0, 56.5], [-16.0, 57.0], [-6.5, 55.5], [0.0, 55.5],
+      [0.0, 49.0], [14.0, 49.0], [28.0, 50.5], [36.5, 51.5], [43.0, 51.5], [sEnd.x, sEnd.z]
+    ]);
+  } else if(fromIdx === 3 && toIdx === 4){
+    // Tháp 3 -> Tuyến nhánh Tháp 9 xuống Đường dạo bờ Đông Bắc Đại Hồ -> Vòng bờ Đông-Nam Đại Hồ -> Nhánh Tháp 4
+    pushArr([[43.0, 51.5], [43.2, 60.0], [45.56, 70.35], [39.6, 75.8]]);
+    pushArr(sampleLakeRingArc(-0.984, 1.927, 40));
+    pushArr([[-23.10, 149.80], [sEnd.x, sEnd.z]]);
+  } else if(fromIdx === 4 && toIdx === 5){
+    // Tháp 4 -> Ngược Đường dạo bờ Nam-Đông Đại Hồ -> Nhánh Tháp 9 -> Đường mòn Đông dọc hông Đông chùa -> Tháp 5
+    pushArr([[-23.10, 149.80]]);
+    pushArr(sampleLakeRingArc(1.927, -0.984, 40));
+    pushArr([
+      [39.6, 75.8], [45.56, 70.35], [43.2, 60.0], [43.0, 51.5],
+      [48.0, 40.0], [49.5, 20.0], [49.5, -4.0], [47.0, -20.5], [sEnd.x, sEnd.z]
+    ]);
+  } else if(fromIdx === 5 && toIdx === 6){
+    // Tháp 5 -> Đường sau lưng chùa (z = -26.0) vòng từ Đông sang Tây -> Đường mòn Tây -> Tháp 6
+    pushArr([
+      [47.0, -20.5], [35.0, -26.0], [17.0, -26.0], [0.0, -26.0],
+      [-17.0, -26.0], [-35.0, -26.0], [-47.0, -20.5], [-49.5, -4.0], [-49.5, 20.0], [sEnd.x, sEnd.z]
+    ]);
+  } else if(fromIdx === 6 && toIdx === 7){
+    // Tháp 6 -> Lượn vòng rộng sang phía Đông Tháp 6 (cách mép Tháp 6 > 3m!) -> Đường mòn Tây -> Bến Minh Đường (0, 69.8) -> Bờ Tây Đại Hồ -> Tháp 7
+    pushArr([
+      [-46.2, 27.2], [-44.8, 33.2], [-45.8, 39.0], [-42.0, 52.5], [-29.0, 56.5], [-16.0, 57.0], [-6.5, 55.5], [0.0, 55.5],
+      [0.0, 66.2], [0.0, 69.8]
+    ]);
+    pushArr(sampleLakeRingArc(4.7124, 2.162, 36));
+    pushArr([[-41.15, 149.30], [sEnd.x, sEnd.z]]);
+  } else if(fromIdx === 7 && toIdx === 8){
+    // Tháp 7 -> Lên Đường dạo bờ Tây Nam Đại Hồ -> Cung ngắn sang Tháp 8
+    pushArr([[-41.15, 149.30]]);
+    pushArr(sampleLakeRingArc(2.162, 2.494, 10));
+    pushArr([[-57.90, 138.63], [sEnd.x, sEnd.z]]);
+  } else if(fromIdx === 8 && toIdx === 9){
+    // Tháp 8 -> Đường dạo bờ Tây -> Bắc (qua Bến Hồ) -> Đông Bắc Đại Hồ -> Nhánh Tháp 9
+    pushArr([[-57.90, 138.63]]);
+    pushArr(sampleLakeRingArc(2.494, 5.2992, 42));
+    pushArr([[39.6, 75.8], [sEnd.x, sEnd.z]]);
+  } else if(fromIdx === 9 && toIdx === 1){
+    // Tháp 9 -> Nhánh Đông -> Đường Đông (z = 49.0 thoáng 100%) -> Cổng Tam Quan (0, 46.0) -> Đại lộ Trung tâm -> Sân đá z = 29.85 -> Tháp 1
+    pushArr([
+      [43.2, 60.0], [43.0, 51.5], [36.5, 51.5], [28.0, 50.5], [14.0, 49.0], [0.0, 49.0],
+      [0.0, 46.0], [0.0, 29.85], [6.5, 29.85], [sEnd.x, sEnd.z]
+    ]);
+  }
+
+  // Nội suy mịn tim đường (mỗi ~3m)
+  const basePts = [];
+  let prevX = playerMesh ? playerMesh.position.x : 0;
+  let prevZ = playerMesh ? playerMesh.position.z : 0;
+  for(const p of raw){
+    const d = Math.hypot(p.x - prevX, p.z - prevZ);
+    if(d < 0.25) continue;
+    const nSub = Math.max(1, Math.ceil(d / 3.0));
+    for(let k = 1; k <= nSub; k++){
+      const t = k / nSub;
+      basePts.push({ x: prevX + (p.x - prevX) * t, z: prevZ + (p.z - prevZ) * t });
+    }
+    prevX = p.x; prevZ = p.z;
+  }
+
+  // Áp dụng độ lệch ngang trôi mượt ngẫu nhiên trong dải [-0.25m, +0.25m] (hành lang 0.50m) để mỗi lần đi là 1 cung đường tự nhiên duy nhất
+  const p1 = Math.random() * Math.PI * 2;
+  const p2 = Math.random() * Math.PI * 2;
+  const f1 = 0.055 + Math.random() * 0.045;
+  const f2 = 0.130 + Math.random() * 0.070;
+  const laneBias = (Math.random() - 0.5) * 0.18;
+
+  const pts = [];
+  let sAcc = 0;
+  for(let i = 0; i < basePts.length; i++){
+    const cur = basePts[i];
+    if(i > 0) sAcc += Math.hypot(cur.x - basePts[i - 1].x, cur.z - basePts[i - 1].z);
+    // Điểm cuối cùng giữ đúng tọa độ dừng chân ngẫu nhiên (0.50m) của Tháp đích
+    if(i === basePts.length - 1){
+      pts.push({ x: cur.x, z: cur.z });
+      continue;
+    }
+    const pPrev = (i > 0) ? basePts[i - 1] : (playerMesh ? { x: playerMesh.position.x, z: playerMesh.position.z } : cur);
+    const pNext = basePts[i + 1];
+    const tx = pNext.x - pPrev.x, tz = pNext.z - pPrev.z;
+    const tl = Math.hypot(tx, tz) || 1;
+    const nx = -tz / tl, nz = tx / tl;
+
+    // Hòa mượt ở 2 điểm đầu và 2 điểm cuối chặng để không bao giờ giật cục
+    const env = Math.min(1.0, (i + 1) / 2.5, (basePts.length - 1 - i) / 2.5);
+    const rawOff = laneBias + 0.18 * Math.sin(sAcc * f1 + p1) + 0.09 * Math.sin(sAcc * f2 + p2);
+    const off = Math.max(-0.25, Math.min(0.25, rawOff)) * env;
+
+    const ox = cur.x + nx * off;
+    const oz = cur.z + nz * off;
+    if(canMoveTo(ox, oz)){
+      pts.push({ x: ox, z: oz });
+    } else {
+      pts.push({ x: cur.x, z: cur.z });
+    }
+  }
+  return pts;
+}
+
+window.stopQuyY9Thap = function(silent = false){
+  if(window.quyYState && window.quyYState.pauseTimer){
+    clearTimeout(window.quyYState.pauseTimer);
+    window.quyYState.pauseTimer = null;
+  }
+  if(!window.quyYState || !window.quyYState.active) return;
+  window.quyYState.active = false;
+  window.quyYState.returningHome = false;
+  window.quyYState.repositioning = false;
+  window.quyYState.bowsDoneAtTower = 0;
+  const btn = document.getElementById('b-quyy');
+  if(btn) btn.classList.remove('active');
+  if(!silent) toast('Đã dừng lễ Quy Y (9 bát tháp)', 2000);
+};
+
+window._onQuyYBowDone = function(){
+  if(!window.quyYState || !window.quyYState.active) return;
+  const fromIdx = window.quyYState.curIdx;
+  window.quyYState.bowsDoneAtTower = (window.quyYState.bowsDoneAtTower || 0) + 1;
+
+  // Nếu chưa đủ 3 lượt đảnh lễ tại Tháp hiện tại -> nghỉ ngẫu nhiên 1–3s, bước sang điểm mới trong bán kính 0.50m rồi quay mặt vào Tháp đảnh lễ tiếp
+  if(window.quyYState.bowsDoneAtTower < QUYY_ROUNDS_PER_TOWER){
+    const nextRound = window.quyYState.bowsDoneAtTower + 1;
+    const pauseMs = Math.round(1000 + Math.random() * 2000); // ngẫu nhiên 1.0s – 3.0s
+    if(window.quyYState.pauseTimer){
+      clearTimeout(window.quyYState.pauseTimer);
+      window.quyYState.pauseTimer = null;
+    }
+    setDestHighlight('thap_bat_giac', `Quy Y Tháp ${fromIdx}/9: Nghỉ nhẹ (lượt ${nextRound}/${QUYY_ROUNDS_PER_TOWER})...`, '🙏');
+    window.quyYState.pauseTimer = setTimeout(() => {
+      window.quyYState.pauseTimer = null;
+      if(!window.quyYState || !window.quyYState.active || !playerMesh) return;
+      const nextSpot = sampleRandomTowerStop(
+        fromIdx,
+        { x: playerMesh.position.x, z: playerMesh.position.z },
+        0.36
+      );
+      if(!nextSpot){
+        setDestHighlight('thap_bat_giac', `Quy Y: Đảnh lễ tại Tháp ${fromIdx}/9 (Lượt ${nextRound}/${QUYY_ROUNDS_PER_TOWER})`, '🙏');
+        doLay();
+        return;
+      }
+      window.quyYState.repositioning = true;
+      window.quyYState.targetIdx = fromIdx;
+      autoNavWaypoints = [{ x: nextSpot.x, z: nextSpot.z }];
+      autoNavDestKey   = 'quy_y_step';
+      mainState        = 'auto_nav';
+      smartCam.manualMode        = false;
+      smartCam.userOverride      = false;
+      smartCam.statueArrivalView = null;
+      smartCam.forceCut          = false;
+      setDestHighlight('thap_bat_giac', `Quy Y Tháp ${fromIdx}/9: Dời bước (lượt ${nextRound}/${QUYY_ROUNDS_PER_TOWER})...`, '🙏');
+    }, pauseMs);
+    return;
+  }
+
+  // Đã viên mãn đủ 3 lượt đảnh lễ tại Tháp hiện tại -> lên đường sang Tháp kế tiếp (1 -> 9 -> về Tháp 1)
+  window.quyYState.bowsDoneAtTower = 0;
+  window.quyYState.repositioning = false;
+  const nextIdx = (fromIdx < 9) ? (fromIdx + 1) : 1;
+  window.quyYState.targetIdx = nextIdx;
+  window.quyYState.returningHome = (fromIdx === 9);
+
+  const destStop = window.quyYState.returningHome
+    ? (window.quyYState.returnStop1 || sampleRandomTowerStop(1))
+    : (window.quyYState.stops[nextIdx] || sampleRandomTowerStop(nextIdx));
+
+  const legPts = buildQuyYLegPath(fromIdx, nextIdx, destStop);
+  if(!legPts.length){
+    window.stopQuyY9Thap(true);
+    return;
+  }
+  autoNavWaypoints = legPts;
+  autoNavDestKey   = 'quy_y_step';
+  mainState        = 'auto_nav';
+  smartCam.manualMode        = false;
+  smartCam.userOverride      = false;
+  smartCam.statueArrivalView = null;
+  smartCam.forceCut          = false;
+
+  const statusTxt = window.quyYState.returningHome
+    ? 'Quy Y: Đang quay về Tháp 1...'
+    : `Quy Y (${fromIdx}/9): Đang sang Tháp ${nextIdx}...`;
+  setDestHighlight('thap_bat_giac', statusTxt, '🙏');
+  toast(`🙏 ${statusTxt}`, 2200);
+};
+
+window._onQuyYWalkArrived = function(){
+  if(!window.quyYState || !window.quyYState.active) return;
+
+  // Nếu vừa bước dời sang vị trí mới trong vòng 0.50m tại Tháp hiện tại -> gọi đúng nút Lạy Phật thuần túy (doLay)
+  if(window.quyYState.repositioning){
+    window.quyYState.repositioning = false;
+    const cur = window.quyYState.curIdx;
+    const roundNum = (window.quyYState.bowsDoneAtTower || 0) + 1;
+    setDestHighlight('thap_bat_giac', `Quy Y: Đảnh lễ tại Tháp ${cur}/9 (Lượt ${roundNum}/${QUYY_ROUNDS_PER_TOWER})`, '🙏');
+    doLay();
+    return;
+  }
+
+  if(window.quyYState.returningHome){
+    const s1 = window.quyYState.returnStop1 || getOctTowerFrontSpot(1);
+    if(s1 && playerMesh){
+      playerMesh.rotation.y = s1.rotY;
+    }
+    mainState = 'idle';
+    window.stopQuyY9Thap(true);
+    setDestHighlight('thap_bat_giac', 'Tháp 1', '🏛️');
+    toast('🙏 Viên mãn lễ Quy Y 9 Tháp Bát Giác — Đã quay về Tháp 1 an tọa!', 4200);
+    return;
+  }
+  const cur = window.quyYState.targetIdx;
+  window.quyYState.curIdx = cur;
+  window.quyYState.bowsDoneAtTower = 0;
+  setDestHighlight('thap_bat_giac', `Quy Y: Đảnh lễ tại Tháp ${cur}/9 (Lượt 1/${QUYY_ROUNDS_PER_TOWER})`, '🙏');
+  doLay();
+};
+
+window.doQuyY9Thap = function(){
+  if(!window.isAdminUser || !playerMesh) return;
+  if(window.quyYState.active){
+    if(mainState === 'auto_nav') stopAutoNav();
+    window.stopQuyY9Thap(false);
+    return;
+  }
+
+  // Dừng mọi trạng thái hiện tại trước khi bắt đầu nghi lễ Quy Y
+  touchTarget = null;
+  trinhPhapActive = false;
+  if(mainState === 'auto_nav') stopAutoNav();
+  if(mainState === 'kinh_hanh') stopKinhHanh();
+  if(mainState === 'sit' || mainState === 'glide') stopSit();
+  if(mainState === 'bow_seq') return;
+
+  // Khởi tạo bộ 9 điểm dừng chân ngẫu nhiên mới hoàn toàn (bán kính 0.50m quanh điểm chuẩn từng Tháp) + 1 điểm quay về Tháp 1 mới
+  const stops = {};
+  for(let i = 1; i <= 9; i++) stops[i] = sampleRandomTowerStop(i);
+  const s1 = stops[1];
+  if(!s1) return;
+
+  if(window.quyYState.pauseTimer){
+    clearTimeout(window.quyYState.pauseTimer);
+    window.quyYState.pauseTimer = null;
+  }
+  window.quyYState.active = true;
+  window.quyYState.curIdx = 1;
+  window.quyYState.targetIdx = 1;
+  window.quyYState.returningHome = false;
+  window.quyYState.repositioning = false;
+  window.quyYState.bowsDoneAtTower = 0;
+  window.quyYState.stops = stops;
+  window.quyYState.returnStop1 = sampleRandomTowerStop(1);
+
+  const btn = document.getElementById('b-quyy');
+  if(btn) btn.classList.add('active');
+
+  const distToS1 = Math.hypot(playerMesh.position.x - s1.x, playerMesh.position.z - s1.z);
+  if(distToS1 > 6.0){
+    // Nếu đang ở xa Tháp 1 -> đưa về đúng điểm dừng ngẫu nhiên (0.50m) của Tháp 1 rồi nhấn nút Lạy Phật thuần túy
+    floorY = 0.0;
+    playerMesh.position.set(s1.x, 0.0, s1.z);
+    playerMesh.rotation.y = s1.rotY;
+    smartCam.orbitAz = s1.orbitAz;
+    smartCam.forceCut = true;
+    setDestHighlight('thap_bat_giac', `Quy Y: Đảnh lễ tại Tháp 1/9 (Lượt 1/${QUYY_ROUNDS_PER_TOWER})`, '🙏');
+    toast('🙏 Khởi hành lễ Quy Y 9 Tháp Bát Giác (mỗi Tháp 3 lượt đảnh lễ · 1 → 9 → về Tháp 1)', 3200);
+    doLay();
+  } else if(distToS1 > 0.16){
+    // Đang đứng gần Tháp 1 -> bước nhẹ nhàng sang đúng điểm dừng ngẫu nhiên mới (trong 0.50m) rồi nhấn nút Lạy Phật
+    autoNavWaypoints = [{ x: s1.x, z: s1.z }];
+    autoNavDestKey   = 'quy_y_step';
+    mainState        = 'auto_nav';
+    smartCam.manualMode = false;
+    smartCam.userOverride = false;
+    setDestHighlight('thap_bat_giac', 'Quy Y: Vào vị trí Tháp 1/9...', '🙏');
+    toast('🙏 Khởi hành lễ Quy Y 9 Tháp Bát Giác (mỗi Tháp 3 lượt đảnh lễ · 1 → 9 → về Tháp 1)', 3200);
+  } else {
+    setDestHighlight('thap_bat_giac', `Quy Y: Đảnh lễ tại Tháp 1/9 (Lượt 1/${QUYY_ROUNDS_PER_TOWER})`, '🙏');
+    toast('🙏 Khởi hành lễ Quy Y 9 Tháp Bát Giác (mỗi Tháp 3 lượt đảnh lễ · 1 → 9 → về Tháp 1)', 3200);
+    doLay();
   }
 };
 
