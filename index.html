@@ -4050,87 +4050,121 @@ function buildWallsAndExterior(){
       cush.position.set(cx, 0.50, cz + oz); galGroup.add(cush);
     });
 
-    // 10. Hệ 34 khung tranh 9:16 tự động nạp ảnh từ folderName (1.jpg..34.jpg / .png / .webp / .jpeg) + gallery_config.js
-    const frameW = 0.65;
-    const frameH = 0.65 * (16 / 9);
-    const borderThick = 0.035;
+    // 10. Hệ 144 khung tranh 9:16 thu nhỏ (Phương án B: 16×4 Vách Lưng + 10×4 Vách Bắc + 10×4 Vách Nam = 144 khung/phòng)
+    // Dùng chung Geometry & Material cho toàn bộ khung + hàng đợi nạp ảnh nền nhẹ (tự nhận 1.jpg..144.jpg / .png / .webp / .jpeg + gallery_config.js)
+    const frameW = 0.34;
+    const frameH = 0.34 * (16 / 9); // ≈ 0.6044m (Chuẩn đứng 9:16)
+    const borderThick = 0.020;
+    const outerGeo     = new THREE.BoxGeometry(frameW + borderThick * 2, frameH + borderThick * 2, 0.030);
+    const goldGeo      = new THREE.BoxGeometry(frameW + 0.009, frameH + 0.009, 0.034);
+    const picGeo       = new THREE.PlaneGeometry(frameW, frameH);
     const frameWoodMat = new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.60 });
     const innerGoldMat = new THREE.MeshStandardMaterial({ color: 0xd8b548, roughness: 0.35, metalness: 0.70 });
+    const blankPicMat  = new THREE.MeshStandardMaterial({
+      color: 0xefeae0, roughness: 0.85, metalness: 0.0,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
 
-    function addFrame916East(id, x, y, z, rotY, idx){
+    if(!window._eastProbeState){
+      window._eastProbeState = { queue: [], active: 0, maxConc: 6, started: false };
+      window._pumpEastProbeQueue = function(){
+        const st = window._eastProbeState;
+        while(st.active < st.maxConc && st.queue.length > 0){
+          const job = st.queue.shift();
+          st.active++;
+          (function runJob(j, cIdx){
+            if(cIdx >= j.candidates.length){
+              st.active--;
+              window._pumpEastProbeQueue();
+              return;
+            }
+            const img = new Image();
+            img.onload = function(){
+              const tex = new THREE.Texture(img);
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.needsUpdate = true;
+              j.picMesh.material = new THREE.MeshStandardMaterial({
+                map: tex, color: 0xffffff, roughness: 0.45, metalness: 0.0,
+                polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+              });
+              st.active--;
+              window._pumpEastProbeQueue();
+            };
+            img.onerror = function(){
+              runJob(j, cIdx + 1);
+            };
+            img.src = j.candidates[cIdx];
+          })(job, 0);
+        }
+      };
+    }
+
+    function addFrame916East(id, x, y, z, rotY, num){
       const fGroup = new THREE.Group();
       fGroup.position.set(x, y, z);
       fGroup.rotation.y = rotY;
 
-      const outerBox = new THREE.Mesh(new THREE.BoxGeometry(frameW + borderThick * 2, frameH + borderThick * 2, 0.04), frameWoodMat);
-      outerBox.castShadow = true; fGroup.add(outerBox);
-      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(frameW + 0.012, frameH + 0.012, 0.044), innerGoldMat);
+      const outerBox = new THREE.Mesh(outerGeo, frameWoodMat);
+      fGroup.add(outerBox);
+      const goldTrim = new THREE.Mesh(goldGeo, innerGoldMat);
       fGroup.add(goldTrim);
 
-      const picMat = new THREE.MeshStandardMaterial({
-        color: 0xefeae0, roughness: 0.85, metalness: 0.0,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
-      });
-      const picMesh = new THREE.Mesh(new THREE.PlaneGeometry(frameW, frameH), picMat);
-      picMesh.position.z = 0.024;
+      const picMesh = new THREE.Mesh(picGeo, blankPicMat);
+      picMesh.position.z = 0.019;
       fGroup.add(picMesh);
 
       const candidates = [];
       const artConfig = (typeof window !== 'undefined' && configKey && window[configKey]) ? window[configKey] : {};
-      const customPath = artConfig[id];
+      const customPath = artConfig[id] || artConfig[num] || artConfig[String(num)];
       if(customPath && typeof customPath === 'string' && customPath.trim()){
         candidates.push(customPath.trim());
       }
-      const num = idx + 1;
-      const numPad = String(num).padStart(2, '0');
       candidates.push(`${folderName}/${num}.jpg`);
-      candidates.push(`${folderName}/${numPad}.jpg`);
+      if(num < 10) candidates.push(`${folderName}/0${num}.jpg`);
       candidates.push(`${folderName}/${num}.png`);
-      candidates.push(`${folderName}/${numPad}.png`);
       candidates.push(`${folderName}/${num}.webp`);
-      candidates.push(`${folderName}/${numPad}.webp`);
       candidates.push(`${folderName}/${num}.jpeg`);
-      candidates.push(`${folderName}/${numPad}.jpeg`);
-      candidates.push(`${folderName}/${id}.jpg`);
-      candidates.push(`${folderName}/${id}.png`);
 
-      function probeImage(cList, cIdx){
-        if(cIdx >= cList.length) return;
-        const testImg = new Image();
-        testImg.onload = function(){
-          const tex = new THREE.Texture(testImg);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.needsUpdate = true;
-          picMat.map = tex;
-          picMat.color.setHex(0xffffff);
-          picMat.roughness = 0.45;
-          picMat.needsUpdate = true;
-        };
-        testImg.onerror = function(){ probeImage(cList, cIdx + 1); };
-        testImg.src = cList[cIdx];
-      }
-      probeImage(candidates, 0);
+      window._eastProbeState.queue.push({ picMesh, candidates });
       galGroup.add(fGroup);
     }
 
-    const yTop = 2.65, yBot = 1.35;
-    // (A) Vách Lưng Đông (x = +36.68, nhìn về -X) -> 14 khung (1..14)
-    const backZOffsets = [-3.75, -2.50, -1.25, 0, 1.25, 2.50, 3.75];
-    backZOffsets.forEach((oz, colIdx) => {
-      addFrame916East(`lung_top_${colIdx + 1}`, 36.68, yTop, cz + oz, -Math.PI / 2, colIdx);
-      addFrame916East(`lung_bot_${colIdx + 1}`, 36.68, yBot, cz + oz, -Math.PI / 2, colIdx + 7);
+    // 4 tầng ngang cân đối giữa sàn (0.10m) và trần (3.72m): mép dưới 0.50m, mép trên 3.48m
+    const yRows = [3.16, 2.38, 1.60, 0.82];
+    let frameCounter = 1;
+
+    // (A) Vách Lưng Đông (x = +36.68, nhìn về -X) -> 16 cột × 4 tầng = 64 khung (1 .. 64)
+    const backColCount = 16;
+    const backStepZ = 0.57;
+    yRows.forEach((py, rIdx) => {
+      for(let c = 0; c < backColCount; c++){
+        const oz = (c - (backColCount - 1) / 2) * backStepZ;
+        addFrame916East(`lung_r${rIdx + 1}_${c + 1}`, 36.68, py, cz + oz, -Math.PI / 2, frameCounter++);
+      }
     });
-    // (B) Vách Bắc (z = zMin + 0.10, nhìn về +Z) -> 10 khung (15..24)
-    const xList = [31.40, 32.45, 33.50, 34.55, 35.60];
-    xList.forEach((px, colIdx) => {
-      addFrame916East(`trai_top_${colIdx + 1}`, px, yTop, zMin + 0.10, 0, colIdx + 14);
-      addFrame916East(`trai_bot_${colIdx + 1}`, px, yBot, zMin + 0.10, 0, colIdx + 19);
+
+    // (B) Vách Bắc (z = zMin + 0.10, nhìn về +Z) -> 10 cột × 4 tầng = 40 khung (65 .. 104)
+    const sideColCount = 10;
+    const sideStepX = 0.56;
+    yRows.forEach((py, rIdx) => {
+      for(let c = 0; c < sideColCount; c++){
+        const px = 33.50 + (c - (sideColCount - 1) / 2) * sideStepX;
+        addFrame916East(`trai_r${rIdx + 1}_${c + 1}`, px, py, zMin + 0.10, 0, frameCounter++);
+      }
     });
-    // (C) Vách Nam (z = zMax - 0.10, nhìn về -Z) -> 10 khung (25..34)
-    xList.forEach((px, colIdx) => {
-      addFrame916East(`phai_top_${colIdx + 1}`, px, yTop, zMax - 0.10, Math.PI, colIdx + 24);
-      addFrame916East(`phai_bot_${colIdx + 1}`, px, yBot, zMax - 0.10, Math.PI, colIdx + 29);
+
+    // (C) Vách Nam (z = zMax - 0.10, nhìn về -Z) -> 10 cột × 4 tầng = 40 khung (105 .. 144)
+    yRows.forEach((py, rIdx) => {
+      for(let c = 0; c < sideColCount; c++){
+        const px = 33.50 + (c - (sideColCount - 1) / 2) * sideStepX;
+        addFrame916East(`phai_r${rIdx + 1}_${c + 1}`, px, py, zMax - 0.10, Math.PI, frameCounter++);
+      }
     });
+
+    if(!window._eastProbeState.started){
+      window._eastProbeState.started = true;
+      setTimeout(() => { window._pumpEastProbeQueue(); }, 600);
+    }
 
     g.add(galGroup);
   }
