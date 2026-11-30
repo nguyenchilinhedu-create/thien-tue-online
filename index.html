@@ -983,7 +983,7 @@ function stopSit(){
 // → Nhân vật nhấc chân nâng cao độ ngay khi mép chân vừa chạm bồ đoàn hoặc bậc cấp, không bao giờ bị "lũi ngang"
 const _FOOT_OFFSETS = [[0,0], [0.22,0], [-0.22,0], [0,0.22], [0,-0.22]];
 function updateFloorY(x, z, dt){
-  const inOctTower = (Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.some(t => Math.hypot(x - t.cx, z - t.cz) <= t.R + 0.6));
+  const inOctTower = (Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.some(t => t && t.visible !== false && Math.hypot(x - t.cx, z - t.cz) <= t.R + 0.6));
   let tgt = inOctTower ? -11.5 : 0;
 
   // 0. Nền Thượng Điện (Chánh Điện Đại Thiền Đường) cao HALL_FLOOR_Y = 0.45m
@@ -2117,6 +2117,38 @@ function buildWallsAndExterior(){
   grassPlane.receiveShadow = true;
   g.add(grassPlane);
   sceneFloorMeshes.push(grassPlane);
+
+  // Nắp cỏ bát giác đậy kín từng miệng hố Tháp khi Tháp đang ẩn ở xa (>= 35m) để bãi cỏ phẳng xanh 100%, không bị hố đen
+  window._octGrassCaps = {};
+  for(const tCfg of window.OCT_TOWER_CONFIGS){
+    const capShape = new THREE.Shape();
+    const hCx = tCfg.cx, hCz = tCfg.cz, hR = (tCfg.R || 7.80) - 0.04, hRot = tCfg.rotY || 0;
+    const cosR = Math.cos(hRot), sinR = Math.sin(hRot);
+    for(let k = 0; k < 8; k++){
+      const ang = (k + 0.5) * (Math.PI / 4);
+      const lx = Math.cos(ang) * hR;
+      const lz = Math.sin(ang) * hR;
+      const wx = hCx + lx * cosR + lz * sinR;
+      const wz = hCz - lx * sinR + lz * cosR;
+      if(k === 0) capShape.moveTo(wx, -wz);
+      else capShape.lineTo(wx, -wz);
+    }
+    capShape.closePath();
+    const capGeo = new THREE.ShapeGeometry(capShape);
+    const cPos = capGeo.attributes.position;
+    const cUV  = capGeo.attributes.uv;
+    for(let i = 0; i < cPos.count; i++){
+      cUV.setXY(i, (cPos.getX(i) + 280) / 560, (cPos.getY(i) + 280) / 560);
+    }
+    cUV.needsUpdate = true;
+    const capMesh = new THREE.Mesh(capGeo, grassPlane.material);
+    capMesh.rotation.x = -Math.PI / 2;
+    capMesh.position.y = -0.039;
+    capMesh.receiveShadow = true;
+    capMesh.visible = true; // Ban đầu ẩn Tháp nên đậy nắp cỏ phẳng tự nhiên
+    g.add(capMesh);
+    window._octGrassCaps[tCfg.id] = capMesh;
+  }
 
   // Sân gạch tàu Nội Tự trước Chánh Điện (cắt gọn trong phạm vi tường Nội Tự: x ∈ [-13.35, +13.35], z ∈ [9.45, 22.35])
   const brickCourt = new THREE.Mesh(
@@ -5083,6 +5115,8 @@ function buildWallsAndExterior(){
 
     return {
       id: OCT_ID,
+      group: octGrp,
+      visible: true,
       cx: OCT_CX, cz: OCT_CZ, rotY: OCT_ROT, R: OCT_R, apothem,
       yF9: Y_F9, yF8: Y_F8, yF7: Y_F7, yF6: Y_F6, yF5: Y_F5, yF4: Y_F4, yF3: Y_F3, yF2: Y_F2, yGF: Y_GF, yB1: Y_B1, yB2: Y_B2, yB3: Y_B3,
       colVerts,
@@ -5093,9 +5127,57 @@ function buildWallsAndExterior(){
   }
   window.createOctagonalTowerBlock = createOctagonalTowerBlock;
 
-  // Khởi tạo tự động toàn bộ các Tòa Nhà Bát Giác trong window.OCT_TOWER_CONFIGS
-  window.OCT_TOWERS = window.OCT_TOWER_CONFIGS.map(cfg => createOctagonalTowerBlock(cfg));
-  window.OCT_TOWER  = window.OCT_TOWERS[0] || null;
+  // Tải lười theo khoảng cách (Lazy Streaming < 13.5m / Ẩn > 15.5m):
+  // Lúc mở web KHÔNG dựng sẵn 9 Tháp -> khởi động cực nhanh, nhẹ GPU; chỉ khi người chơi lại gần < 13.5m mới dựng & hiện đầy đủ Tháp đó!
+  window.OCT_TOWERS = [];
+  window.OCT_TOWER  = null;
+  window._octTowerSlots = window.OCT_TOWER_CONFIGS.map(cfg => ({ cfg, tower: null, visible: false }));
+
+  window.updateOctTowerProximityStreaming = function(){
+    if(!Array.isArray(window._octTowerSlots)) return;
+    const refPos = (typeof playerMesh !== 'undefined' && playerMesh)
+      ? playerMesh.position
+      : (typeof cam !== 'undefined' && cam ? cam.position : null);
+    if(!refPos) return;
+
+    const SHOW_DIST = 13.5;
+    const HIDE_DIST = 15.5; // Đệm 2m tránh nhấp nháy tại ranh giới 13.5m
+    const rx = refPos.x, rz = refPos.z;
+
+    for(let i = 0; i < window._octTowerSlots.length; i++){
+      const slot = window._octTowerSlots[i];
+      const cfg  = slot.cfg;
+      const dist = Math.hypot(rx - cfg.cx, rz - cfg.cz);
+
+      if(dist < SHOW_DIST){
+        if(!slot.tower){
+          slot.tower = createOctagonalTowerBlock(cfg);
+          window.OCT_TOWERS.push(slot.tower);
+          if(i === 0) window.OCT_TOWER = slot.tower;
+          if(typeof window.spawnMonksForOctTower === 'function'){
+            window.spawnMonksForOctTower(slot.tower);
+          }
+        }
+        if(!slot.visible){
+          slot.visible = true;
+          slot.tower.visible = true;
+          if(slot.tower.group) slot.tower.group.visible = true;
+          if(slot.tower.monkGroup) slot.tower.monkGroup.visible = true;
+          const cap = window._octGrassCaps && window._octGrassCaps[cfg.id];
+          if(cap) cap.visible = false;
+        }
+      } else if(dist > HIDE_DIST){
+        if(slot.tower && slot.visible){
+          slot.visible = false;
+          slot.tower.visible = false;
+          if(slot.tower.group) slot.tower.group.visible = false;
+          if(slot.tower.monkGroup) slot.tower.monkGroup.visible = false;
+          const cap = window._octGrassCaps && window._octGrassCaps[cfg.id];
+          if(cap) cap.visible = true;
+        }
+      }
+    }
+  };
 
   // ── 8. HỒ SEN THẢ HOA ĐĂNG & ĐƯỜNG ĐÁ VÒNG CUNG LIỀN KHỐI ÔM QUANH BỜ HỒ (x = -15.5, z = 27.0) ──
   {
@@ -8571,6 +8653,9 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
   playerMesh.add(makeLabel(window._pdName || 'Phật Tử', true));
   scene.add(playerMesh);
   window.playerMesh = playerMesh;
+  if(typeof window.updateOctTowerProximityStreaming === 'function'){
+    window.updateOctTowerProximityStreaming();
+  }
 
   playerSitSkirt = createSitRobeSkirt(gender);
   scene.add(playerSitSkirt);
@@ -8634,22 +8719,31 @@ function spawnGhosts(){
     suHoPhapObj = { m: hpMesh, lbl: hpLbl, baseY: hpBaseY };
   }
 
-  // 1B-2. Khởi tạo tự động toàn bộ các vị Sư Thiền cho MỌI Tòa Nhà Bát Giác trong window.OCT_TOWERS
+  // 1B-2. Hàm tải lười 9 vị Sư Thiền cho từng Tòa Nhà Bát Giác (gắn vào oct.monkGroup để bật/ẩn đồng bộ theo khoảng cách < 35m)
+  window.spawnMonksForOctTower = function(oct){
+    if(!glbSuPhu || !oct || !Array.isArray(oct.monks) || oct.monksSpawned) return;
+    oct.monksSpawned = true;
+    const mGrp = new THREE.Group();
+    mGrp.name = `${oct.id}_monks`;
+    mGrp.visible = (oct.visible !== false);
+    for(const mk of oct.monks){
+      if(!mk.pos || window[mk.key]) continue;
+      const mMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
+      mMesh.rotation.order = 'YXZ';
+      mMesh.position.set(mk.pos.x, mk.pos.y, mk.pos.z);
+      mMesh.rotation.y = mk.pos.rotY;
+      mMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+      const mLbl = makeLabel(mk.name, false, true);
+      mMesh.add(mLbl);
+      mGrp.add(mMesh);
+      window[mk.key] = { m: mMesh, lbl: mLbl, baseY: mk.pos.y };
+    }
+    scene.add(mGrp);
+    oct.monkGroup = mGrp;
+  };
   if(glbSuPhu && Array.isArray(window.OCT_TOWERS)){
     for(const oct of window.OCT_TOWERS){
-      if(!Array.isArray(oct.monks)) continue;
-      for(const mk of oct.monks){
-        if(!mk.pos || window[mk.key]) continue;
-        const mMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
-        mMesh.rotation.order = 'YXZ';
-        mMesh.position.set(mk.pos.x, mk.pos.y, mk.pos.z);
-        mMesh.rotation.y = mk.pos.rotY;
-        mMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
-        const mLbl = makeLabel(mk.name, false, true);
-        mMesh.add(mLbl);
-        scene.add(mMesh);
-        window[mk.key] = { m: mMesh, lbl: mLbl, baseY: mk.pos.y };
-      }
+      window.spawnMonksForOctTower(oct);
     }
   }
 
@@ -9401,6 +9495,7 @@ function canMoveTo(nx, nz){
     const pxCur = (typeof playerMesh !== 'undefined' && playerMesh) ? playerMesh.position.x : nx;
     const pzCur = (typeof playerMesh !== 'undefined' && playerMesh) ? playerMesh.position.z : nz;
     for(const oct of window.OCT_TOWERS){
+      if(!oct || oct.visible === false) continue;
       const dxO = nx - oct.cx, dzO = nz - oct.cz;
       const distO = Math.hypot(dxO, dzO);
       const curInThisTower = (Math.hypot(pxCur - oct.cx, pzCur - oct.cz) <= oct.R + 1.2);
@@ -9497,7 +9592,7 @@ function canMoveTo(nx, nz){
     }
     // Rào chắn an toàn 2 bên lan can đường bậc thang vòng quanh Núi Chí Linh (nz <= -28.0) & Khu 3 Phòng sườn núi:
     // (Bỏ qua nếu đang đứng trong phạm vi bất kỳ Tòa Nhà Bát Giác nào đặt phía sau chùa như Tòa Bát Thức x=51.73, z=-28.00)
-    const inAnyOctTowerArea = (Array.isArray(window.OCT_TOWERS) && window.OCT_TOWERS.some(t => Math.hypot(nx - t.cx, nz - t.cz) <= t.R + 1.8));
+    const inAnyOctTowerArea = (Array.isArray(window.OCT_TOWER_CONFIGS) && window.OCT_TOWER_CONFIGS.some(t => Math.hypot(nx - t.cx, nz - t.cz) <= (t.R || 7.80) + 1.8));
     if(nz <= -28.0 && nz >= -125.0 && !inAnyOctTowerArea){
       // (A) Khu 3 Phòng sườn núi (Coaching · Đào Tạo · Thư Giãn, x ∈ [-7.25, +11.15], z ∈ [-41.15, -34.25])
       const inHillRoomsArea = (nx >= -7.25 && nx <= 11.15 && nz >= -41.15 && nz <= -34.25);
@@ -10919,6 +11014,9 @@ function goToDestination(destKey){
   smartCam.statueArrivalView = null;
   smartCam.trail             = [{ x: resolvedGoal.x, z: resolvedGoal.z, y: floorY }];
   smartCam.forceCut          = true;
+  if(typeof window.updateOctTowerProximityStreaming === 'function'){
+    window.updateOctTowerProximityStreaming();
+  }
 
   lastZoneState.key = destKey;
   setDestHighlight(destKey);
@@ -13425,6 +13523,9 @@ function loop(){
     updatePlayerSitSkirt();
     animGhosts(dt);
     updateLiveMeditationCount();
+    if(typeof window.updateOctTowerProximityStreaming === 'function'){
+      window.updateOctTowerProximityStreaming();
+    }
   }
   updateTempleBirds(dt);
 
@@ -13944,6 +14045,9 @@ window.teleportToOctTower = function(idx){
   smartCam.curHeight = 1.65;
   smartCam.trail = [{ x: spot.x, z: spot.z, y: spot.y }];
   smartCam.forceCut = true;
+  if(typeof window.updateOctTowerProximityStreaming === 'function'){
+    window.updateOctTowerProximityStreaming();
+  }
 
   const wrap = document.getElementById('hud-temple-wrap');
   if(wrap) wrap.classList.remove('open');
