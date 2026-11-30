@@ -3806,6 +3806,13 @@ function buildWallsAndExterior(){
     const baseFloorY  = 0.10;
 
     // Đo kích thước chuẩn của glbPhatGacChuong 1 lần để đặt 44 tượng Phật vừa khít từng bậc kệ
+    // Tối ưu GPU: gom 45 tôn tượng vào nhóm riêng (tắt castShadow cho tượng nhỏ 36cm + chỉ hiển thị khi đứng gần < 20m)
+    const statueModelsGroup = new THREE.Group();
+    statueModelsGroup.name = 'phapChu45StatuesGroup';
+    statueModelsGroup.visible = false;
+    libGroup.add(statueModelsGroup);
+    window._phapChuStand = { group: statueModelsGroup, cx: 34.8, cz: cz, visible: false };
+
     let budScale = 0.24, budOffY = 0;
     if(glbPhatGacChuong){
       const tmpBox = new THREE.Box3().setFromObject(glbPhatGacChuong);
@@ -3824,7 +3831,7 @@ function buildWallsAndExterior(){
 
       const block = new THREE.Mesh(new THREE.BoxGeometry(tierDepth, stepH, tierW), standWoodMat);
       block.position.set(tierFront + tierDepth / 2, shelfTopY - stepH / 2, cz);
-      block.castShadow = true;
+      block.castShadow = false;
       block.receiveShadow = true;
       libGroup.add(block);
 
@@ -3844,11 +3851,11 @@ function buildWallsAndExterior(){
           stClone.position.set(statueX, shelfTopY + budOffY, statueZ);
           stClone.traverse(n => {
             if(n.isMesh){
-              n.castShadow = true;
-              n.receiveShadow = true;
+              n.castShadow = false;
+              n.receiveShadow = false;
             }
           });
-          libGroup.add(stClone);
+          statueModelsGroup.add(stClone);
         }
       }
     }
@@ -3862,7 +3869,7 @@ function buildWallsAndExterior(){
 
     const block9 = new THREE.Mesh(new THREE.BoxGeometry(tier9Depth, stepH, tier9W), standWoodMat);
     block9.position.set(tier9X, tier9TopY - stepH / 2, cz);
-    block9.castShadow = true;
+    block9.castShadow = false;
     block9.receiveShadow = true;
     libGroup.add(block9);
 
@@ -3872,11 +3879,11 @@ function buildWallsAndExterior(){
 
     // Đài ngồi 3 cấp đá tam cấp thu nhỏ y hệt Đại Tượng Bác Hồ ngoài Quảng trường
     const mp1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.065, 0.96), stoneGreyMat);
-    mp1.position.set(tier9X, tier9TopY + 0.0325, cz); mp1.castShadow = true; mp1.receiveShadow = true; libGroup.add(mp1);
+    mp1.position.set(tier9X, tier9TopY + 0.0325, cz); mp1.receiveShadow = true; libGroup.add(mp1);
     const mp2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.80), stoneLightMat);
-    mp2.position.set(tier9X, tier9TopY + 0.065 + 0.0325, cz); mp2.castShadow = true; mp2.receiveShadow = true; libGroup.add(mp2);
+    mp2.position.set(tier9X, tier9TopY + 0.065 + 0.0325, cz); mp2.receiveShadow = true; libGroup.add(mp2);
     const mp3 = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.055, 0.66), stoneGreyMat);
-    mp3.position.set(tier9X, tier9TopY + 0.130 + 0.0275, cz); mp3.castShadow = true; mp3.receiveShadow = true; libGroup.add(mp3);
+    mp3.position.set(tier9X, tier9TopY + 0.130 + 0.0275, cz); mp3.receiveShadow = true; libGroup.add(mp3);
     const pedTopY = tier9TopY + 0.185; // 2.445
 
     if(glbBacHo){
@@ -3889,9 +3896,9 @@ function buildWallsAndExterior(){
       bhClone.rotation.y = -Math.PI / 2; // Quay mặt về phía Tây (-X) nhìn ra cửa
       bhClone.position.set(tier9X, pedTopY + bhOffY, cz);
       bhClone.traverse(n => {
-        if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; }
+        if(n.isMesh){ n.castShadow = false; n.receiveShadow = false; }
       });
-      libGroup.add(bhClone);
+      statueModelsGroup.add(bhClone);
     }
 
     // 9. Hệ thống đèn Spotlight rọi ấm tôn nghiêm vào Kệ Tượng 9 tầng & 3 bức tranh Tre Việt Nam
@@ -4051,22 +4058,26 @@ function buildWallsAndExterior(){
     });
 
     // 10. Hệ 144 khung tranh 9:16 thu nhỏ (Phương án B: 16×4 Vách Lưng + 10×4 Vách Bắc + 10×4 Vách Nam = 144 khung/phòng)
-    // Dùng chung Geometry & Material cho toàn bộ khung + hàng đợi nạp ảnh nền nhẹ (tự nhận 1.jpg..144.jpg / .png / .webp / .jpeg + gallery_config.js)
+    // Tối ưu cực mạnh VRAM & FPS:
+    // - Tự nén ảnh về 270×480 trên Canvas + tắt mipmap thừa -> giảm ~21 lần VRAM (0.5 MB/ảnh thay vì 11 MB/ảnh!)
+    // - Dùng MeshBasicMaterial cho mặt ảnh (sáng tươi rõ nét + 0 tốn shader đèn PBR) và MeshLambertMaterial cho khung gỗ
+    // - Tải lười từng phòng khi người chơi lại gần < 24m + ẩn khung khi đứng xa > 32m
     const frameW = 0.34;
     const frameH = 0.34 * (16 / 9); // ≈ 0.6044m (Chuẩn đứng 9:16)
     const borderThick = 0.020;
     const outerGeo     = new THREE.BoxGeometry(frameW + borderThick * 2, frameH + borderThick * 2, 0.030);
     const goldGeo      = new THREE.BoxGeometry(frameW + 0.009, frameH + 0.009, 0.034);
     const picGeo       = new THREE.PlaneGeometry(frameW, frameH);
-    const frameWoodMat = new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.60 });
-    const innerGoldMat = new THREE.MeshStandardMaterial({ color: 0xd8b548, roughness: 0.35, metalness: 0.70 });
-    const blankPicMat  = new THREE.MeshStandardMaterial({
-      color: 0xefeae0, roughness: 0.85, metalness: 0.0,
+    const frameWoodMat = new THREE.MeshLambertMaterial({ color: 0x181412 });
+    const innerGoldMat = new THREE.MeshLambertMaterial({ color: 0xc9a33d });
+    const blankPicMat  = new THREE.MeshBasicMaterial({
+      color: 0xe6dfd3,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
     });
 
     if(!window._eastProbeState){
-      window._eastProbeState = { queue: [], active: 0, maxConc: 6, started: false };
+      window._eastProbeState = { queue: [], active: 0, maxConc: 6 };
+      window._eastGalleryRooms = [];
       window._pumpEastProbeQueue = function(){
         const st = window._eastProbeState;
         while(st.active < st.maxConc && st.queue.length > 0){
@@ -4080,11 +4091,21 @@ function buildWallsAndExterior(){
             }
             const img = new Image();
             img.onload = function(){
-              const tex = new THREE.Texture(img);
+              // Nén ảnh xuống đúng 270×480 trên Canvas để tiết kiệm ~21 lần VRAM mà vẫn nét căng trên khung 34×60cm
+              const maxW = 270, maxH = 480;
+              const cvs = document.createElement('canvas');
+              cvs.width = maxW;
+              cvs.height = maxH;
+              const ctx = cvs.getContext('2d');
+              ctx.drawImage(img, 0, 0, maxW, maxH);
+              const tex = new THREE.CanvasTexture(cvs);
               tex.colorSpace = THREE.SRGBColorSpace;
+              tex.generateMipmaps = false;
+              tex.minFilter = THREE.LinearFilter;
+              tex.magFilter = THREE.LinearFilter;
               tex.needsUpdate = true;
-              j.picMesh.material = new THREE.MeshStandardMaterial({
-                map: tex, color: 0xffffff, roughness: 0.45, metalness: 0.0,
+              j.picMesh.material = new THREE.MeshBasicMaterial({
+                map: tex, color: 0xffffff,
                 polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
               });
               st.active--;
@@ -4098,6 +4119,11 @@ function buildWallsAndExterior(){
         }
       };
     }
+
+    const framesGroup = new THREE.Group();
+    framesGroup.name = `${name}_frames`;
+    galGroup.add(framesGroup);
+    const roomJobs = [];
 
     function addFrame916East(id, x, y, z, rotY, num){
       const fGroup = new THREE.Group();
@@ -4125,8 +4151,8 @@ function buildWallsAndExterior(){
       candidates.push(`${folderName}/${num}.webp`);
       candidates.push(`${folderName}/${num}.jpeg`);
 
-      window._eastProbeState.queue.push({ picMesh, candidates });
-      galGroup.add(fGroup);
+      roomJobs.push({ picMesh, candidates });
+      framesGroup.add(fGroup);
     }
 
     // 4 tầng ngang cân đối giữa sàn (0.10m) và trần (3.72m): mép dưới 0.50m, mép trên 3.48m
@@ -4161,10 +4187,13 @@ function buildWallsAndExterior(){
       }
     });
 
-    if(!window._eastProbeState.started){
-      window._eastProbeState.started = true;
-      setTimeout(() => { window._pumpEastProbeQueue(); }, 600);
-    }
+    window._eastGalleryRooms.push({
+      cx: cx,
+      cz: cz,
+      framesGroup: framesGroup,
+      jobs: roomJobs,
+      loaded: false
+    });
 
     g.add(galGroup);
   }
@@ -5209,6 +5238,63 @@ function buildWallsAndExterior(){
           const cap = window._octGrassCaps && window._octGrassCaps[cfg.id];
           if(cap) cap.visible = true;
         }
+      }
+    }
+
+    // ── TỐI ƯU GPU (2): Ẩn/hiện khối 45 tôn tượng trong Thư Viện Pháp Chủ (< 20m hiện / > 23m ẩn) ──
+    if(window._phapChuStand && window._phapChuStand.group){
+      const ps = window._phapChuStand;
+      const dStand = Math.hypot(rx - ps.cx, rz - ps.cz);
+      if(dStand < 20.0 && !ps.visible){
+        ps.visible = true;
+        ps.group.visible = true;
+      } else if(dStand > 23.0 && ps.visible){
+        ps.visible = false;
+        ps.group.visible = false;
+      }
+    }
+
+    // ── TỐI ƯU GPU (1): Tải lười ảnh 270×480 (< 26m) & ẩn 144 khung tranh/phòng ở xa (> 32m) ──
+    if(Array.isArray(window._eastGalleryRooms)){
+      let queuedAny = false;
+      for(let i = 0; i < window._eastGalleryRooms.length; i++){
+        const rm = window._eastGalleryRooms[i];
+        const dRm = Math.hypot(rx - rm.cx, rz - rm.cz);
+        if(dRm < 26.0 && !rm.loaded){
+          rm.loaded = true;
+          if(window._eastProbeState && Array.isArray(rm.jobs)){
+            for(let k = 0; k < rm.jobs.length; k++) window._eastProbeState.queue.push(rm.jobs[k]);
+            rm.jobs = null;
+            queuedAny = true;
+          }
+        }
+        if(rm.framesGroup){
+          if(dRm < 28.0 && !rm.framesGroup.visible) rm.framesGroup.visible = true;
+          else if(dRm > 32.0 && rm.framesGroup.visible) rm.framesGroup.visible = false;
+        }
+      }
+      if(queuedAny && typeof window._pumpEastProbeQueue === 'function'){
+        window._pumpEastProbeQueue();
+      }
+    }
+
+    // ── TỐI ƯU GPU (3): Tắt đèn PointLight nội thất & tượng ở xa camera (> 26m) để giảm tải shader ──
+    if(typeof lightingSystem !== 'undefined' && Array.isArray(lightingSystem.statueLights)){
+      const camRef = (typeof cam !== 'undefined' && cam) ? cam.position : refPos;
+      if(!window._lightCullTmpV) window._lightCullTmpV = new THREE.Vector3();
+      const tmpV = window._lightCullTmpV;
+      for(let i = 0; i < lightingSystem.statueLights.length; i++){
+        const pl = lightingSystem.statueLights[i];
+        if(!pl) continue;
+        if(pl.userData._wx === undefined){
+          pl.updateWorldMatrix(true, false);
+          pl.getWorldPosition(tmpV);
+          pl.userData._wx = tmpV.x;
+          pl.userData._wz = tmpV.z;
+        }
+        const dL = Math.hypot(camRef.x - pl.userData._wx, camRef.z - pl.userData._wz);
+        const wantVis = (dL < 26.0);
+        if(pl.visible !== wantVis) pl.visible = wantVis;
       }
     }
   };
