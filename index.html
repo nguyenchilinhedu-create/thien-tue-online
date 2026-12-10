@@ -2200,6 +2200,8 @@ function buildWallsAndExterior(){
   addStoneRect(-29.80, -27.20,  7.00, 11.20); // Nhánh Bắc đường Kinh Hành Tây nối vào Quảng trường Trái
   addStoneRect(-30.30, -29.80,  0.40, 41.50); // Thềm đá kết nối 4 gian phòng (Thư Viện & 3 Phòng Triển Lãm Pháp Bảo) sang sân đá
   addStoneRect( 29.80,  30.30,  0.40, 41.50); // Thềm đá kết nối 4 gian phòng dãy Đông (Thư Viện Pháp Chủ & 3 Phòng Triển Lãm Tâm Linh) sang sân đá
+  addStoneRect( 62.20,  64.45, -5.80, 25.00); // Sân thềm đá mặt tiền 3 gian Nhà Thờ Gia Tiên (Tri Ân · Nhà Thờ Gia Tiên · Hộ Pháp)
+  addStoneRect( 49.50,  62.30,  7.91, 11.31); // Lối đá chính nối Đường mòn Đông (x = 49.5) thẳng vào Nhà Thờ Gia Tiên (z = 9.61)
   addStoneRect(-23.60, -20.40,  7.00, 11.20); // Lối vào chính Quảng trường Phật Hoàng từ trục ngang
   addStoneRect(-12.00,  -9.60,  2.60, 11.20); // Hành lang dọc bên hông Trái Chánh Điện
   addStoneRect( -5.80,  -3.60, 10.53, 11.20); // Lối đá từ chân Bậc Tam Cấp Cửa Tả ra trục ngang
@@ -4225,6 +4227,300 @@ function buildWallsAndExterior(){
     configKey: 'GALLERY_CHINHTRI_ARTWORKS'
   });
 
+  // ── 6C-1C. NHÀ THỜ GIA TIÊN — 3 GIAN LIỀN KỀ PHÍA ĐÔNG ĐƯỜNG MÒN (x ∈ [64.40, 71.00], TÂM z = 9.61) ──
+  // Kiến trúc 3 gian nhà kính đồng bộ Thư Viện Pháp Bảo, mặt tiền mở quay về Tây (-X), 3 cụm bảng hiệu:
+  //   - Gian Trái (Bắc, cz = -0.66):  TRI ÂN             (thấp hơn gian giữa: y = 3.50m) -> Khung #13 .. #24
+  //   - Gian Giữa (Tâm, cz = +9.61):  NHÀ THỜ GIA TIÊN   (cao & lớn hơn 2 bên: y = 3.96m) -> Khung #1  .. #12
+  //   - Gian Phải (Nam, cz = +19.88): HỘ PHÁP            (thấp hơn gian giữa: y = 3.50m) -> Khung #25 .. #36
+  // Phương án 1: 12 khung tranh lớn / gian × 3 gian = 36 khung (1.43m × 3.10m, chuẩn tỷ lệ 1290×2796 của ảnh ghép Nhom_01_iPhone.jpg)
+  // Tự động nạp ảnh từ thư mục "Tranh Ho Phap/" (Nhom_01_iPhone.jpg .. Nhom_36_iPhone.jpg hoặc 1.jpg .. 36.jpg) với tải lười & nén nét 512×1110!
+  function buildNhaThoGiaTien(){
+    const gtRoot = new THREE.Group();
+    gtRoot.name = 'nhaThoGiaTienComplex';
+
+    const cx = 67.70;
+    const fx = 64.40; // Mặt tiền mở quay về Tây (-X)
+    const bx = 71.00; // Vách Lưng phía Đông (+X)
+    const wX = 6.60;
+    const lZ = 10.00;
+    const hY = 3.80;
+
+    // Vật liệu & Geometry dùng chung cho cả 3 gian (nhẹ GPU tối đa)
+    const frameMat       = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+    const woodFloorMat   = new THREE.MeshStandardMaterial({ color: 0x724928, roughness: 0.42, metalness: 0.05 });
+    const woodCeilMat    = new THREE.MeshLambertMaterial({ color: 0x3d2c20 });
+    const outerWallMat   = new THREE.MeshLambertMaterial({ color: 0x262320 });
+    const galleryWallMat = new THREE.MeshLambertMaterial({ color: 0xe8e2d5 });
+    const plinthMat      = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const cornerColMat   = new THREE.MeshLambertMaterial({ color: 0x161413 });
+    const trimBaseMat    = new THREE.MeshLambertMaterial({ color: 0x1f1a16 });
+    const gtGoldMat      = new THREE.MeshLambertMaterial({ color: 0xd4af37 });
+    const gtWoodDarkMat  = new THREE.MeshLambertMaterial({ color: 0x241810 });
+    const benchMat       = new THREE.MeshLambertMaterial({ color: 0x3a2416 });
+    const cushionMat     = new THREE.MeshLambertMaterial({ color: 0x9a7b56 });
+
+    // Kích thước khung tranh lớn chuẩn tỷ lệ ảnh ghép 1290×2796 (1 : 2.167): 1.43m × 3.10m
+    const frameH = 3.10;
+    const frameW = frameH * (1290 / 2796); // ≈ 1.4302m
+    const borderThick = 0.040;
+    const outerGeo = new THREE.BoxGeometry(frameW + borderThick * 2, frameH + borderThick * 2, 0.042);
+    const goldGeo  = new THREE.BoxGeometry(frameW + 0.014, frameH + 0.014, 0.046);
+    const picGeo   = new THREE.PlaneGeometry(frameW, frameH);
+    const frameWoodMat = new THREE.MeshLambertMaterial({ color: 0x181412 });
+    const innerGoldMat = new THREE.MeshLambertMaterial({ color: 0xc9a33d });
+    const blankPicMat  = new THREE.MeshBasicMaterial({
+      color: 0xe6dfd3,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+
+    if(!window._giaTienProbeState){
+      window._giaTienProbeState = { queue: [], active: 0, maxConc: 4 };
+      window._giaTienRooms = [];
+      window._pumpGiaTienProbeQueue = function(){
+        const st = window._giaTienProbeState;
+        while(st.active < st.maxConc && st.queue.length > 0){
+          const job = st.queue.shift();
+          st.active++;
+          (function runJob(j, cIdx){
+            if(cIdx >= j.candidates.length){
+              st.active--;
+              window._pumpGiaTienProbeQueue();
+              return;
+            }
+            const img = new Image();
+            img.onload = function(){
+              // Nén nét 512×1110 (giữ nguyên tỷ lệ 1290×2796 -> nhìn rõ từng chân dung nhỏ bên trong, chỉ ~2.2 MB VRAM/bức!)
+              const maxW = 512, maxH = 1110;
+              const cvs = document.createElement('canvas');
+              cvs.width = maxW;
+              cvs.height = maxH;
+              const ctx = cvs.getContext('2d');
+              ctx.fillStyle = '#0e0e0e';
+              ctx.fillRect(0, 0, maxW, maxH);
+              ctx.drawImage(img, 0, 0, maxW, maxH);
+              const tex = new THREE.CanvasTexture(cvs);
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.generateMipmaps = false;
+              tex.minFilter = THREE.LinearFilter;
+              tex.magFilter = THREE.LinearFilter;
+              tex.needsUpdate = true;
+              j.picMesh.material = new THREE.MeshBasicMaterial({
+                map: tex, color: 0xffffff,
+                polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+              });
+              st.active--;
+              window._pumpGiaTienProbeQueue();
+            };
+            img.onerror = function(){
+              runJob(j, cIdx + 1);
+            };
+            img.src = j.candidates[cIdx];
+          })(job, 0);
+        }
+      };
+    }
+
+    const folderUrl = 'Tranh%20Ho%20Phap';
+    // Thứ tự ưu tiên nạp ảnh: Gian Giữa (#1..#12) -> Gian Trái TRI ÂN (#13..#24) -> Gian Phải HỘ PHÁP (#25..#36)
+    const bays = [
+      { id: 'giatien_center', cz:  9.61, title: 'NHÀ THỜ GIA TIÊN', isCenter: true,  startNum: 1  },
+      { id: 'giatien_left',   cz: -0.66, title: 'TRI ÂN',           isCenter: false, startNum: 13 },
+      { id: 'giatien_right',  cz: 19.88, title: 'HỘ PHÁP',          isCenter: false, startNum: 25 }
+    ];
+
+    bays.forEach(bay => {
+      const bayGroup = new THREE.Group();
+      bayGroup.name = bay.id;
+      const cz = bay.cz;
+      const zMin = cz - lZ / 2;
+      const zMax = cz + lZ / 2;
+
+      // 1. Bệ móng đá & Sàn gỗ nội thất
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.2, 0.08, lZ + 0.2), plinthMat);
+      plinth.position.set(cx, 0.04, cz); plinth.receiveShadow = true; bayGroup.add(plinth);
+      const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(wX - 0.04, 0.04, lZ - 0.04), woodFloorMat);
+      floorMesh.position.set(cx, 0.08, cz); floorMesh.receiveShadow = true; bayGroup.add(floorMesh);
+      sceneFloorMeshes.push(floorMesh);
+
+      // 2. 4 Trụ góc đen khối
+      const colBL = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+      colBL.position.set(bx, hY / 2, zMin); colBL.castShadow = true; bayGroup.add(colBL);
+      const colBR = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+      colBR.position.set(bx, hY / 2, zMax); colBR.castShadow = true; bayGroup.add(colBR);
+      const colFL = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+      colFL.position.set(fx, hY / 2, zMin); colFL.castShadow = true; bayGroup.add(colFL);
+      const colFR = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+      colFR.position.set(fx, hY / 2, zMax); colFR.castShadow = true; bayGroup.add(colFR);
+
+      // 3. 3 Vách tường (Đông - Bắc - Nam) & Phào chỉ
+      const wallBackOut = new THREE.Mesh(new THREE.BoxGeometry(0.10, hY, 9.76), outerWallMat);
+      wallBackOut.position.set(bx + 0.08, hY / 2, cz); wallBackOut.castShadow = true; bayGroup.add(wallBackOut);
+      const wallBackIn = new THREE.Mesh(new THREE.BoxGeometry(0.04, hY - 0.16, 9.72), galleryWallMat);
+      wallBackIn.position.set(bx - 0.08, hY / 2, cz); bayGroup.add(wallBackIn);
+
+      const wallNorthOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+      wallNorthOut.position.set(cx, hY / 2, zMin - 0.08); wallNorthOut.castShadow = true; bayGroup.add(wallNorthOut);
+      const wallNorthIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+      wallNorthIn.position.set(cx, hY / 2, zMin + 0.07); bayGroup.add(wallNorthIn);
+
+      const wallSouthOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+      wallSouthOut.position.set(cx, hY / 2, zMax + 0.08); wallSouthOut.castShadow = true; bayGroup.add(wallSouthOut);
+      const wallSouthIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+      wallSouthIn.position.set(cx, hY / 2, zMax - 0.07); bayGroup.add(wallSouthIn);
+
+      const tbB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 9.74), trimBaseMat);
+      tbB.position.set(bx - 0.09, 0.13, cz); bayGroup.add(tbB);
+      const tbN = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+      tbN.position.set(cx, 0.13, zMin + 0.09); bayGroup.add(tbN);
+      const tbS = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+      tbS.position.set(cx, 0.13, zMax - 0.09); bayGroup.add(tbS);
+
+      // 4. Mặt tiền mở phía Tây & Bảng hiệu (Gian giữa NHÀ THỜ GIA TIÊN lớn & cao hơn 2 bảng TRI ÂN / HỘ PHÁP)
+      const beamTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 10.0), frameMat);
+      beamTop.position.set(fx, hY - 0.05, cz); beamTop.castShadow = true; bayGroup.add(beamTop);
+
+      const signW = bay.isCenter ? 4.20 : 2.40;
+      const signH = bay.isCenter ? 0.54 : 0.38;
+      const signY = bay.isCenter ? (hY + 0.24) : (hY - 0.30); // Giữa cao hơn 2 bên ~0.54m
+
+      if(bay.isCenter){
+        // Bệ vương miện nhỏ nâng bảng chính NHÀ THỜ GIA TIÊN trên mái mặt tiền
+        const crownBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, signW + 0.36), outerWallMat);
+        crownBase.position.set(fx + 0.06, hY + 0.22, cz);
+        bayGroup.add(crownBase);
+      }
+
+      const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.06, signH, signW), gtWoodDarkMat);
+      signBoard.position.set(fx - 0.06, signY, cz); bayGroup.add(signBoard);
+      const signBorder = new THREE.Mesh(new THREE.BoxGeometry(0.07, signH + 0.04, signW + 0.06), gtGoldMat);
+      signBorder.position.set(fx - 0.05, signY, cz); bayGroup.add(signBorder);
+
+      const cvSign = document.createElement('canvas');
+      cvSign.width = bay.isCenter ? 1024 : 512;
+      cvSign.height = bay.isCenter ? 128 : 88;
+      const cxs = cvSign.getContext('2d');
+      cxs.fillStyle = '#1c140d';
+      cxs.fillRect(0, 0, cvSign.width, cvSign.height);
+      cxs.strokeStyle = '#d4af37';
+      cxs.lineWidth = bay.isCenter ? 6 : 4;
+      cxs.strokeRect(5, 5, cvSign.width - 10, cvSign.height - 10);
+      cxs.fillStyle = '#fce295';
+      cxs.font = bay.isCenter ? 'bold 54px "Times New Roman", serif' : 'bold 38px "Times New Roman", serif';
+      cxs.textAlign = 'center';
+      cxs.textBaseline = 'middle';
+      cxs.fillText(bay.title, cvSign.width / 2, cvSign.height / 2);
+      const signTex = new THREE.CanvasTexture(cvSign);
+      signTex.colorSpace = THREE.SRGBColorSpace;
+      const signFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(signW - 0.08, signH - 0.04),
+        new THREE.MeshBasicMaterial({ map: signTex })
+      );
+      signFace.rotation.y = -Math.PI / 2;
+      signFace.position.set(fx - 0.10, signY, cz);
+      bayGroup.add(signFace);
+
+      // 5. Trần gỗ & Mái phẳng
+      const ceil = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+      ceil.position.set(cx, hY - 0.04, cz); bayGroup.add(ceil);
+      const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.40, 0.16, lZ + 0.40), outerWallMat);
+      roofSlab.position.set(cx, hY + 0.08, cz); roofSlab.castShadow = true; bayGroup.add(roofSlab);
+
+      // 6. Đèn Spotlight âm trần (tự động tắt khi camera ở xa > 26m qua lightingSystem.statueLights)
+      const bayLights = [
+        { x: 69.3, y: hY - 0.35, z: cz - 2.30, col: 0xfff0d0, dist: 7.5, pwr: 1.2 },
+        { x: 69.3, y: hY - 0.35, z: cz + 2.30, col: 0xfff0d0, dist: 7.5, pwr: 1.2 },
+        { x: 66.5, y: hY - 0.35, z: cz,        col: 0xffebd0, dist: 7.5, pwr: 1.1 }
+      ];
+      bayLights.forEach(ld => {
+        const pl = new THREE.PointLight(ld.col, ld.pwr, ld.dist, 1.2);
+        pl.position.set(ld.x, ld.y, ld.z); bayGroup.add(pl);
+        const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 12), gtGoldMat);
+        fixture.position.set(ld.x, hY - 0.04, ld.z); bayGroup.add(fixture);
+        lightingSystem.statueLights.push(pl);
+      });
+      addNightLightPool(cx, cz, 6.2, 0.09);
+
+      // 7. Băng ghế gỗ Zen đặt gọn phía trước (x = 66.80) để chừa khoảng rộng 2.4m trước vách tranh lớn
+      const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
+      benchSeat.position.set(66.80, 0.44, cz); benchSeat.receiveShadow = true; bayGroup.add(benchSeat);
+      [-1.35, 0, 1.35].forEach(oz => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), gtWoodDarkMat);
+        leg.position.set(66.80, 0.20, cz + oz); bayGroup.add(leg);
+      });
+      [-1.2, -0.4, 0.4, 1.2].forEach(oz => {
+        const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
+        cush.position.set(66.80, 0.50, cz + oz); bayGroup.add(cush);
+      });
+
+      // 8. Hệ 12 khung tranh lớn (1.43m × 3.10m) trên 3 vách -> 6 vách lưng + 3 vách Bắc + 3 vách Nam
+      const framesGroup = new THREE.Group();
+      framesGroup.name = `${bay.id}_frames`;
+      bayGroup.add(framesGroup);
+      const roomJobs = [];
+      const frameY = 0.10 + 0.26 + frameH / 2; // 1.91m (cách sàn 26cm, cách trần 26cm)
+
+      function addBigGiaTienFrame(x, y, z, rotY, num){
+        const fGroup = new THREE.Group();
+        fGroup.position.set(x, y, z);
+        fGroup.rotation.y = rotY;
+
+        fGroup.add(new THREE.Mesh(outerGeo, frameWoodMat));
+        fGroup.add(new THREE.Mesh(goldGeo, innerGoldMat));
+        const picMesh = new THREE.Mesh(picGeo, blankPicMat);
+        picMesh.position.z = 0.025;
+        fGroup.add(picMesh);
+
+        const pad = String(num).padStart(2, '0');
+        const candidates = [];
+        const artCfg = (typeof window !== 'undefined' && window.GALLERY_GIATIEN_ARTWORKS) ? window.GALLERY_GIATIEN_ARTWORKS : {};
+        const customPath = artCfg[num] || artCfg[String(num)];
+        if(customPath && typeof customPath === 'string' && customPath.trim()){
+          candidates.push(customPath.trim());
+        }
+        candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.jpg`);
+        candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.png`);
+        candidates.push(`${folderUrl}/Nhom_${num}_iPhone.jpg`);
+        candidates.push(`${folderUrl}/${num}.jpg`);
+        if(num < 10) candidates.push(`${folderUrl}/${pad}.jpg`);
+        candidates.push(`${folderUrl}/${num}.png`);
+        candidates.push(`${folderUrl}/${num}.webp`);
+        candidates.push(`${folderUrl}/${num}.jpeg`);
+
+        roomJobs.push({ picMesh, candidates });
+        framesGroup.add(fGroup);
+      }
+
+      let curNum = bay.startNum;
+      // (A) Vách Lưng Đông (x = 70.88, nhìn về -X) -> 6 khung lớn
+      const backZOffsets = [-3.95, -2.37, -0.79, 0.79, 2.37, 3.95];
+      backZOffsets.forEach(oz => {
+        addBigGiaTienFrame(70.88, frameY, cz + oz, -Math.PI / 2, curNum++);
+      });
+      // (B) Vách Bắc (z = zMin + 0.10, nhìn về +Z) -> 3 khung lớn
+      const sideXList = [65.74, 67.70, 69.66];
+      sideXList.forEach(px => {
+        addBigGiaTienFrame(px, frameY, zMin + 0.10, 0, curNum++);
+      });
+      // (C) Vách Nam (z = zMax - 0.10, nhìn về -Z) -> 3 khung lớn
+      sideXList.forEach(px => {
+        addBigGiaTienFrame(px, frameY, zMax - 0.10, Math.PI, curNum++);
+      });
+
+      window._giaTienRooms.push({
+        cx: cx,
+        cz: cz,
+        framesGroup: framesGroup,
+        jobs: roomJobs,
+        loaded: false
+      });
+
+      gtRoot.add(bayGroup);
+    });
+
+    g.add(gtRoot);
+  }
+  buildNhaThoGiaTien();
+
   // ── 6C-2. KHỐI BLOCK PHÒNG VỆ SINH CHUẨN ĐỘC LẬP (MODULAR STANDARD WC BLOCK) ──
   // Thiết kế độc lập dạng prefab chuẩn (1.70m x 1.70m x 2.55m):
   // - Nền gạch lót sáng sạch, 4 mặt tường kín + trần kín + đèn âm trần nhẹ
@@ -5275,6 +5571,30 @@ function buildWallsAndExterior(){
       }
       if(queuedAny && typeof window._pumpEastProbeQueue === 'function'){
         window._pumpEastProbeQueue();
+      }
+    }
+
+    // ── TỐI ƯU GPU (1B): Tải lười 36 khung tranh lớn Nhà Thờ Gia Tiên (< 38m nạp / > 46m ẩn khung) ──
+    if(Array.isArray(window._giaTienRooms)){
+      let queuedGT = false;
+      for(let i = 0; i < window._giaTienRooms.length; i++){
+        const rm = window._giaTienRooms[i];
+        const dRm = Math.hypot(rx - rm.cx, rz - rm.cz);
+        if(dRm < 38.0 && !rm.loaded){
+          rm.loaded = true;
+          if(window._giaTienProbeState && Array.isArray(rm.jobs)){
+            for(let k = 0; k < rm.jobs.length; k++) window._giaTienProbeState.queue.push(rm.jobs[k]);
+            rm.jobs = null;
+            queuedGT = true;
+          }
+        }
+        if(rm.framesGroup){
+          if(dRm < 40.0 && !rm.framesGroup.visible) rm.framesGroup.visible = true;
+          else if(dRm > 46.0 && rm.framesGroup.visible) rm.framesGroup.visible = false;
+        }
+      }
+      if(queuedGT && typeof window._pumpGiaTienProbeQueue === 'function'){
+        window._pumpGiaTienProbeQueue();
       }
     }
 
@@ -9705,7 +10025,7 @@ function canMoveTo(nx, nz){
   if(nz <= 46.0){
     // Giới hạn phạm vi ngoại vi phía Bắc, Đông, Tây (bao trọn toàn bộ đường mòn ngoài chùa và vòng quanh 360° Núi Chí Linh tới z = -125m)
     const onMountainTrail = (nz < -16.0 && nz >= -125.0 && Math.abs(nx) <= 45.0);
-    const onOuterPilgrimTrail = (nz <= 46.0 && nz >= -42.0 && Math.abs(nx) <= 72.0);
+    const onOuterPilgrimTrail = (nz <= 46.0 && nz >= -42.0 && Math.abs(nx) <= 74.0);
     const insideTemple = (Math.abs(nx) < 36.92 && nz > -14.95);
     if(!insideTemple && !onMountainTrail && !onOuterPilgrimTrail){
       return false;
@@ -9892,6 +10212,33 @@ function canMoveTo(nx, nz){
       if(nz < 31.46) return false;
       if(nz > 41.16) return false;
       if(Math.abs(nx - 33.5) < 0.50 && Math.abs(nz - 36.31) < 2.25) return false; // Băng ghế gỗ Zen
+    }
+  }
+
+  // 14. Nhà Thờ Gia Tiên — 3 gian liền kề phía Đông Đường mòn (x ∈ [64.20, 71.20], z ∈ [-5.80, 25.00] - Mặt tiền mở quay về Tây)
+  if(nx >= 64.20 && nx <= 71.25 && nz >= -5.80 && nz <= 25.00){
+    // Vách Lưng chung phía Đông:
+    if(nx > 70.75) return false;
+
+    // Gian Trái (Bắc): TRI ÂN (cz = -0.66, z: -5.66 .. 4.34)
+    if(nz >= -5.80 && nz <= 4.49){
+      if(nz < -5.50) return false;
+      if(nz > 4.19) return false;
+      if(Math.abs(nx - 66.80) < 0.50 && Math.abs(nz - (-0.66)) < 1.95) return false; // Băng ghế gỗ Zen
+    }
+
+    // Gian Giữa: NHÀ THỜ GIA TIÊN (cz = 9.61, z: 4.61 .. 14.61)
+    if(nz >= 4.46 && nz <= 14.76){
+      if(nz < 4.76) return false;
+      if(nz > 14.46) return false;
+      if(Math.abs(nx - 66.80) < 0.50 && Math.abs(nz - 9.61) < 1.95) return false; // Băng ghế gỗ Zen
+    }
+
+    // Gian Phải (Nam): HỘ PHÁP (cz = 19.88, z: 14.88 .. 24.88)
+    if(nz >= 14.73 && nz <= 25.00){
+      if(nz < 15.03) return false;
+      if(nz > 24.73) return false;
+      if(Math.abs(nx - 66.80) < 0.50 && Math.abs(nz - 19.88) < 1.95) return false; // Băng ghế gỗ Zen
     }
   }
 
@@ -10338,6 +10685,9 @@ function isOnPavedSurface(x, z){
   if(x >= -36.85 && x <= -29.80 && z >= 0.5 && z <= 41.50) return true;
   // 7B. Sàn dãy Đông: Thư Viện Pháp Chủ & 3 Phòng Triển Lãm Tâm Linh (x: +29.80 .. +36.85, z: 0.5 .. 41.50)
   if(x >= 29.80 && x <= 36.85 && z >= 0.5 && z <= 41.50) return true;
+  // 7C. Nhà Thờ Gia Tiên (3 gian + sân thềm trước + lối đá nối từ Đường mòn Đông x=49.5)
+  if(x >= 62.20 && x <= 71.05 && z >= -5.80 && z <= 25.00) return true;
+  if(x >= 49.50 && x <= 62.30 && z >= 7.90 && z <= 11.35) return true;
   // 8. Đường dạo vòng quanh bờ Đại Hồ Minh Đường & Vọng Cảnh Đài Bờ Nam (z: 50.0 -> 165.0)
   if(z >= 50.0 && z <= 165.0){
     // Sàn Vọng Cảnh Đài bờ Nam (bán kính 6.2m tại x=0, z=158.0)
@@ -11610,7 +11960,23 @@ const SOLID_WALL_SEGMENTS = [
   // Phòng 4: Triển Lãm Tranh Nghệ Thuật Tâm Linh Chính Trị (cz = 36.31, z: 31.31 .. 41.31)
   [36.80, 31.31, 36.80, 41.31], // Vách Lưng (Đông)
   [30.20, 31.31, 36.80, 31.31], // Vách Bắc
-  [30.20, 41.31, 36.80, 41.31]  // Vách Nam
+  [30.20, 41.31, 36.80, 41.31], // Vách Nam
+
+  // 6. Nhà Thờ Gia Tiên — 3 gian liền kề (x ∈ [64.40, 71.00], z ∈ [-5.66, 24.88])
+  // Gian Trái (Bắc): TRI ÂN (cz = -0.66)
+  [71.00, -5.66, 71.00,  4.34],
+  [64.40, -5.66, 71.00, -5.66],
+  [64.40,  4.34, 71.00,  4.34],
+
+  // Gian Giữa: NHÀ THỜ GIA TIÊN (cz = 9.61)
+  [71.00,  4.61, 71.00, 14.61],
+  [64.40,  4.61, 71.00,  4.61],
+  [64.40, 14.61, 71.00, 14.61],
+
+  // Gian Phải (Nam): HỘ PHÁP (cz = 19.88)
+  [71.00, 14.88, 71.00, 24.88],
+  [64.40, 14.88, 71.00, 14.88],
+  [64.40, 24.88, 71.00, 24.88]
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -13157,6 +13523,22 @@ function solveCameraCorridor2D(px, pz, cx, cz){
   r = resolveWallZ(px, pz, r.cx, r.cz, 31.31, 30.2, 36.8, [], 0.65);
   r = resolveWallZ(px, pz, r.cx, r.cz, 41.31, 30.2, 36.8, [], 0.65);
   r = resolveWallX(px, pz, r.cx, r.cz, 36.80, 31.31, 41.31, [], 0.65);
+
+  // 7. Nhà Thờ Gia Tiên — 3 gian liền kề (x = 64.40 .. 71.00, z = -5.66 .. 24.88)
+  // Gian Trái (Bắc): TRI ÂN (cz = -0.66)
+  r = resolveWallZ(px, pz, r.cx, r.cz, -5.66, 64.4, 71.0, [], 0.65);
+  r = resolveWallZ(px, pz, r.cx, r.cz,  4.34, 64.4, 71.0, [], 0.65);
+  r = resolveWallX(px, pz, r.cx, r.cz, 71.00, -5.66,  4.34, [], 0.65);
+
+  // Gian Giữa: NHÀ THỜ GIA TIÊN (cz = 9.61)
+  r = resolveWallZ(px, pz, r.cx, r.cz,  4.61, 64.4, 71.0, [], 0.65);
+  r = resolveWallZ(px, pz, r.cx, r.cz, 14.61, 64.4, 71.0, [], 0.65);
+  r = resolveWallX(px, pz, r.cx, r.cz, 71.00,  4.61, 14.61, [], 0.65);
+
+  // Gian Phải (Nam): HỘ PHÁP (cz = 19.88)
+  r = resolveWallZ(px, pz, r.cx, r.cz, 14.88, 64.4, 71.0, [], 0.65);
+  r = resolveWallZ(px, pz, r.cx, r.cz, 24.88, 64.4, 71.0, [], 0.65);
+  r = resolveWallX(px, pz, r.cx, r.cz, 71.00, 14.88, 24.88, [], 0.65);
 
   return r;
 }
