@@ -638,7 +638,7 @@ const SU_THANH_VAN_POS = { x: -35.20, z: 12.23 }; // Hòa Thượng Thanh Vân t
 let suBinhTamObj = null;
 const SU_BINH_TAM_POS = { x: -35.20, z: 1.96 }; // Thích Bình Tâm tại Triển Lãm Pháp Bảo Tranh Các Ban Ngành Đoàn Thể (cz = 5.50)
 let suHoQuocObj = null;
-const SU_HO_QUOC_POS = { x: 68.40, z: 22.65 }; // Thích Hộ Quốc tại Gian HỘ PHÁP - Nhà Thờ Gia Tiên (cz = 19.88)
+const SU_HO_QUOC_POS = { x: 68.65, z: 22.78 }; // Thích Hộ Quốc tại Gian HỘ PHÁP - Nhà Thờ Gia Tiên (cz = 19.88)
 const keys = {};
 let animTime = 0;
 let mainState = 'idle'; // idle | walk | sit | bow_seq | kinh_hanh
@@ -4457,7 +4457,7 @@ function buildWallsAndExterior(){
       //    - Gian HỘ PHÁP (giatien_right): Án bàn thờ gỗ trầm viền vàng kim đặt mô hình 3D safe_guard.glb + Tòa Tọa Cụ & Bồ Đoàn của Sư Thích Hộ Quốc
       //    - 2 gian NHÀ THỜ GIA TIÊN & TRI ÂN: giữ nguyên băng ghế gỗ Zen xem tranh
       if(bay.id === 'giatien_right'){
-        const tableX = 67.40;
+        const tableX = 68.30;
         const tableGrp = new THREE.Group();
         tableGrp.position.set(tableX, 0.10, cz);
 
@@ -4546,6 +4546,165 @@ function buildWallsAndExterior(){
         seatGroupHQ.add(cushionHQ);
         sceneFloorMeshes.push(cushionHQ);
         bayGroup.add(seatGroupHQ);
+
+        // HỘP ĐÈN THÔNG BÁO ĐỎ - VÀNG 2 MẶT (Vị trí B: đặt ngoài sân trước, chạy dọc nối tiếp theo cạnh tường đầu tiên z = 14.88 của gian Hộ Pháp)
+        const lbGrp = new THREE.Group();
+        lbGrp.position.set(63.60, 0.012, zMin); // zMin = 14.88, x ∈ [62.88, 64.32] trên thềm đá trước sân
+
+        const lbRedMat    = new THREE.MeshStandardMaterial({ color: 0xb80808, roughness: 0.32, metalness: 0.18 });
+        const lbYellowMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.28, metalness: 0.22 });
+        const lbGlowCapMat = new THREE.MeshBasicMaterial({ color: 0xffd900 });
+
+        // Bệ đế đôi đỏ viền vàng đặt vững trên sân đá
+        const lbBase = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.055, 0.34), lbRedMat);
+        lbBase.position.set(0, 0.028, 0); lbBase.castShadow = true; lbBase.receiveShadow = true;
+        lbGrp.add(lbBase);
+        const lbBaseTrim = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.022, 0.38), lbYellowMat);
+        lbBaseTrim.position.set(0, 0.058, 0);
+        lbGrp.add(lbBaseTrim);
+
+        // 2 trụ chân đỡ hộp đèn sơn đỏ - đai vàng
+        [-0.50, 0.50].forEach(px => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.54, 0.10), lbRedMat);
+          post.position.set(px, 0.06 + 0.27, 0); post.castShadow = true;
+          lbGrp.add(post);
+          const band = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.05, 0.125), lbYellowMat);
+          band.position.set(px, 0.28, 0);
+          lbGrp.add(band);
+        });
+
+        // Thân hộp đèn trung tâm (cao 0.86m, rộng 1.40m, dày 0.14m) + khung viền Vàng nổi bật
+        const boxW = 1.40, boxH = 0.86, boxD = 0.14, boxY = 1.01;
+        const lbBody = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxD), lbRedMat);
+        lbBody.position.set(0, boxY, 0); lbBody.castShadow = true;
+        lbGrp.add(lbBody);
+        const lbBezel = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.05, boxH + 0.05, boxD - 0.03), lbYellowMat);
+        lbBezel.position.set(0, boxY, 0); lbBezel.castShadow = true;
+        lbGrp.add(lbBezel);
+
+        // 2 đèn hiệu cảnh báo Vàng phát sáng trên nóc hộp đèn
+        [-0.54, 0.54].forEach(bx => {
+          const bRing = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.03, 14), lbRedMat);
+          bRing.position.set(bx, boxY + boxH / 2 + 0.04, 0);
+          lbGrp.add(bRing);
+          const bDome = new THREE.Mesh(new THREE.SphereGeometry(0.048, 14, 10), lbGlowCapMat);
+          bDome.position.set(bx, boxY + boxH / 2 + 0.07, 0);
+          lbGrp.add(bDome);
+        });
+
+        // Vẽ mặt hộp đèn LED tự phát sáng (2 màu chủ đạo Đỏ & Vàng, Mẫu 1: "⚠ NOTICE ⚠ / HO PHAP AREA — UNDER CONSTRUCTION")
+        const cvLB = document.createElement('canvas');
+        cvLB.width = 1024;
+        cvLB.height = 628;
+        const cxl = cvLB.getContext('2d');
+
+        // Nền Đỏ phát sáng tâm LED rực rỡ
+        const radG = cxl.createRadialGradient(512, 314, 60, 512, 314, 580);
+        radG.addColorStop(0.0, '#ea1414');
+        radG.addColorStop(0.65, '#c40808');
+        radG.addColorStop(1.0, '#8f0303');
+        cxl.fillStyle = radG;
+        cxl.fillRect(0, 0, 1024, 628);
+
+        // Dải sọc cảnh báo chéo Đỏ - Vàng ở mép trên & mép dưới
+        cxl.save();
+        cxl.beginPath();
+        cxl.rect(0, 0, 1024, 38);
+        cxl.rect(0, 590, 1024, 38);
+        cxl.clip();
+        cxl.fillStyle = '#ffd000';
+        cxl.fillRect(0, 0, 1024, 628);
+        cxl.fillStyle = '#b80606';
+        for(let sx = -628; sx < 1650; sx += 72){
+          cxl.beginPath();
+          cxl.moveTo(sx, 0);
+          cxl.lineTo(sx + 36, 0);
+          cxl.lineTo(sx - 260, 628);
+          cxl.lineTo(sx - 296, 628);
+          cxl.closePath();
+          cxl.fill();
+        }
+        cxl.restore();
+
+        // Khung viền kép màu Vàng tươi
+        cxl.strokeStyle = '#ffe033';
+        cxl.lineWidth = 8;
+        cxl.strokeRect(14, 46, 996, 536);
+        cxl.strokeStyle = '#ffbb00';
+        cxl.lineWidth = 3;
+        cxl.strokeRect(26, 58, 972, 512);
+
+        // Dòng 1: ⚠ NOTICE ⚠
+        cxl.textAlign = 'center';
+        cxl.textBaseline = 'middle';
+        cxl.font = '900 66px "Segoe UI", Arial, sans-serif';
+        cxl.lineWidth = 10;
+        cxl.strokeStyle = '#520000';
+        cxl.strokeText('⚠  NOTICE  ⚠', 512, 134);
+        cxl.fillStyle = '#ffe600';
+        cxl.fillText('⚠  NOTICE  ⚠', 512, 134);
+
+        // Đường kẻ phân cách Vàng kim
+        cxl.strokeStyle = '#ffd400';
+        cxl.lineWidth = 5;
+        cxl.beginPath();
+        cxl.moveTo(110, 192);
+        cxl.lineTo(914, 192);
+        cxl.stroke();
+
+        // Dòng 2: HO PHAP AREA —
+        cxl.font = '900 90px "Segoe UI", Arial, sans-serif';
+        cxl.lineWidth = 12;
+        cxl.strokeStyle = '#4a0000';
+        cxl.strokeText('HO PHAP AREA —', 512, 298);
+        cxl.fillStyle = '#fff040';
+        cxl.fillText('HO PHAP AREA —', 512, 298);
+
+        // Dải băng Vàng rực nổi bật chứa dòng chữ Đỏ đậm: UNDER CONSTRUCTION
+        const rx = 56, ry = 392, rw = 912, rh = 132, rr = 20;
+        cxl.fillStyle = '#ffd400';
+        cxl.beginPath();
+        cxl.moveTo(rx + rr, ry);
+        cxl.lineTo(rx + rw - rr, ry);
+        cxl.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rr);
+        cxl.lineTo(rx + rw, ry + rh - rr);
+        cxl.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rr, ry + rh);
+        cxl.lineTo(rx + rr, ry + rh);
+        cxl.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rr);
+        cxl.lineTo(rx, ry + rr);
+        cxl.quadraticCurveTo(rx, ry, rx + rr, ry);
+        cxl.closePath();
+        cxl.fill();
+        cxl.lineWidth = 5;
+        cxl.strokeStyle = '#8a0000';
+        cxl.stroke();
+
+        cxl.font = '900 72px "Segoe UI", Arial, sans-serif';
+        cxl.fillStyle = '#a80000';
+        cxl.fillText('UNDER CONSTRUCTION', 512, 460);
+
+        const lbTex = new THREE.CanvasTexture(cvLB);
+        lbTex.colorSpace = THREE.SRGBColorSpace;
+        const lbFaceMat = new THREE.MeshBasicMaterial({ map: lbTex });
+        const lbFaceGeo = new THREE.PlaneGeometry(boxW - 0.05, boxH - 0.05);
+
+        // Mặt Nam (+Z, nhìn từ phía sân Hộ Pháp) & Mặt Bắc (-Z, nhìn thẳng từ lối chính sân Nhà Thờ Gia Tiên bước sang)
+        const lbFaceSouth = new THREE.Mesh(lbFaceGeo, lbFaceMat);
+        lbFaceSouth.position.set(0, boxY, boxD / 2 + 0.004);
+        lbGrp.add(lbFaceSouth);
+
+        const lbFaceNorth = new THREE.Mesh(lbFaceGeo, lbFaceMat);
+        lbFaceNorth.rotation.y = Math.PI;
+        lbFaceNorth.position.set(0, boxY, -(boxD / 2 + 0.004));
+        lbGrp.add(lbFaceNorth);
+
+        // Ánh đèn tỏa sáng ấm Đỏ - Vàng quanh hộp đèn (tự động tắt khi ở xa > 26m)
+        const lbLight = new THREE.PointLight(0xffaa18, 0.95, 5.2, 1.3);
+        lbLight.position.set(0, boxY + 0.15, 0);
+        lbGrp.add(lbLight);
+        lightingSystem.statueLights.push(lbLight);
+
+        bayGroup.add(lbGrp);
       } else {
         // Băng ghế gỗ Zen đặt gọn phía trước (x = 66.80) để chừa khoảng rộng 2.4m trước vách tranh lớn
         const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
@@ -4567,21 +4726,35 @@ function buildWallsAndExterior(){
       const roomJobs = [];
       const frameY = 0.10 + 0.26 + frameH / 2; // 1.91m (cách sàn 26cm, cách trần 26cm)
 
-      function addBigGiaTienFrame(x, y, z, rotY, num){
+      function addBigGiaTienFrame(x, y, z, rotY, num, isFloor = false){
         const fGroup = new THREE.Group();
         fGroup.position.set(x, y, z);
-        fGroup.rotation.y = rotY;
+        if(isFloor){
+          // Đặt nằm phẳng ngửa mặt lên trời (+Y), đầu bức tranh hướng về Đông (+X), cạnh phải hướng về Nam (+Z)
+          // -> Người từ cửa mặt tiền phía Tây bước vào nhìn xuống sàn đọc xuôi chiều 100%, không lộn ngược, không lật gương!
+          fGroup.rotation.order = 'YXZ';
+          fGroup.rotation.set(-Math.PI / 2, -Math.PI / 2, 0);
+        } else {
+          fGroup.rotation.y = rotY;
+        }
 
-        fGroup.add(new THREE.Mesh(outerGeo, frameWoodMat));
-        fGroup.add(new THREE.Mesh(goldGeo, innerGoldMat));
+        const outerMesh = new THREE.Mesh(outerGeo, frameWoodMat);
+        const goldMesh  = new THREE.Mesh(goldGeo, innerGoldMat);
+        fGroup.add(outerMesh);
+        fGroup.add(goldMesh);
         const picMesh = new THREE.Mesh(picGeo, blankPicMat);
         picMesh.position.z = 0.025;
         fGroup.add(picMesh);
 
+        if(isFloor){
+          // Đưa mặt khung dưới nền vào sceneFloorMeshes để nhân vật bước qua tự nhiên không bị lún giày xuống dưới mặt tranh
+          sceneFloorMeshes.push(outerMesh, picMesh);
+        }
+
         const pad = String(num).padStart(2, '0');
         const candidates = [];
         if(bay.safeguardOnly){
-          // Khu vực HỘ PHÁP: CHỈ hiện các file ảnh có tên dạng safeguardstatusXY (XY = 01..12)
+          // Khu vực HỘ PHÁP: CHỈ hiện các file ảnh có tên dạng safeguardstatusXY (XY = 01..12 trên tường, 13..15 trải dưới nền)
           const sgCfg = (typeof window !== 'undefined' && window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS) ? window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS : {};
           const sgCustom = sgCfg[num] || sgCfg[String(num)] || sgCfg[pad];
           if(sgCustom && typeof sgCustom === 'string' && /safeguardstatus\d+/i.test(sgCustom.trim())){
@@ -4629,6 +4802,14 @@ function buildWallsAndExterior(){
       sideXList.forEach(px => {
         addBigGiaTienFrame(px, frameY, zMax - 0.10, Math.PI, curNum++);
       });
+      // (D) Riêng Gian HỘ PHÁP: 3 khung tranh lớn còn lại (safeguardstatus13..15) đặt nằm phẳng đối xứng dưới sàn gỗ trước Án bàn thờ SafeGuard
+      if(bay.safeguardOnly){
+        const floorFrameX = 66.10;
+        const floorFrameY = 0.096; // Nổi nhẹ ~2cm trên mặt sàn gỗ (y = 0.10m), không bị nhấp nháy Z-fighting
+        [-2.90, 0.00, 2.90].forEach(oz => {
+          addBigGiaTienFrame(floorFrameX, floorFrameY, cz + oz, 0, curNum++, true);
+        });
+      }
 
       window._giaTienRooms.push({
         cx: cx,
@@ -10359,6 +10540,8 @@ function canMoveTo(nx, nz){
   }
 
   // 14. Nhà Thờ Gia Tiên — 3 gian liền kề phía Đông Đường mòn (x ∈ [64.20, 71.20], z ∈ [-5.80, 25.00] - Mặt tiền mở quay về Tây)
+  // Hộp đèn thông báo thi công Hộ Pháp (đặt dọc cạnh tường đầu tiên z = 14.88 ngoài sân trước: x ∈ [62.78, 64.42])
+  if(nx >= 62.78 && nx <= 64.42 && Math.abs(nz - 14.88) < 0.34) return false;
   if(nx >= 64.20 && nx <= 71.25 && nz >= -5.80 && nz <= 25.00){
     // Vách Lưng chung phía Đông:
     if(nx > 70.75) return false;
@@ -10381,7 +10564,7 @@ function canMoveTo(nx, nz){
     if(nz >= 14.73 && nz <= 25.00){
       if(nz < 15.03) return false;
       if(nz > 24.73) return false;
-      if(Math.abs(nx - 67.40) < 0.72 && Math.abs(nz - 19.88) < 1.00) return false; // Án bàn thờ tôn trí SafeGuard
+      if(Math.abs(nx - 68.30) < 0.72 && Math.abs(nz - 19.88) < 1.00) return false; // Án bàn thờ tôn trí SafeGuard
       if(Math.hypot(nx - SU_HO_QUOC_POS.x, nz - SU_HO_QUOC_POS.z) < 1.10) return false; // Tòa Tọa Cụ & Thích Hộ Quốc
     }
   }
@@ -10687,7 +10870,8 @@ const STATIC_OBSTACLES = [
   { x: SU_THANH_VAN_POS.x, z: SU_THANH_VAN_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Hòa Thượng Thanh Vân (Triển Lãm Tôn Giáo)
   { x: SU_BINH_TAM_POS.x, z: SU_BINH_TAM_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Thích Bình Tâm (Triển Lãm Đoàn Thể)
   { x: SU_HO_QUOC_POS.x, z: SU_HO_QUOC_POS.z, r: 1.10 },   // Tòa Tọa Cụ & Thích Hộ Quốc (Gian Hộ Pháp - Nhà Thờ Gia Tiên)
-  { x: 67.40, z: 19.88, r: 0.98 },                          // Án bàn thờ SafeGuard (Gian Hộ Pháp)
+  { x: 68.30, z: 19.88, r: 0.98 },                          // Án bàn thờ SafeGuard (Gian Hộ Pháp)
+  { x: 63.60, z: 14.88, r: 0.78 },                          // Hộp đèn thông báo thi công khu vực Hộ Pháp ngoài sân trước
   { x: -15.5, z: 27.0, r: 5.35 }, // Hồ Sen (để nhân vật tự động đi uốn cong theo bờ đá vòng cung quanh hồ)
   // (Giếng Cổ tại 14.5, 27.0 đã tháo dỡ mở rộng sân trước Tòa Nhà Bát Giác)
   { x:   6.5, z: 25.8, r: 1.85 }, // Bệ Đài Sen Tượng Bồ Tát Quán Thế Âm

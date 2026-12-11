@@ -80,11 +80,13 @@ window.GALLERY_KINHDOANH_ARTWORKS = {};
 window.GALLERY_CHINHTRI_ARTWORKS = {};
 
 // ─────────────────────────────────────────────────────────────
-// 7. NHÀ THỜ GIA TIÊN — 3 GIAN (Thư mục chung: "Tranh Ho Phap/" — 36 khung tranh lớn)
+// 7. NHÀ THỜ GIA TIÊN — 3 GIAN (Thư mục chung: "Tranh Ho Phap/" — 39 khung tranh lớn)
 //    - Gian Giữa (NHÀ THỜ GIA TIÊN): #1  .. #12  -> nhận Nhom_01_iPhone.* .. Nhom_12_iPhone.* (hoặc 1.* .. 12.*)
 //    - Gian Trái (TRI ÂN):           #13 .. #24  -> nhận Nhom_13_iPhone.* .. Nhom_24_iPhone.* (hoặc 13.* .. 24.*)
-//    - Gian Phải (HỘ PHÁP):          01  .. 12   -> CHỈ nhận file có tên safeguardstatus01.* .. safeguardstatus12.*
-//                                                   (.jpg, .png, .webp, .jpeg — Vách Lưng: 01..06 | Bắc: 07..09 | Nam: 10..12)
+//    - Gian Phải (HỘ PHÁP):          01  .. 15   -> CHỈ nhận file có tên safeguardstatus01.* .. safeguardstatus15.*
+//                                                   (.jpg, .png, .webp, .jpeg)
+//                                                   + Trên 3 vách tường (12 khung): Vách Lưng 01..06 | Bắc 07..09 | Nam 10..12
+//                                                   + Trải phẳng dưới sàn gỗ (3 khung): Trái 13 | Giữa 14 | Phải 15
 // ─────────────────────────────────────────────────────────────
 window.GALLERY_GIATIEN_ARTWORKS = {};
 window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS = {};
