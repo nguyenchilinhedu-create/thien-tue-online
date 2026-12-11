@@ -7,15 +7,17 @@
 
 - **Mô tả:** Không gian Thiền Viện 3D trực tuyến xây dựng bằng **Three.js (WebGL)** kết hợp mô hình 3D `.glb` và kiến trúc cổ truyền Việt Nam được dựng bằng hình học thủ tục (procedural geometry).
 - **Tên miền chính thức (Custom Domain):** **https://thienvienonline.com** *(và tên miền phụ Cloudflare Pages: https://thien-tue-online.pages.dev)*
-- **Kho chứa mã nguồn (GitHub):** **https://github.com/nguyenchilinhedu-create/thien-tue-online.git** (nhánh `main`).
-- **Quy trình cập nhật lên mạng (Auto-Deploy CI/CD):**
-  Mỗi khi AI chỉnh sửa xong trên máy, chỉ cần chạy:
+- **Kho chứa mã nguồn (GitHub):** **https://github.com/nguyenchilinhedu-create/thien-tue-online.git**
+  - **Nhánh `main` (Production — ĐANG KHÓA):** Kết nối Auto-Deploy trực tiếp tới `https://thienvienonline.com`, hiện khóa cố định ở phiên bản `1ce46f3` (26/11/2026). **TUYỆT ĐỐI CẤM `git push origin main`** nếu không có lệnh phát hành trực tiếp từ chủ dự án (xem chi tiết tại [`QUY_DINH_GIT_DEPLOY.md`](./QUY_DINH_GIT_DEPLOY.md)).
+  - **Nhánh `dev` (Development — Nhánh làm việc mặc định):** Chứa toàn bộ mã nguồn mới nhất trên máy.
+- **Quy trình Commit & Sao lưu hằng ngày (CHỈ ĐẨY LÊN `dev`, KHÔNG CẬP NHẬT WEB CHỦ):**
+  Mỗi khi AI chỉnh sửa xong trên máy, kiểm tra đang ở nhánh `dev` (`git branch`) rồi chạy:
   ```powershell
   git add -A
   git commit -m "Mô tả thay đổi"
-  git push origin main
+  git push origin dev
   ```
-  Cloudflare Pages đã được kết nối trực tiếp với nhánh `main` của GitHub và sẽ tự động cập nhật bản mới lên `https://thien-tue-online.pages.dev` sau khoảng **20–30 giây** (Lưu ý: nếu thay đổi các file `.glb` trong `models_3d/`, hãy tăng tên cache `MODEL_CACHE_NAME` trong `loadModels()` ví dụ từ `'thien-tue-3d-models-v2'` lên `'thien-tue-3d-models-v3'` để trình duyệt người dùng tự động tải lại mô hình mới).
+  *(Cloudflare Pages chỉ auto-deploy bản công khai `https://thienvienonline.com` khi có thay đổi trên nhánh `main`; đẩy lên `dev` sẽ sao lưu an toàn lên GitHub mà không ảnh hưởng tới trang web chủ. Lưu ý: nếu thay đổi các file `.glb` trong `models_3d/`, hãy tăng tên cache `MODEL_CACHE_NAME` trong `loadModels()` ví dụ từ `'thien-tue-3d-models-v2'` lên `'thien-tue-3d-models-v3'` để trình duyệt người dùng tự động tải lại mô hình mới).*
 - **Kiến trúc Single-File:** Toàn bộ HTML, CSS, UI và logic 3D/AI nằm gọn trong **1 file duy nhất**: [`index.html`](./index.html) (~6.830 dòng).
 - **Cách chạy Local Server để test:**
   ```powershell
