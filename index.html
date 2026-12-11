@@ -622,7 +622,7 @@ let gender = 'nam';
 let pdList = [];
 let glbNam = null, glbNu = null, glbSuPhu = null;
 let glbPhatHoang = null, glbBacHo = null, glbQuanAm = null, glbPhatGacChuong = null;
-let glbPhatNgoc = null, glbPhatDuocSu = null, glbPhatCho = null, glbPhatTinhYeu = null, glbMeBongCon = null;
+let glbPhatNgoc = null, glbPhatDuocSu = null, glbPhatCho = null, glbPhatTinhYeu = null, glbMeBongCon = null, glbSafeGuard = null;
 
 // Danh sách tranh Triển Lãm Pháp Bảo được quản lý tại file riêng: gallery_config.js
 // Thầy chỉ cần thả ảnh vào thư mục AnhTrienLam (đổi tên 1.jpg..34.jpg) hoặc điền đường dẫn trong gallery_config.js
@@ -637,6 +637,8 @@ let suThanhVanObj = null;
 const SU_THANH_VAN_POS = { x: -35.20, z: 12.23 }; // Hòa Thượng Thanh Vân tại Triển Lãm Pháp Bảo Tranh Tôn Giáo (cz = 15.77)
 let suBinhTamObj = null;
 const SU_BINH_TAM_POS = { x: -35.20, z: 1.96 }; // Thích Bình Tâm tại Triển Lãm Pháp Bảo Tranh Các Ban Ngành Đoàn Thể (cz = 5.50)
+let suHoQuocObj = null;
+const SU_HO_QUOC_POS = { x: 68.40, z: 22.65 }; // Thích Hộ Quốc tại Gian HỘ PHÁP - Nhà Thờ Gia Tiên (cz = 19.88)
 const keys = {};
 let animTime = 0;
 let mainState = 'idle'; // idle | walk | sit | bow_seq | kinh_hanh
@@ -4297,7 +4299,16 @@ function buildWallsAndExterior(){
               const ctx = cvs.getContext('2d');
               ctx.fillStyle = '#0e0e0e';
               ctx.fillRect(0, 0, maxW, maxH);
-              ctx.drawImage(img, 0, 0, maxW, maxH);
+              if(j.preserveAspect && img.naturalWidth > 0 && img.naturalHeight > 0){
+                const scale = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+                const dw = Math.round(img.naturalWidth * scale);
+                const dh = Math.round(img.naturalHeight * scale);
+                const dx = Math.round((maxW - dw) / 2);
+                const dy = Math.round((maxH - dh) / 2);
+                ctx.drawImage(img, dx, dy, dw, dh);
+              } else {
+                ctx.drawImage(img, 0, 0, maxW, maxH);
+              }
               const tex = new THREE.CanvasTexture(cvs);
               tex.colorSpace = THREE.SRGBColorSpace;
               tex.generateMipmaps = false;
@@ -4321,11 +4332,13 @@ function buildWallsAndExterior(){
     }
 
     const folderUrl = 'Tranh%20Ho%20Phap';
-    // Thứ tự ưu tiên nạp ảnh: Gian Giữa (#1..#12) -> Gian Trái TRI ÂN (#13..#24) -> Gian Phải HỘ PHÁP (#25..#36)
+    // Thứ tự ưu tiên nạp ảnh:
+    //   - Gian Giữa NHÀ THỜ GIA TIÊN (#1..#12) & Gian Trái TRI ÂN (#13..#24): giữ nguyên như cũ (Nhom_XX_iPhone / XX.*)
+    //   - Gian Phải HỘ PHÁP (12 khung: 01..12): CHỈ chấp nhận file có tên dạng safeguardstatusXY (.jpg/.png/.webp/.jpeg)
     const bays = [
-      { id: 'giatien_center', cz:  9.61, title: 'NHÀ THỜ GIA TIÊN', isCenter: true,  startNum: 1  },
-      { id: 'giatien_left',   cz: -0.66, title: 'TRI ÂN',           isCenter: false, startNum: 13 },
-      { id: 'giatien_right',  cz: 19.88, title: 'HỘ PHÁP',          isCenter: false, startNum: 25 }
+      { id: 'giatien_center', cz:  9.61, title: 'NHÀ THỜ GIA TIÊN', isCenter: true,  startNum: 1,  safeguardOnly: false },
+      { id: 'giatien_left',   cz: -0.66, title: 'TRI ÂN',           isCenter: false, startNum: 13, safeguardOnly: false },
+      { id: 'giatien_right',  cz: 19.88, title: 'HỘ PHÁP',          isCenter: false, startNum: 1,  safeguardOnly: true  }
     ];
 
     bays.forEach(bay => {
@@ -4440,17 +4453,112 @@ function buildWallsAndExterior(){
       });
       addNightLightPool(cx, cz, 6.2, 0.09);
 
-      // 7. Băng ghế gỗ Zen đặt gọn phía trước (x = 66.80) để chừa khoảng rộng 2.4m trước vách tranh lớn
-      const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
-      benchSeat.position.set(66.80, 0.44, cz); benchSeat.receiveShadow = true; bayGroup.add(benchSeat);
-      [-1.35, 0, 1.35].forEach(oz => {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), gtWoodDarkMat);
-        leg.position.set(66.80, 0.20, cz + oz); bayGroup.add(leg);
-      });
-      [-1.2, -0.4, 0.4, 1.2].forEach(oz => {
-        const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
-        cush.position.set(66.80, 0.50, cz + oz); bayGroup.add(cush);
-      });
+      // 7. Nội thất trung tâm theo từng gian:
+      //    - Gian HỘ PHÁP (giatien_right): Án bàn thờ gỗ trầm viền vàng kim đặt mô hình 3D safe_guard.glb + Tòa Tọa Cụ & Bồ Đoàn của Sư Thích Hộ Quốc
+      //    - 2 gian NHÀ THỜ GIA TIÊN & TRI ÂN: giữ nguyên băng ghế gỗ Zen xem tranh
+      if(bay.id === 'giatien_right'){
+        const tableX = 67.40;
+        const tableGrp = new THREE.Group();
+        tableGrp.position.set(tableX, 0.10, cz);
+
+        // Bệ chân bàn giật cấp viền chỉ vàng
+        const baseStep = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.08, 1.54), gtWoodDarkMat);
+        baseStep.position.set(0, 0.04, 0); baseStep.castShadow = true; baseStep.receiveShadow = true;
+        tableGrp.add(baseStep);
+        const baseGold = new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.024, 1.57), gtGoldMat);
+        baseGold.position.set(0, 0.082, 0);
+        tableGrp.add(baseGold);
+
+        // 4 trụ chân bàn gỗ gụ vững chãi + vòng cổ chân mạ vàng
+        [[-0.36, -0.60], [-0.36, 0.60], [0.36, -0.60], [0.36, 0.60]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.64, 0.12), gtWoodDarkMat);
+          leg.position.set(lx, 0.08 + 0.32, lz); leg.castShadow = true; leg.receiveShadow = true;
+          tableGrp.add(leg);
+          const collar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 0.14), gtGoldMat);
+          collar.position.set(lx, 0.14, lz);
+          tableGrp.add(collar);
+        });
+
+        // Yếm bàn chạm chỉ vàng dưới mặt bàn
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.14, 1.28), benchMat);
+        apron.position.set(0, 0.63, 0); apron.castShadow = true;
+        tableGrp.add(apron);
+        const apronTrim = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.028, 1.32), gtGoldMat);
+        apronTrim.position.set(0, 0.57, 0);
+        tableGrp.add(apronTrim);
+
+        // Mặt án bàn chính & đường diềm vàng kim (cao 0.78m tính từ sàn gỗ -> đỉnh y = 0.88m)
+        const topSlab = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 1.46), gtWoodDarkMat);
+        topSlab.position.set(0, 0.75, 0); topSlab.castShadow = true; topSlab.receiveShadow = true;
+        tableGrp.add(topSlab);
+        const topRim = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.032, 1.49), gtGoldMat);
+        topRim.position.set(0, 0.75, 0);
+        tableGrp.add(topRim);
+
+        // Đài đế nâng tôn tượng SafeGuard chính giữa mặt bàn (đỉnh đế tại local y = 0.84m -> world y = 0.94m)
+        const sgStand = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 1.04), benchMat);
+        sgStand.position.set(0, 0.81, 0); sgStand.castShadow = true; sgStand.receiveShadow = true;
+        tableGrp.add(sgStand);
+        const sgStandGold = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.022, 1.07), gtGoldMat);
+        sgStandGold.position.set(0, 0.84, 0);
+        tableGrp.add(sgStandGold);
+
+        // Đặt mô hình 3D SafeGuard (safe_guard.glb: gốc cao 2.00m, min.y = 0.0 -> scale 0.575 = cao 1.15m)
+        if(glbSafeGuard){
+          const sgInst = glbSafeGuard.clone(true);
+          sgInst.scale.setScalar(0.575);
+          sgInst.position.set(0, 0.851, 0);
+          sgInst.rotation.y = -Math.PI / 2; // Mặt trước quay ra cửa Tây (-X), mặt sau 3D quay về Đông (+X)
+          sgInst.traverse(n => {
+            if(n.isMesh){
+              n.castShadow = true;
+              n.receiveShadow = true;
+            }
+          });
+          tableGrp.add(sgInst);
+        }
+
+        bayGroup.add(tableGrp);
+
+        // Đèn chiếu điểm ấm tôn nổi khối 3D của biểu tượng SafeGuard trên bàn
+        const sgSpot = new THREE.PointLight(0xfff4dc, 1.15, 5.5, 1.3);
+        sgSpot.position.set(tableX - 0.85, hY - 0.38, cz);
+        bayGroup.add(sgSpot);
+        lightingSystem.statueLights.push(sgSpot);
+
+        // Tòa Tọa Cụ & Bồ Đoàn của Sư Thích Hộ Quốc (giống Thư Viện Pháp Bảo, quay mặt về Tôn Tượng Phật gần nhất: Đài Tượng Chủ tịch Hồ Chí Minh)
+        const nearBuddhaHQ = findNearestBuddha(new THREE.Vector3(SU_HO_QUOC_POS.x, 0.10, SU_HO_QUOC_POS.z));
+        const rotHQ = Math.atan2(nearBuddhaHQ.position.x - SU_HO_QUOC_POS.x, nearBuddhaHQ.position.z - SU_HO_QUOC_POS.z);
+        const seatGroupHQ = new THREE.Group();
+        seatGroupHQ.position.set(SU_HO_QUOC_POS.x, 0.10, SU_HO_QUOC_POS.z);
+        seatGroupHQ.rotation.y = rotHQ;
+
+        const masterBaseMatHQ = new THREE.MeshLambertMaterial({ color: 0x7c1c18 });
+        const masterRimMatHQ  = new THREE.MeshLambertMaterial({ color: 0xd8a838 });
+        const matBroHQ = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.022, 0.96), masterRimMatHQ);
+        matBroHQ.position.set(0, 0.011, 0); matBroHQ.receiveShadow = true;
+        seatGroupHQ.add(matBroHQ);
+        const matInnerHQ = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.026, 0.86), masterBaseMatHQ);
+        matInnerHQ.position.set(0, 0.013, 0); matInnerHQ.receiveShadow = true;
+        seatGroupHQ.add(matInnerHQ);
+        const cushionHQ = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.46, 0.12, 24), bdMat);
+        cushionHQ.position.set(0, 0.06, 0); cushionHQ.castShadow = true; cushionHQ.receiveShadow = true;
+        seatGroupHQ.add(cushionHQ);
+        sceneFloorMeshes.push(cushionHQ);
+        bayGroup.add(seatGroupHQ);
+      } else {
+        // Băng ghế gỗ Zen đặt gọn phía trước (x = 66.80) để chừa khoảng rộng 2.4m trước vách tranh lớn
+        const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
+        benchSeat.position.set(66.80, 0.44, cz); benchSeat.receiveShadow = true; bayGroup.add(benchSeat);
+        [-1.35, 0, 1.35].forEach(oz => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), gtWoodDarkMat);
+          leg.position.set(66.80, 0.20, cz + oz); bayGroup.add(leg);
+        });
+        [-1.2, -0.4, 0.4, 1.2].forEach(oz => {
+          const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
+          cush.position.set(66.80, 0.50, cz + oz); bayGroup.add(cush);
+        });
+      }
 
       // 8. Hệ 12 khung tranh lớn (1.43m × 3.10m) trên 3 vách -> 6 vách lưng + 3 vách Bắc + 3 vách Nam
       const framesGroup = new THREE.Group();
@@ -4472,21 +4580,37 @@ function buildWallsAndExterior(){
 
         const pad = String(num).padStart(2, '0');
         const candidates = [];
-        const artCfg = (typeof window !== 'undefined' && window.GALLERY_GIATIEN_ARTWORKS) ? window.GALLERY_GIATIEN_ARTWORKS : {};
-        const customPath = artCfg[num] || artCfg[String(num)];
-        if(customPath && typeof customPath === 'string' && customPath.trim()){
-          candidates.push(customPath.trim());
+        if(bay.safeguardOnly){
+          // Khu vực HỘ PHÁP: CHỈ hiện các file ảnh có tên dạng safeguardstatusXY (XY = 01..12)
+          const sgCfg = (typeof window !== 'undefined' && window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS) ? window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS : {};
+          const sgCustom = sgCfg[num] || sgCfg[String(num)] || sgCfg[pad];
+          if(sgCustom && typeof sgCustom === 'string' && /safeguardstatus\d+/i.test(sgCustom.trim())){
+            candidates.push(sgCustom.trim());
+          }
+          ['jpg', 'png', 'webp', 'jpeg'].forEach(ext => {
+            candidates.push(`${folderUrl}/safeguardstatus${pad}.${ext}`);
+          });
+          ['jpg', 'png', 'webp', 'jpeg'].forEach(ext => {
+            candidates.push(`${folderUrl}/SafeGuardStatus${pad}.${ext}`);
+          });
+          roomJobs.push({ picMesh, candidates, preserveAspect: true });
+        } else {
+          // 2 gian NHÀ THỜ GIA TIÊN (#1..#12) và TRI ÂN (#13..#24): giữ nguyên như cũ
+          const artCfg = (typeof window !== 'undefined' && window.GALLERY_GIATIEN_ARTWORKS) ? window.GALLERY_GIATIEN_ARTWORKS : {};
+          const customPath = artCfg[num] || artCfg[String(num)];
+          if(customPath && typeof customPath === 'string' && customPath.trim()){
+            candidates.push(customPath.trim());
+          }
+          candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.jpg`);
+          candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.png`);
+          candidates.push(`${folderUrl}/Nhom_${num}_iPhone.jpg`);
+          candidates.push(`${folderUrl}/${num}.jpg`);
+          if(num < 10) candidates.push(`${folderUrl}/${pad}.jpg`);
+          candidates.push(`${folderUrl}/${num}.png`);
+          candidates.push(`${folderUrl}/${num}.webp`);
+          candidates.push(`${folderUrl}/${num}.jpeg`);
+          roomJobs.push({ picMesh, candidates, preserveAspect: false });
         }
-        candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.jpg`);
-        candidates.push(`${folderUrl}/Nhom_${pad}_iPhone.png`);
-        candidates.push(`${folderUrl}/Nhom_${num}_iPhone.jpg`);
-        candidates.push(`${folderUrl}/${num}.jpg`);
-        if(num < 10) candidates.push(`${folderUrl}/${pad}.jpg`);
-        candidates.push(`${folderUrl}/${num}.png`);
-        candidates.push(`${folderUrl}/${num}.webp`);
-        candidates.push(`${folderUrl}/${num}.jpeg`);
-
-        roomJobs.push({ picMesh, candidates });
         framesGroup.add(fGroup);
       }
 
@@ -8648,7 +8772,7 @@ async function fetchGLBBufferCached(url){
 async function loadModels(){
   const loader = new GLTFLoader();
   let loadedCount = 0;
-  const totalModels = 13;
+  const totalModels = 14;
 
   const load = async (url, label, optional=false) => {
     try {
@@ -8672,8 +8796,8 @@ async function loadModels(){
 
   setBar(15, 'Đang tải đồng thời không gian 3D & nhân vật...');
 
-  // Tải song song cả 13 mô hình .glb + đọc từ CacheStorage (lần thứ 2 vào trang mở tức thì 0 giây)
-  const [tRes, phRes, bhRes, qaRes, namRes, nuRes, spRes, pgcRes, pnRes, pdsRes, pcRes, ptyRes, mbcRes] = await Promise.allSettled([
+  // Tải song song cả 14 mô hình .glb + đọc từ CacheStorage (lần thứ 2 vào trang mở tức thì 0 giây)
+  const [tRes, phRes, bhRes, qaRes, namRes, nuRes, spRes, pgcRes, pnRes, pdsRes, pcRes, ptyRes, mbcRes, sgRes] = await Promise.allSettled([
     load('models_3d/chanh_dien_chua_viet.glb', 'Chánh Điện Đại Thiền Đường'),
     load('models_3d/tuong_phat_hoang.glb',     'Đại Tượng Phật Hoàng Trần Nhân Tông'),
     load('models_3d/tuong_bac_ho.glb',         'Đại Tượng Chủ tịch Hồ Chí Minh'),
@@ -8686,7 +8810,8 @@ async function loadModels(){
     load('models_3d/tuong_phat_duoc_su.glb',   'Tượng Phật Dược Sư', true),
     load('models_3d/tuong_phat_cho.glb',       'Tượng Phật Che Chở', true),
     load('models_3d/tuong_phat_tinh_yeu.glb',  'Tượng Phật Từ Bi', true),
-    load('models_3d/tuong_me_bong_con.glb',     'Tượng Mẹ Bồng Con', true)
+    load('models_3d/tuong_me_bong_con.glb',    'Tượng Mẹ Bồng Con', true),
+    load('models_3d/safe_guard.glb',           'Biểu tượng SafeGuard Hộ Pháp', true)
   ]);
 
   if(tRes.status === 'fulfilled'){
@@ -8721,6 +8846,7 @@ async function loadModels(){
   if(pcRes && pcRes.status === 'fulfilled' && pcRes.value) glbPhatCho = pcRes.value;
   if(ptyRes && ptyRes.status === 'fulfilled' && ptyRes.value) glbPhatTinhYeu = ptyRes.value;
   if(mbcRes && mbcRes.status === 'fulfilled' && mbcRes.value) glbMeBongCon = mbcRes.value;
+  if(sgRes && sgRes.status === 'fulfilled' && sgRes.value) glbSafeGuard = sgRes.value;
 
   if(namRes.status === 'fulfilled') glbNam = namRes.value;
   else { console.warn('Nam GLB lỗi'); glbNam = buildChar(0x4a6ea8); }
@@ -9230,6 +9356,22 @@ function spawnGhosts(){
     btMesh.add(btLbl);
     scene.add(btMesh);
     suBinhTamObj = { m: btMesh, lbl: btLbl, baseY: btBaseY };
+  }
+
+  // 1F. Khởi tạo THÍCH HỘ QUỐC tại Gian HỘ PHÁP (Nhà Thờ Gia Tiên)
+  if(glbSuPhu && !suHoQuocObj){
+    const hqMesh = glbSuPhu.clone ? glbSuPhu.clone(true) : glbSuPhu;
+    hqMesh.rotation.order = 'YXZ';
+    const hqBaseY = 0.10 + 0.12; // Mặt sàn gỗ Nhà Thờ Gia Tiên (0.10m) + Bồ đoàn (0.12m)
+    hqMesh.position.set(SU_HO_QUOC_POS.x, hqBaseY, SU_HO_QUOC_POS.z);
+    // Quay mặt về Tôn Tượng Phật gần nhất trong BUDDHA_STATUES: Đài Tượng Chủ tịch Hồ Chí Minh (22.0, 0.0, -5.5)
+    const nbHQ = findNearestBuddha(hqMesh.position);
+    hqMesh.rotation.y = Math.atan2(nbHQ.position.x - SU_HO_QUOC_POS.x, nbHQ.position.z - SU_HO_QUOC_POS.z);
+    hqMesh.traverse(n => { if(n.isMesh){ n.castShadow = true; n.receiveShadow = true; } });
+    const hqLbl = makeLabel('Thích Hộ Quốc', false, true);
+    hqMesh.add(hqLbl);
+    scene.add(hqMesh);
+    suHoQuocObj = { m: hqMesh, lbl: hqLbl, baseY: hqBaseY };
   }
 
   GHOSTS.forEach((gd, idx)=>{
@@ -10118,12 +10260,13 @@ function canMoveTo(nx, nz){
   // 8. Không leo lên nền đá Gác Chuông (tâm 10.2, 17.0, rộng 5.2x5.2m -> x ∈ [7.60, 12.80], z ∈ [14.40, 19.60])
   if(nx >= 7.30 && nx <= 13.10 && nz >= 14.10 && nz <= 19.90) return false;
 
-  // 9. Không bước qua Tòa Tọa Cụ & Các Vị Sư (Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân, Thích Bình Tâm - bán kính 1.10m)
+  // 9. Không bước qua Tòa Tọa Cụ & Các Vị Sư (Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân, Thích Bình Tâm, Thích Hộ Quốc - bán kính 1.10m)
   if(Math.hypot(nx - SU_PHU_POS.x, nz - SU_PHU_POS.z) < 1.10) return false;
   if(Math.hypot(nx - SU_HO_PHAP_POS.x, nz - SU_HO_PHAP_POS.z) < 1.10) return false;
   if(Math.hypot(nx - SU_HO_TONG_POS.x, nz - SU_HO_TONG_POS.z) < 1.10) return false;
   if(Math.hypot(nx - SU_THANH_VAN_POS.x, nz - SU_THANH_VAN_POS.z) < 1.10) return false;
   if(Math.hypot(nx - SU_BINH_TAM_POS.x, nz - SU_BINH_TAM_POS.z) < 1.10) return false;
+  if(Math.hypot(nx - SU_HO_QUOC_POS.x, nz - SU_HO_QUOC_POS.z) < 1.10) return false;
 
   // 10. Không bước xuyên qua Đài Tượng & Bệ Sen Bồ Tát Quán Thế Âm (tâm 6.5, 25.8, bán kính bảo vệ 1.75m)
   if(Math.hypot(nx - 6.5, nz - 25.8) < 1.75) return false;
@@ -10238,7 +10381,8 @@ function canMoveTo(nx, nz){
     if(nz >= 14.73 && nz <= 25.00){
       if(nz < 15.03) return false;
       if(nz > 24.73) return false;
-      if(Math.abs(nx - 66.80) < 0.50 && Math.abs(nz - 19.88) < 1.95) return false; // Băng ghế gỗ Zen
+      if(Math.abs(nx - 67.40) < 0.72 && Math.abs(nz - 19.88) < 1.00) return false; // Án bàn thờ tôn trí SafeGuard
+      if(Math.hypot(nx - SU_HO_QUOC_POS.x, nz - SU_HO_QUOC_POS.z) < 1.10) return false; // Tòa Tọa Cụ & Thích Hộ Quốc
     }
   }
 
@@ -10542,6 +10686,8 @@ const STATIC_OBSTACLES = [
   { x: SU_HO_TONG_POS.x, z: SU_HO_TONG_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Sư Hộ Tông (Triển Lãm Pháp Bảo)
   { x: SU_THANH_VAN_POS.x, z: SU_THANH_VAN_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Hòa Thượng Thanh Vân (Triển Lãm Tôn Giáo)
   { x: SU_BINH_TAM_POS.x, z: SU_BINH_TAM_POS.z, r: 1.10 }, // Tòa Tọa Cụ & Thích Bình Tâm (Triển Lãm Đoàn Thể)
+  { x: SU_HO_QUOC_POS.x, z: SU_HO_QUOC_POS.z, r: 1.10 },   // Tòa Tọa Cụ & Thích Hộ Quốc (Gian Hộ Pháp - Nhà Thờ Gia Tiên)
+  { x: 67.40, z: 19.88, r: 0.98 },                          // Án bàn thờ SafeGuard (Gian Hộ Pháp)
   { x: -15.5, z: 27.0, r: 5.35 }, // Hồ Sen (để nhân vật tự động đi uốn cong theo bờ đá vòng cung quanh hồ)
   // (Giếng Cổ tại 14.5, 27.0 đã tháo dỡ mở rộng sân trước Tòa Nhà Bát Giác)
   { x:   6.5, z: 25.8, r: 1.85 }, // Bệ Đài Sen Tượng Bồ Tát Quán Thế Âm
@@ -10718,6 +10864,7 @@ function isSpotOccupiedByOthers(x, z, minCharDist = 1.18, excludeEntity = 'playe
   if(Math.hypot(x - SU_HO_TONG_POS.x, z - SU_HO_TONG_POS.z) < minCharDist) return true;
   if(Math.hypot(x - SU_THANH_VAN_POS.x, z - SU_THANH_VAN_POS.z) < minCharDist) return true;
   if(Math.hypot(x - SU_BINH_TAM_POS.x, z - SU_BINH_TAM_POS.z) < minCharDist) return true;
+  if(Math.hypot(x - SU_HO_QUOC_POS.x, z - SU_HO_QUOC_POS.z) < minCharDist) return true;
   if(excludeEntity !== 'player' && playerMesh){
     if(Math.hypot(x - playerMesh.position.x, z - playerMesh.position.z) < minCharDist) return true;
     if(mainState === 'auto_nav' && autoNavWaypoints.length > 0){
@@ -12797,8 +12944,8 @@ function animGhosts(dt){
     }
   });
 
-  // Cập nhật Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân & Thích Bình Tâm ngồi thiền bất động & kiểm tra ẩn/hiện nhãn tên theo tường chắn
-  [suPhuObj, suHoPhapObj, suHoTongObj, suThanhVanObj, suBinhTamObj].forEach(sObj => {
+  // Cập nhật Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân, Thích Bình Tâm & Thích Hộ Quốc ngồi thiền bất động & kiểm tra ẩn/hiện nhãn tên theo tường chắn
+  [suPhuObj, suHoPhapObj, suHoTongObj, suThanhVanObj, suBinhTamObj, suHoQuocObj].forEach(sObj => {
     if(sObj && sObj.m){
       sObj.m.position.y = sObj.baseY;
       if(sObj.lbl){
@@ -13986,7 +14133,7 @@ let lastSitCount = -1;
 let lastMoveCount = -1;
 function updateLiveMeditationCount(){
   const playerSitting = (mainState === 'sit');
-  let sitCount  = (playerSitting ? 1 : 0) + (suPhuObj ? 1 : 0) + (suHoPhapObj ? 1 : 0) + (suHoTongObj ? 1 : 0) + (suThanhVanObj ? 1 : 0) + (suBinhTamObj ? 1 : 0);
+  let sitCount  = (playerSitting ? 1 : 0) + (suPhuObj ? 1 : 0) + (suHoPhapObj ? 1 : 0) + (suHoTongObj ? 1 : 0) + (suThanhVanObj ? 1 : 0) + (suBinhTamObj ? 1 : 0) + (suHoQuocObj ? 1 : 0);
   let moveCount = playerMesh ? (playerSitting ? 0 : 1) : 0;
 
   for(let i = 0; i < ghostObjs.length; i++){

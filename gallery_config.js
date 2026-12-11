@@ -80,10 +80,11 @@ window.GALLERY_KINHDOANH_ARTWORKS = {};
 window.GALLERY_CHINHTRI_ARTWORKS = {};
 
 // ─────────────────────────────────────────────────────────────
-// 7. NHÀ THỜ GIA TIÊN — 3 GIAN (Thư mục: "Tranh Ho Phap/" — 36 khung tranh lớn 1290×2796)
-//    Chỉ cần thả ảnh Nhom_01_iPhone.jpg .. Nhom_36_iPhone.jpg (hoặc 1.jpg .. 36.jpg) vào thư mục "Tranh Ho Phap/":
-//      - Gian Giữa (NHÀ THỜ GIA TIÊN): #1  .. #12  (Vách Lưng: 1..6   | Vách Bắc: 7..9   | Vách Nam: 10..12)
-//      - Gian Trái (TRI ÂN):           #13 .. #24  (Vách Lưng: 13..18 | Vách Bắc: 19..21 | Vách Nam: 22..24)
-//      - Gian Phải (HỘ PHÁP):          #25 .. #36  (Vách Lưng: 25..30 | Vách Bắc: 31..33 | Vách Nam: 34..36)
+// 7. NHÀ THỜ GIA TIÊN — 3 GIAN (Thư mục chung: "Tranh Ho Phap/" — 36 khung tranh lớn)
+//    - Gian Giữa (NHÀ THỜ GIA TIÊN): #1  .. #12  -> nhận Nhom_01_iPhone.* .. Nhom_12_iPhone.* (hoặc 1.* .. 12.*)
+//    - Gian Trái (TRI ÂN):           #13 .. #24  -> nhận Nhom_13_iPhone.* .. Nhom_24_iPhone.* (hoặc 13.* .. 24.*)
+//    - Gian Phải (HỘ PHÁP):          01  .. 12   -> CHỈ nhận file có tên safeguardstatus01.* .. safeguardstatus12.*
+//                                                   (.jpg, .png, .webp, .jpeg — Vách Lưng: 01..06 | Bắc: 07..09 | Nam: 10..12)
 // ─────────────────────────────────────────────────────────────
 window.GALLERY_GIATIEN_ARTWORKS = {};
+window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS = {};
