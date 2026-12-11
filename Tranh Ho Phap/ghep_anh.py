@@ -295,7 +295,10 @@ def main():
             print(f"[Loi] Khong tim thay thu muc: {folder}")
             continue
         folder_name = os.path.basename(os.path.normpath(folder))
-        out_path = os.path.join(base_dir, f"{folder_name}_iPhone.jpg")
+        out_name = folder_name.replace(' ', '_')
+        if out_name.isdigit():
+            out_name = f"Nhom_{int(out_name):02d}"
+        out_path = os.path.join(base_dir, f"{out_name}_iPhone.jpg")
         print(f"\n=== Dang xu ly: {folder_name} ===")
         create_collage(folder, out_path)
 
