@@ -458,7 +458,7 @@
         <span class="dest-ico">🚧</span>
         <div class="dest-info">
           <span class="dest-name">Công trường đang thi công</span>
-          <span class="dest-sub">2 Tòa: Pháp Bảo Vô Ngã · Pháp Bảo Chánh Pháp</span>
+          <span class="dest-sub">Tâm Linh Pháp Bảo (Ngoài Đại Cổng Tam Quan)</span>
         </div>
         <span class="dest-dot">●</span>
       </div>
@@ -2215,7 +2215,9 @@ function buildWallsAndExterior(){
   addStoneRect(  5.20,   7.60, 13.80, 16.60); // Nhánh dọc từ trục z = 12.5 dẫn xuống trước Gác Chuông (cắt sát mép x = 7.60)
   addStoneRect(  1.70,   7.60, 16.60, 18.80); // Nhánh ngang dẫn tới sát bậc nền đá Gác Chuông (x = 7.60)
   addStoneRect( -6.50,   6.50, 43.20, 48.80); // Quảng trường đá nối cả 3 cửa Đại Cổng Tam Quan (cắt sát mép z = 43.20)
-  addStoneRect( -2.10,   2.10, 48.80, 66.45); // Đại lộ đá hành hương từ Cổng Tam Quan dẫn tới sát chân Bậc Tam Cấp Bến Hồ (cắt sát mép z = 66.45)
+  addStoneRect( -2.10,   2.10, 48.80, 66.45); // Đại lộ đá hành hương từ Cổng Tam Quan dẫn tới sát chân Bậc Tam Cấp Bến Hồ
+  addStoneRect( -5.08,  -2.08, 57.55, 66.42); // Sân thềm đá nối Đại lộ chính vào mặt tiền gian Tâm Linh Pháp Bảo (fx = -5.02)
+  addStoneRect( -5.08,  -4.22, 66.42, 67.75); // Thềm đá mép Nam mặt tiền Tâm Linh Pháp Bảo (né gọn bậc tam cấp Bến Hồ |x| <= 4.2) (cắt sát mép z = 66.45)
 
   // E. ĐƯỜNG KINH HÀNH TÂY - ĐÔNG & LỐI ĐÁ QUA GIẾNG CỔ (Tất cả cắt sát mép, nhánh Hồ Sen dùng ShapeGeometry liền khối ở Mục 8)
   addStoneRect(-29.80, -27.20, 13.80, 28.20); // Đường Kinh Hành rặng trúc bên Tây (z: 13.80 -> 28.20)
@@ -5174,6 +5176,198 @@ function buildWallsAndExterior(){
     g.add(pbRoot);
   }
   buildPhapBao2Gian();
+
+  // ── 6C-1E. GIAN TÂM LINH PHÁP BẢO (1 GIAN ĐƠN TẠI fx = -5.02, cz = 62.65 — MẶT TIỀN MỞ QUAY HƯỚNG ĐÔNG +X) ──
+  // - Kiến trúc 1 gian chuẩn Pháp Bảo (sâu 6.60m: x ∈ [-11.62, -5.02], rộng 10.00m: z ∈ [57.65, 67.65], cao 3.80m)
+  // - Mặt trước hướng Đông mở thoáng hoàn toàn (không cửa), lòng sàn gỗ để trống thanh tịnh
+  // - Bảng hiệu: TÂM LINH PHÁP BẢO
+  // - Toàn bộ gian chỉ treo DUY NHẤT 1 bức tranh ở chính tâm vách lưng: "Tranh Ho Phap/Tranh Chan The/TranhChanThe.JPG"
+  //   (kích thước gốc 1363×2048 px -> khung 2.130m × 3.200m khớp tỷ lệ 1:1, 0% cắt xén, 0% kéo giãn!)
+  function buildTamLinhPhapBao(){
+    const tlGroup = new THREE.Group();
+    tlGroup.name = 'tamLinhPhapBaoPavilion';
+
+    const fx = -5.02;        // Mặt tiền mở quay về Đông (+X)
+    const wX = 6.60;
+    const bx = fx - wX;      // -11.62 — Vách lưng phía Tây (-X)
+    const cx = fx - wX / 2;  // -8.32  — Tâm theo trục X
+    const cz = 62.65;        // Tâm theo trục Z (né gọn 100% đường hành hương Tây z ≈ 55.5..56.3 và đường hồ Nam z ≈ 70)
+    const lZ = 10.00;
+    const zMin = cz - lZ / 2; // 57.65
+    const zMax = cz + lZ / 2; // 67.65
+    const hY = 3.80;
+
+    const frameMat       = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+    const woodFloorMat   = new THREE.MeshStandardMaterial({ color: 0x724928, roughness: 0.42, metalness: 0.05 });
+    const woodCeilMat    = new THREE.MeshLambertMaterial({ color: 0x3d2c20 });
+    const outerWallMat   = new THREE.MeshLambertMaterial({ color: 0x262320 });
+    const galleryWallMat = new THREE.MeshLambertMaterial({ color: 0xe8e2d5 });
+    const plinthMat      = new THREE.MeshLambertMaterial({ color: 0x333333 });
+    const cornerColMat   = new THREE.MeshLambertMaterial({ color: 0x161413 });
+    const trimBaseMat    = new THREE.MeshLambertMaterial({ color: 0x1f1a16 });
+    const tlGoldMat      = new THREE.MeshLambertMaterial({ color: 0xd4af37 });
+    const tlWoodDarkMat  = new THREE.MeshLambertMaterial({ color: 0x241810 });
+
+    // 1. Bệ móng đá & Sàn gỗ nội thất (lòng sàn để trống 100%)
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.2, 0.08, lZ + 0.2), plinthMat);
+    plinth.position.set(cx, 0.04, cz); plinth.receiveShadow = true; tlGroup.add(plinth);
+    const floorMesh = new THREE.Mesh(new THREE.BoxGeometry(wX - 0.04, 0.04, lZ - 0.04), woodFloorMat);
+    floorMesh.position.set(cx, 0.08, cz); floorMesh.receiveShadow = true; tlGroup.add(floorMesh);
+    sceneFloorMeshes.push(floorMesh);
+
+    // 2. 4 Trụ góc đen khối
+    const colBL = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+    colBL.position.set(bx, hY / 2, zMin); colBL.castShadow = true; tlGroup.add(colBL);
+    const colBR = new THREE.Mesh(new THREE.BoxGeometry(0.24, hY, 0.24), cornerColMat);
+    colBR.position.set(bx, hY / 2, zMax); colBR.castShadow = true; tlGroup.add(colBR);
+    const colFL = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+    colFL.position.set(fx, hY / 2, zMin); colFL.castShadow = true; tlGroup.add(colFL);
+    const colFR = new THREE.Mesh(new THREE.BoxGeometry(0.16, hY, 0.16), cornerColMat);
+    colFR.position.set(fx, hY / 2, zMax); colFR.castShadow = true; tlGroup.add(colFR);
+
+    // 3. 3 Vách tường kín (Vách Lưng Tây bx = -11.62, Vách Bắc zMin = 57.65, Vách Nam zMax = 67.65)
+    const wallBackOut = new THREE.Mesh(new THREE.BoxGeometry(0.10, hY, 9.76), outerWallMat);
+    wallBackOut.position.set(bx - 0.08, hY / 2, cz); wallBackOut.castShadow = true; tlGroup.add(wallBackOut);
+    const wallBackIn = new THREE.Mesh(new THREE.BoxGeometry(0.04, hY - 0.16, 9.72), galleryWallMat);
+    wallBackIn.position.set(bx + 0.08, hY / 2, cz); tlGroup.add(wallBackIn);
+
+    const wallNorthOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+    wallNorthOut.position.set(cx, hY / 2, zMin - 0.08); wallNorthOut.castShadow = true; tlGroup.add(wallNorthOut);
+    const wallNorthIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+    wallNorthIn.position.set(cx, hY / 2, zMin + 0.07); tlGroup.add(wallNorthIn);
+
+    const wallSouthOut = new THREE.Mesh(new THREE.BoxGeometry(6.36, hY, 0.10), outerWallMat);
+    wallSouthOut.position.set(cx, hY / 2, zMax + 0.08); wallSouthOut.castShadow = true; tlGroup.add(wallSouthOut);
+    const wallSouthIn = new THREE.Mesh(new THREE.BoxGeometry(6.32, hY - 0.16, 0.04), galleryWallMat);
+    wallSouthIn.position.set(cx, hY / 2, zMax - 0.07); tlGroup.add(wallSouthIn);
+
+    const tbB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.10, 9.74), trimBaseMat);
+    tbB.position.set(bx + 0.09, 0.13, cz); tlGroup.add(tbB);
+    const tbN = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+    tbN.position.set(cx, 0.13, zMin + 0.09); tlGroup.add(tbN);
+    const tbS = new THREE.Mesh(new THREE.BoxGeometry(6.34, 0.10, 0.06), trimBaseMat);
+    tbS.position.set(cx, 0.13, zMax - 0.09); tlGroup.add(tbS);
+
+    // 4. Mặt tiền mở hoàn toàn phía Đông (+X) & Bảng hiệu: TÂM LINH PHÁP BẢO
+    const beamTop = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 10.0), frameMat);
+    beamTop.position.set(fx, hY - 0.05, cz); beamTop.castShadow = true; tlGroup.add(beamTop);
+
+    const signW = 3.55;
+    const signH = 0.44;
+    const signY = hY - 0.28;
+
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.06, signH, signW), tlWoodDarkMat);
+    signBoard.position.set(fx + 0.06, signY, cz); tlGroup.add(signBoard);
+    const signBorder = new THREE.Mesh(new THREE.BoxGeometry(0.07, signH + 0.04, signW + 0.06), tlGoldMat);
+    signBorder.position.set(fx + 0.05, signY, cz); tlGroup.add(signBorder);
+
+    const cvSign = document.createElement('canvas');
+    cvSign.width = 768;
+    cvSign.height = 96;
+    const cxs = cvSign.getContext('2d');
+    cxs.fillStyle = '#1c140d';
+    cxs.fillRect(0, 0, cvSign.width, cvSign.height);
+    cxs.strokeStyle = '#d4af37';
+    cxs.lineWidth = 4;
+    cxs.strokeRect(5, 5, cvSign.width - 10, cvSign.height - 10);
+    cxs.fillStyle = '#fce295';
+    cxs.font = 'bold 40px "Times New Roman", serif';
+    cxs.textAlign = 'center';
+    cxs.textBaseline = 'middle';
+    cxs.fillText('TÂM LINH PHÁP BẢO', cvSign.width / 2, cvSign.height / 2);
+    const signTex = new THREE.CanvasTexture(cvSign);
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    const signFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(signW - 0.08, signH - 0.04),
+      new THREE.MeshBasicMaterial({ map: signTex })
+    );
+    signFace.rotation.y = Math.PI / 2; // Quay mặt chữ về hướng Đông (+X)
+    signFace.position.set(fx + 0.10, signY, cz);
+    tlGroup.add(signFace);
+
+    // 5. Trần gỗ & Mái phẳng
+    const ceil = new THREE.Mesh(new THREE.BoxGeometry(wX, 0.08, lZ), woodCeilMat);
+    ceil.position.set(cx, hY - 0.04, cz); tlGroup.add(ceil);
+    const roofSlab = new THREE.Mesh(new THREE.BoxGeometry(wX + 0.40, 0.16, lZ + 0.40), outerWallMat);
+    roofSlab.position.set(cx, hY + 0.08, cz); roofSlab.castShadow = true; tlGroup.add(roofSlab);
+
+    // 6. Đèn Spotlight âm trần ấm áp tôn vinh bức tranh chính tâm (tự tắt khi ở xa > 26m)
+    const tlLights = [
+      { x: bx + 1.55, y: hY - 0.35, z: cz,        col: 0xfff3dc, dist: 8.0, pwr: 1.35 },
+      { x: cx + 0.80, y: hY - 0.35, z: cz - 2.30, col: 0xffebd0, dist: 7.5, pwr: 1.05 },
+      { x: cx + 0.80, y: hY - 0.35, z: cz + 2.30, col: 0xffebd0, dist: 7.5, pwr: 1.05 }
+    ];
+    tlLights.forEach(ld => {
+      const pl = new THREE.PointLight(ld.col, ld.pwr, ld.dist, 1.2);
+      pl.position.set(ld.x, ld.y, ld.z); tlGroup.add(pl);
+      const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.06, 12), tlGoldMat);
+      fixture.position.set(ld.x, hY - 0.04, ld.z); tlGroup.add(fixture);
+      lightingSystem.statueLights.push(pl);
+    });
+    addNightLightPool(cx, cz, 6.2, 0.09);
+
+    // 7. DUY NHẤT 1 KHUNG TRANH CHÍNH TÂM VÁCH LƯNG: TranhChanThe.JPG (1363 × 2048 px -> 2.1297m × 3.2000m, 0% cắt, 0% kéo giãn)
+    const picH = 3.20;
+    const picW = picH * (1363 / 2048); // 2.1296875m — chuẩn 100% tỷ lệ gốc 1363:2048
+    const borderT = 0.048;
+    const fGroup = new THREE.Group();
+    fGroup.position.set(bx + 0.12, 0.10 + 0.21 + picH / 2, cz); // (-11.50, 1.91, 62.65)
+    fGroup.rotation.y = Math.PI / 2; // Quay mặt tranh ra cửa Đông (+X)
+
+    const frameWoodMat = new THREE.MeshLambertMaterial({ color: 0x181412 });
+    const innerGoldMat = new THREE.MeshLambertMaterial({ color: 0xc9a33d });
+    fGroup.add(new THREE.Mesh(new THREE.BoxGeometry(picW + borderT * 2, picH + borderT * 2, 0.044), frameWoodMat));
+    fGroup.add(new THREE.Mesh(new THREE.BoxGeometry(picW + 0.018, picH + 0.018, 0.048), innerGoldMat));
+
+    const chanTheMat = new THREE.MeshBasicMaterial({
+      color: 0xe6dfd3,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const chanTheMesh = new THREE.Mesh(new THREE.PlaneGeometry(picW, picH), chanTheMat);
+    chanTheMesh.position.z = 0.026;
+    fGroup.add(chanTheMesh);
+    tlGroup.add(fGroup);
+
+    // Nạp ảnh gốc full độ nét 1363×2048 (0% cắt xén, 0% biến dạng)
+    const chanThePaths = [
+      'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.JPG',
+      'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.jpg',
+      'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.png'
+    ];
+    (function loadChanThe(idx){
+      if(idx >= chanThePaths.length) return;
+      const im = new Image();
+      im.onload = function(){
+        // Tự động khớp lại khung nếu sau này file ảnh được thay bằng tỷ lệ khác (luôn bảo đảm 0% cắt & 0% kéo giãn!)
+        if(im.naturalWidth > 0 && im.naturalHeight > 0){
+          const exactRatio = im.naturalWidth / im.naturalHeight;
+          const origRatio  = 1363 / 2048;
+          if(Math.abs(exactRatio - origRatio) > 0.002){
+            const maxFitW = 8.80, maxFitH = 3.20;
+            const sc = Math.min(maxFitW / im.naturalWidth, maxFitH / im.naturalHeight);
+            const newW = im.naturalWidth * sc;
+            const newH = im.naturalHeight * sc;
+            fGroup.scale.set(newW / picW, newH / picH, 1);
+          }
+        }
+        const tex = new THREE.Texture(im);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.generateMipmaps = false;
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        chanTheMesh.material = new THREE.MeshBasicMaterial({
+          map: tex, color: 0xffffff,
+          polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        });
+      };
+      im.onerror = function(){ loadChanThe(idx + 1); };
+      im.src = chanThePaths[idx];
+    })(0);
+
+    g.add(tlGroup);
+  }
+  buildTamLinhPhapBao();
 
   // ── 6C-2. KHỐI BLOCK PHÒNG VỆ SINH CHUẨN ĐỘC LẬP (MODULAR STANDARD WC BLOCK) ──
   // Thiết kế độc lập dạng prefab chuẩn (1.70m x 1.70m x 2.55m):
@@ -10941,6 +11135,13 @@ function canMoveTo(nx, nz){
     }
   }
 
+  // 14C. Gian Tâm Linh Pháp Bảo (x ∈ [-11.87, -4.82], z ∈ [57.50, 67.80] - Mặt tiền mở hướng Đông +X, sàn trong để trống)
+  if(nx >= -11.87 && nx <= -4.82 && nz >= 57.50 && nz <= 67.80){
+    if(nx < -11.37) return false; // Vách Lưng phía Tây (bx = -11.62)
+    if(nz < 57.80)  return false; // Vách Bắc (zMin = 57.65)
+    if(nz > 67.50)  return false; // Vách Nam (zMax = 67.65)
+  }
+
   return true;
 }
 
@@ -11207,7 +11408,7 @@ const DESTINATIONS = {
   },
   cong_truong: {
     ico: '🚧', title: 'Công trường đang thi công',
-    spot: { x: 52.80, z: 36.14 }, lookAt: { x: 60.87, z: 36.14 }
+    spot: { x: -0.85, z: 62.65 }, lookAt: { x: -11.50, z: 62.65 }
   },
   dai_ho: {
     ico: '🌊', title: 'Đường Dạo Bờ Đại Hồ Minh Đường',
@@ -11397,6 +11598,8 @@ function isOnPavedSurface(x, z){
   // 7D. Cụm 2 gian Pháp Bảo Vô Ngã & Pháp Bảo Chánh Pháp (2 gian + sân thềm + lối nối Đường mòn Đông)
   if(x >= 55.35 && x <= 64.22 && z >= 24.85 && z <= 46.42) return true;
   if(x >= 48.30 && x <= 55.45 && z >= 34.45 && z <= 37.85) return true;
+  // 7E. Gian Tâm Linh Pháp Bảo & sân thềm nối Đại lộ ngoài Tam Quan
+  if(x >= -11.65 && x <= -2.05 && z >= 57.55 && z <= 67.75) return true;
   // 8. Đường dạo vòng quanh bờ Đại Hồ Minh Đường & Vọng Cảnh Đài Bờ Nam (z: 50.0 -> 165.0)
   if(z >= 50.0 && z <= 165.0){
     // Sàn Vọng Cảnh Đài bờ Nam (bán kính 6.2m tại x=0, z=158.0)
@@ -12246,7 +12449,7 @@ function updateZoneTitle(x, z){
     key = 'phat_hoang';
   } else if(x > 12 && z < 8){
     key = 'bac_ho';
-  } else if(x >= 48.0 && x <= 65.0 && z >= 24.8 && z <= 47.0){
+  } else if(x >= -12.5 && x <= 1.5 && z >= 57.3 && z <= 67.8){
     key = 'cong_truong';
   } else if(mainState === 'kinh_hanh' || Math.abs(x) > 22){
     key = 'kinh_hanh';
@@ -12697,7 +12900,12 @@ const SOLID_WALL_SEGMENTS = [
   [57.57, 36.00, 64.17, 36.00],
   [64.17, 36.27, 64.17, 46.27],
   [57.57, 36.27, 64.17, 36.27],
-  [57.57, 46.27, 64.17, 46.27]
+  [57.57, 46.27, 64.17, 46.27],
+
+  // 8. Gian Tâm Linh Pháp Bảo (x ∈ [-11.62, -5.02], z ∈ [57.65, 67.65])
+  [-11.62, 57.65, -11.62, 67.65],
+  [-11.62, 57.65,  -5.02, 57.65],
+  [-11.62, 67.65,  -5.02, 67.65]
 ];
 
 // ═══════════════════════════════════════════════════════════
@@ -14269,6 +14477,11 @@ function solveCameraCorridor2D(px, pz, cx, cz){
   r = resolveWallZ(px, pz, r.cx, r.cz, 36.27, 57.57, 64.17, [], 0.65);
   r = resolveWallZ(px, pz, r.cx, r.cz, 46.27, 57.57, 64.17, [], 0.65);
   r = resolveWallX(px, pz, r.cx, r.cz, 64.17, 36.27, 46.27, [], 0.65);
+
+  // 9. Gian Tâm Linh Pháp Bảo (x = -11.62 .. -5.02, z = 57.65 .. 67.65)
+  r = resolveWallZ(px, pz, r.cx, r.cz, 57.65, -11.62, -5.02, [], 0.65);
+  r = resolveWallZ(px, pz, r.cx, r.cz, 67.65, -11.62, -5.02, [], 0.65);
+  r = resolveWallX(px, pz, r.cx, r.cz, -11.62, 57.65, 67.65, [], 0.65);
 
   return r;
 }
