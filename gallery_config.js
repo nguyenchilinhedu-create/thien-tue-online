@@ -80,13 +80,19 @@ window.GALLERY_KINHDOANH_ARTWORKS = {};
 window.GALLERY_CHINHTRI_ARTWORKS = {};
 
 // ─────────────────────────────────────────────────────────────
-// 7. NHÀ THỜ GIA TIÊN — 3 GIAN (Thư mục chung: "Tranh Ho Phap/" — 39 khung tranh lớn)
-//    - Gian Giữa (NHÀ THỜ GIA TIÊN): #1  .. #12  -> nhận Nhom_01_iPhone.* .. Nhom_12_iPhone.* (hoặc 1.* .. 12.*)
-//    - Gian Trái (TRI ÂN):           #13 .. #24  -> nhận Nhom_13_iPhone.* .. Nhom_24_iPhone.* (hoặc 13.* .. 24.*)
-//    - Gian Phải (HỘ PHÁP):          01  .. 15   -> CHỈ nhận file có tên safeguardstatus01.* .. safeguardstatus15.*
-//                                                   (.jpg, .png, .webp, .jpeg)
-//                                                   + Trên 3 vách tường (12 khung): Vách Lưng 01..06 | Bắc 07..09 | Nam 10..12
-//                                                   + Trải phẳng dưới sàn gỗ (3 khung): Trái 13 | Giữa 14 | Phải 15
+// 7 & 8. NGUỒN ẢNH CHUNG "Tranh Ho Phap/" — CƠ CHẾ 2 NHÓM XÁO TRỘN NGẪU NHIÊN MỖI LẦN MỞ WEB
+//    - Nhóm 1 (tên dạng safeguardstatusXY.*):
+//        + Khóa riêng vào khu vực HỘ PHÁP (15 vị trí: 12 khung tường + 3 khung trải dưới sàn gỗ).
+//        + Mỗi lần mở web sẽ xáo trộn ngẫu nhiên vị trí các ảnh safeguardstatusXY.* trong 15 khung của HỘ PHÁP.
+//    - Nhóm 2 (tất cả file ảnh có tên & định dạng bất kỳ còn lại trong "Tranh Ho Phap/"):
+//        + Xáo trộn ngẫu nhiên cả danh sách ảnh lẫn danh sách 72 vị trí khung trống của 4 nơi còn lại:
+//            1. NHÀ THỜ GIA TIÊN (12 khung tường)
+//            2. TRI ÂN (12 khung tường)
+//            3. Tòa PHÁP BẢO VÔ NGÃ (12 khung tường + 12 khung áp trần nhà = 24 vị trí)
+//            4. Tòa PHÁP BẢO CHÁNH PHÁP (12 khung tường + 12 khung áp trần nhà = 24 vị trí)
+//        + Mỗi lần truy cập / tải lại trang sẽ tự động tạo một phương án sắp xếp (arrange) mới không trùng lặp!
 // ─────────────────────────────────────────────────────────────
 window.GALLERY_GIATIEN_ARTWORKS = {};
 window.GALLERY_HOPHAP_SAFEGUARD_ARTWORKS = {};
+window.GALLERY_HOPHAP_SAFEGUARD_LIST = [];
+window.GALLERY_PHAPBAO_EXTRA_LIST = [];

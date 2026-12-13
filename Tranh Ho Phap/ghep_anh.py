@@ -100,7 +100,7 @@ def evaluate_partition(rows, ratios, inner_w, max_h, gap):
     # Phạt nhẹ nếu bất kỳ hàng nào bị cao/thấp quá chênh lệch hoặc tổng chiều cao bị scale nhỏ ngang
     # Ưu tiên mạnh việc full chiều ngang (scale == 1.0) và lấp đầy chiều dọc cao nhất
     horizontal_penalty = (1.0 - scale) * 0.45
-    uniformity_penalty = std_rel * 0.6 + max(0.0, max_min_ratio - 1.25) * 0.3
+    uniformity_penalty = min(0.25, std_rel * 0.35 + min(0.15, max(0.0, max_min_ratio - 1.25) * 0.12))
 
     score = area_fill - horizontal_penalty - uniformity_penalty
     return score, heights, total_h, scale, area_fill, max_min_ratio
