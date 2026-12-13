@@ -14,6 +14,8 @@ except ImportError:
     pass
 
 SUPPORTED_EXTS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff', '.heic', '.heif'}
+GAME_WEB_IMG_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif'}
+DEFAULT_GROUP2_SLOTS = 72  # 12 Nha Tho Gia Tien + 12 Tri An + 24 Toa Phap Bao Vo Nga + 24 Toa Phap Bao Chanh Phap
 
 # Kích thước chuẩn full màn hình iPhone (tỷ lệ 9:19.5 - iPhone Pro Max)
 CANVAS_W = 1290
@@ -329,6 +331,56 @@ def find_non_empty_subfolders(base_dir: str):
     return found
 
 
+def get_group2_total_slots(base_dir: str) -> int:
+    """Đọc tự động tổng số khung Nhóm 2 từ ../index.html để luôn đồng bộ 100% với Game."""
+    index_path = os.path.join(os.path.dirname(base_dir), 'index.html')
+    if os.path.isfile(index_path):
+        try:
+            with open(index_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+            m = re.search(r'GROUP2_TOTAL_FRAME_SLOTS\s*=\s*(\d+)', content)
+            if m:
+                return int(m.group(1))
+        except Exception:
+            pass
+    return DEFAULT_GROUP2_SLOTS
+
+
+def count_group2_images(base_dir: str) -> int:
+    """Đếm số ảnh thuộc Nhóm 2 hiện có ở thư mục gốc 'Tranh Ho Phap/' (loại trừ safeguardstatusXY.* của Hộ Pháp)."""
+    if not os.path.isdir(base_dir):
+        return 0
+    count = 0
+    for fname in os.listdir(base_dir):
+        fpath = os.path.join(base_dir, fname)
+        if not os.path.isfile(fpath):
+            continue
+        ext = os.path.splitext(fname)[1].lower()
+        if ext not in GAME_WEB_IMG_EXTS:
+            continue
+        if re.match(r'^safeguardstatus\d+\.', fname, re.IGNORECASE):
+            continue
+        count += 1
+    return count
+
+
+def report_group2_frame_status(base_dir: str, stage_label: str = "THONG KE KHUNG TRANH NHOM 2 TRONG GAME"):
+    total_slots = get_group2_total_slots(base_dir)
+    used_imgs = count_group2_images(base_dir)
+    empty_slots = max(0, total_slots - used_imgs)
+    extra_imgs = max(0, used_imgs - total_slots)
+
+    print("-" * 66)
+    print(f"[{stage_label}]")
+    print(f"  - Tong so khung Nhom 2 trong Game : {total_slots} khung")
+    print(f"  - So anh Nhom 2 hien co           : {used_imgs} anh")
+    if extra_imgs > 0:
+        print(f"  => SO KHUNG CON TRONG CUA NHOM 2  : 0 khung (da kin {total_slots}/{total_slots}, du {extra_imgs} anh xoay vong ngau nhien)")
+    else:
+        print(f"  => SO KHUNG CON TRONG CUA NHOM 2  : {empty_slots} khung con trong")
+    print("-" * 66)
+
+
 def main():
     base_dir = os.path.dirname(os.path.abspath(__file__))
 
@@ -337,36 +389,49 @@ def main():
     parser.add_argument('-n', '--name', default=None, help="Ten file anh muon dat (neu trung se bao va dung)")
     parser.add_argument('--overwrite', action='store_true', help="Cho phep ghi de neu trung ten")
     parser.add_argument('--keep', action='store_true', help="Giu lai anh trong folder (khong xoa sau khi xuat)")
+    parser.add_argument('--status', action='store_true', help="Chi kiem tra va bao so khung con trong cua Nhom 2")
     args = parser.parse_args()
+
+    if args.status:
+        report_group2_frame_status(base_dir)
+        sys.exit(0)
 
     if args.folder:
         folder = args.folder if os.path.isabs(args.folder) else os.path.join(base_dir, args.folder)
         if not os.path.isdir(folder):
             print(f"[LOI] Khong tim thay thu muc: {folder}")
+            report_group2_frame_status(base_dir)
             sys.exit(1)
         if not list_image_files(folder):
             print(f"[BO QUA] Thu muc '{os.path.basename(folder)}' hien dang rong (khong co anh).")
+            report_group2_frame_status(base_dir)
             sys.exit(1)
     else:
         non_empty = find_non_empty_subfolders(base_dir)
         if not non_empty:
             print("[BO QUA] Khong co thu muc con nao dang chua anh.")
+            report_group2_frame_status(base_dir)
             sys.exit(1)
         if len(non_empty) > 1:
             names = ', '.join(os.path.basename(p) for p in non_empty)
             print(f"[CHU Y] Co {len(non_empty)} thu muc dang chua anh ({names}). Vui long chi dinh ro thu muc can xuat.")
+            report_group2_frame_status(base_dir)
             sys.exit(1)
         folder = non_empty[0]
 
     out_path = resolve_output_path(base_dir, custom_name=args.name, overwrite=args.overwrite)
     if out_path is None:
+        report_group2_frame_status(base_dir)
         sys.exit(2)
 
     folder_name = os.path.basename(os.path.normpath(folder))
     print(f"\n=== Dang xu ly thu muc: {folder_name} -> {os.path.basename(out_path)} ===")
     ok = create_collage(folder, out_path, delete_after=not args.keep)
     if not ok:
+        report_group2_frame_status(base_dir)
         sys.exit(1)
+
+    report_group2_frame_status(base_dir, stage_label="CAP NHAT SAU KHI XUAT ANH — KHUNG TRANH NHOM 2")
 
 
 if __name__ == '__main__':

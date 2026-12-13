@@ -4331,6 +4331,7 @@ function buildWallsAndExterior(){
     //   - Nhóm 2 (mọi tên & định dạng ảnh bất kỳ còn lại): xáo trộn ngẫu nhiên vào toàn bộ 72 vị trí còn lại
     //     (Nhà Thờ Gia Tiên: 12 tường | Tri Ân: 12 tường | Tòa Pháp Bảo Vô Ngã: 12 tường + 12 trần | Tòa Pháp Bảo Chánh Pháp: 12 tường + 12 trần).
     if(!window._tranhHoPhapPool){
+      const GROUP2_TOTAL_FRAME_SLOTS = 72; // 12 Gia Tiên + 12 Tri Ân + 24 Tòa Pháp Bảo Vô Ngã + 24 Tòa Pháp Bảo Chánh Pháp
       const IMG_EXT_RE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
       const SAFEGUARD_RE = /^safeguardstatus\d+\./i;
 
