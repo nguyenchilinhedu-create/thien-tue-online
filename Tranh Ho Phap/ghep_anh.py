@@ -3,6 +3,7 @@ import re
 import sys
 import math
 import random
+import argparse
 from PIL import Image, ImageDraw, ImageOps
 
 # Hỗ trợ thêm định dạng HEIC/HEIF của iPhone nếu máy có cài pillow-heif
@@ -30,16 +31,22 @@ def natural_sort_key(s: str):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', s)]
 
 
-def load_images(folder: str):
-    files = sorted(os.listdir(folder), key=natural_sort_key)
-    items = []
-    for fname in files:
+def list_image_files(folder: str):
+    if not os.path.isdir(folder):
+        return []
+    result = []
+    for fname in sorted(os.listdir(folder), key=natural_sort_key):
         ext = os.path.splitext(fname)[1].lower()
-        if ext not in SUPPORTED_EXTS:
-            continue
         fpath = os.path.join(folder, fname)
-        if not os.path.isfile(fpath):
-            continue
+        if ext in SUPPORTED_EXTS and os.path.isfile(fpath):
+            result.append(fpath)
+    return result
+
+
+def load_images(folder: str):
+    items = []
+    for fpath in list_image_files(folder):
+        fname = os.path.basename(fpath)
         with Image.open(fpath) as im:
             im = ImageOps.exif_transpose(im)
             if im.mode in ('RGBA', 'LA') or (im.mode == 'P' and 'transparency' in im.info):
@@ -52,6 +59,7 @@ def load_images(folder: str):
             w, h = im.size
             items.append({
                 'name': fname,
+                'path': fpath,
                 'img': im.copy(),
                 'w': w,
                 'h': h,
@@ -78,7 +86,6 @@ def evaluate_partition(rows, ratios, inner_w, max_h, gap):
     heights = [row_height(r, ratios, inner_w, gap) for r in rows]
     total_h = sum(heights) + (len(rows) - 1) * gap
 
-    # Nếu tổng chiều cao vượt max_h, toàn bộ khối sẽ cần thu nhỏ theo scale = max_h / total_h
     if total_h > max_h:
         scale = max_h / total_h
         used_w = inner_w * scale
@@ -88,17 +95,13 @@ def evaluate_partition(rows, ratios, inner_w, max_h, gap):
         used_w = inner_w
         used_h = total_h
 
-    # Tỷ lệ lấp đầy diện tích vùng khả dụng (0..1)
     area_fill = (used_w * used_h) / (inner_w * max_h)
 
-    # Độ đồng đều chiều cao giữa các hàng (càng gần 0 càng đều)
     mean_h = sum(heights) / len(heights)
     variance = sum(((h - mean_h) / mean_h) ** 2 for h in heights) / len(heights)
     std_rel = math.sqrt(variance)
     max_min_ratio = max(heights) / min(heights)
 
-    # Phạt nhẹ nếu bất kỳ hàng nào bị cao/thấp quá chênh lệch hoặc tổng chiều cao bị scale nhỏ ngang
-    # Ưu tiên mạnh việc full chiều ngang (scale == 1.0) và lấp đầy chiều dọc cao nhất
     horizontal_penalty = (1.0 - scale) * 0.45
     uniformity_penalty = min(0.25, std_rel * 0.35 + min(0.15, max(0.0, max_min_ratio - 1.25) * 0.12))
 
@@ -108,7 +111,6 @@ def evaluate_partition(rows, ratios, inner_w, max_h, gap):
 
 def optimize_rows_for_r(ratios, r_count, inner_w, max_h, gap):
     n = len(ratios)
-    # Khởi tạo bằng thuật toán LPT (xếp ảnh theo tỷ lệ giảm dần vào hàng có tổng tỷ lệ nhỏ nhất)
     order = sorted(range(n), key=lambda i: ratios[i], reverse=True)
     rows = [[] for _ in range(r_count)]
     row_sums = [0.0] * r_count
@@ -118,13 +120,11 @@ def optimize_rows_for_r(ratios, r_count, inner_w, max_h, gap):
         rows[best_r].append(idx)
         row_sums[best_r] += ratios[idx]
 
-    # Đảm bảo không có hàng rỗng
     if any(len(r) == 0 for r in rows):
         return None
 
     best_score, _, _, _, _, _ = evaluate_partition(rows, ratios, inner_w, max_h, gap)
 
-    # Tối ưu cục bộ: thử đổi chỗ 2 ảnh giữa 2 hàng hoặc chuyển 1 ảnh sang hàng khác
     improved = True
     iters = 0
     while improved and iters < 300:
@@ -167,8 +167,6 @@ def optimize_rows_for_r(ratios, r_count, inner_w, max_h, gap):
                 else:
                     rows[r1].insert(p1, item)
 
-    # Sắp xếp thứ tự các hàng nhẹ nhàng để nhìn tự nhiên hơn (không dồn toàn hàng 3 ảnh về 1 chỗ)
-    # Xen kẽ hàng cao / thấp nhẹ nếu có chênh lệch
     rows_with_h = [(row_height(r, ratios, inner_w, gap), r) for r in rows]
     rows_with_h.sort(key=lambda x: x[0])
     reordered = []
@@ -183,7 +181,6 @@ def optimize_rows_for_r(ratios, r_count, inner_w, max_h, gap):
             lo += 1
         toggle = not toggle
 
-    # Trong mỗi hàng, sắp xếp xen kẽ ảnh ngang/dọc một cách tự nhiên theo tên gốc để giữ trật tự dễ nhìn
     for r in reordered:
         r.sort()
 
@@ -192,7 +189,6 @@ def optimize_rows_for_r(ratios, r_count, inner_w, max_h, gap):
 
 
 def make_rounded_mask(w: int, h: int, radius: int):
-    # Supersampling 4x để bo góc mịn tuyệt đối không răng cưa
     scale = 4
     mask = Image.new('L', (w * scale, h * scale), 0)
     draw = ImageDraw.Draw(mask)
@@ -201,7 +197,44 @@ def make_rounded_mask(w: int, h: int, radius: int):
     return mask.resize((w, h), Image.Resampling.LANCZOS)
 
 
-def create_collage(folder: str, output_path: str):
+def resolve_output_path(base_dir: str, custom_name: str = None, overwrite: bool = False):
+    """Xác định đường dẫn file ảnh đầu ra:
+    - Nếu có custom_name: kiểm tra trùng không phân biệt hoa/thường; nếu trùng (và không overwrite) thì báo lỗi & dừng.
+    - Nếu không có custom_name: chọn ngẫu nhiên 1 số chưa tồn tại từ 100 đến 1000 theo mẫu Nhom_<so>_iPhone.jpg.
+    """
+    existing_map = {f.lower(): f for f in os.listdir(base_dir)}
+
+    if custom_name:
+        clean_name = custom_name.strip()
+        _, ext = os.path.splitext(clean_name)
+        if ext.lower() not in {'.jpg', '.jpeg', '.png', '.webp'}:
+            clean_name = f"{clean_name}.jpg"
+
+        lower_target = clean_name.lower()
+        if lower_target in existing_map and not overwrite:
+            existing_actual = existing_map[lower_target]
+            print(
+                f"[TRUNG TEN] File '{existing_actual}' da ton tai trong thu muc! "
+                f"Da dung xuat va GIU NGUYEN 100% anh trong folder."
+            )
+            return None
+
+        return os.path.join(base_dir, clean_name)
+
+    # Tự chọn ngẫu nhiên số từ 100 đến 1000 chưa từng bị trùng
+    available_nums = [
+        num for num in range(100, 1001)
+        if f"nhom_{num}_iphone.jpg" not in existing_map
+    ]
+    if not available_nums:
+        print("[LOI] Toan bo cac so ngau nhien tu 100 den 1000 deu da duoc su dung!")
+        return None
+
+    chosen = random.choice(available_nums)
+    return os.path.join(base_dir, f"Nhom_{chosen}_iPhone.jpg")
+
+
+def create_collage(folder: str, output_path: str, delete_after: bool = True):
     items = load_images(folder)
     if not items:
         print(f"[Bo qua] Khong co anh nao trong: {folder}")
@@ -212,7 +245,6 @@ def create_collage(folder: str, output_path: str):
     inner_w = CANVAS_W - 2 * PAD_X
     max_h = CANVAS_H - 2 * PAD_Y
 
-    # Tìm số hàng R tối ưu nhất
     min_r = max(1, int(math.sqrt(n)))
     max_r = min(n, max(min_r + 5, int(n / 2) + 2))
 
@@ -234,35 +266,26 @@ def create_collage(folder: str, output_path: str):
     score, heights, total_h, scale, area_fill, mm_ratio = info
     print(f"--> CHON bo cuc: {len(rows)} hang, lap day {area_fill*100:.1f}%, chenh lech hang {mm_ratio:.2f}x")
 
-    # Tính kích thước thực tế sau khi áp dụng scale (nếu total_h > max_h)
     eff_gap = max(4, round(GAP * scale))
     eff_inner_w = round(inner_w * scale)
 
-    # Tính lại chiều cao nguyên cho từng hàng để đảm bảo không lệch pixel
     row_dims = []
     for r in rows:
         k = len(r)
         s = sum(ratios[i] for i in r)
         h_float = (eff_inner_w - (k - 1) * eff_gap) / s
         h_int = max(1, round(h_float))
-
-        # Tính bề rộng từng ảnh theo đúng tỷ lệ gốc (không cắt, không méo)
         widths = [max(1, round(h_int * ratios[i])) for i in r]
-        # Tổng bề rộng thực tế của hàng
         row_w = sum(widths) + (k - 1) * eff_gap
         row_dims.append((r, h_int, widths, row_w))
 
     actual_total_h = sum(h_int for _, h_int, _, _ in row_dims) + (len(row_dims) - 1) * eff_gap
 
-    # Tạo canvas iPhone 1290 x 2796
     canvas = Image.new('RGB', (CANVAS_W, CANVAS_H), BG_COLOR)
-
-    # Căn giữa toàn khối ảnh trên khung iPhone
     start_y = (CANVAS_H - actual_total_h) // 2
     cur_y = start_y
 
     for r_idx, (r, h_int, widths, row_w) in enumerate(row_dims):
-        # Căn giữa hàng ngang (chỉ lệch tối đa 1-2px do làm tròn số nguyên, vẫn giữ 100% tỷ lệ gốc!)
         cur_x = (CANVAS_W - row_w) // 2
         row_names = [items[i]['name'] for i in r]
         print(f"    Hang {r_idx+1} ({len(r)} anh, cao={h_int}px, rong={row_w}px): {', '.join(row_names)}")
@@ -279,28 +302,71 @@ def create_collage(folder: str, output_path: str):
 
         cur_y += h_int + eff_gap
 
-    # Lưu ảnh PNG chất lượng cao nhất (và JPG chất lượng 95 nếu cần)
     canvas.save(output_path, quality=96, subsampling=0)
-    print(f"==> Da luu thanh cong: {output_path} ({CANVAS_W}x{CANVAS_H})")
-    return True
+
+    # Chốt chặn an toàn: chỉ xóa ảnh con sau khi file đích chắc chắn tồn tại và > 0 byte
+    if os.path.isfile(output_path) and os.path.getsize(output_path) > 0:
+        print(f"==> Da luu thanh cong: {output_path} ({CANVAS_W}x{CANVAS_H})")
+        if delete_after:
+            deleted = 0
+            for it in items:
+                os.remove(it['path'])
+                deleted += 1
+            folder_label = os.path.basename(os.path.normpath(folder))
+            print(f"==> Da xoa sach {deleted} anh trong thu muc '{folder_label}' (giu nguyen thu muc rong).")
+        return True
+
+    print(f"[LOI] Khong xac nhan duoc file dau ra: {output_path}. Giu nguyen anh goc!")
+    return False
+
+
+def find_non_empty_subfolders(base_dir: str):
+    found = []
+    for entry in sorted(os.listdir(base_dir), key=natural_sort_key):
+        sub = os.path.join(base_dir, entry)
+        if os.path.isdir(sub) and list_image_files(sub):
+            found.append(sub)
+    return found
 
 
 def main():
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    targets = sys.argv[1:] if len(sys.argv) > 1 else ['Nhom_01']
 
-    for target in targets:
-        folder = target if os.path.isabs(target) else os.path.join(base_dir, target)
+    parser = argparse.ArgumentParser(description="Ghep anh full man hinh iPhone 9:19.5 khong cat, khong meo.")
+    parser.add_argument('folder', nargs='?', default=None, help="Thu muc chua anh (neu bo trong se tu tim thu muc dang co anh)")
+    parser.add_argument('-n', '--name', default=None, help="Ten file anh muon dat (neu trung se bao va dung)")
+    parser.add_argument('--overwrite', action='store_true', help="Cho phep ghi de neu trung ten")
+    parser.add_argument('--keep', action='store_true', help="Giu lai anh trong folder (khong xoa sau khi xuat)")
+    args = parser.parse_args()
+
+    if args.folder:
+        folder = args.folder if os.path.isabs(args.folder) else os.path.join(base_dir, args.folder)
         if not os.path.isdir(folder):
-            print(f"[Loi] Khong tim thay thu muc: {folder}")
-            continue
-        folder_name = os.path.basename(os.path.normpath(folder))
-        out_name = folder_name.replace(' ', '_')
-        if out_name.isdigit():
-            out_name = f"Nhom_{int(out_name):02d}"
-        out_path = os.path.join(base_dir, f"{out_name}_iPhone.jpg")
-        print(f"\n=== Dang xu ly: {folder_name} ===")
-        create_collage(folder, out_path)
+            print(f"[LOI] Khong tim thay thu muc: {folder}")
+            sys.exit(1)
+        if not list_image_files(folder):
+            print(f"[BO QUA] Thu muc '{os.path.basename(folder)}' hien dang rong (khong co anh).")
+            sys.exit(1)
+    else:
+        non_empty = find_non_empty_subfolders(base_dir)
+        if not non_empty:
+            print("[BO QUA] Khong co thu muc con nao dang chua anh.")
+            sys.exit(1)
+        if len(non_empty) > 1:
+            names = ', '.join(os.path.basename(p) for p in non_empty)
+            print(f"[CHU Y] Co {len(non_empty)} thu muc dang chua anh ({names}). Vui long chi dinh ro thu muc can xuat.")
+            sys.exit(1)
+        folder = non_empty[0]
+
+    out_path = resolve_output_path(base_dir, custom_name=args.name, overwrite=args.overwrite)
+    if out_path is None:
+        sys.exit(2)
+
+    folder_name = os.path.basename(os.path.normpath(folder))
+    print(f"\n=== Dang xu ly thu muc: {folder_name} -> {os.path.basename(out_path)} ===")
+    ok = create_collage(folder, out_path, delete_after=not args.keep)
+    if not ok:
+        sys.exit(1)
 
 
 if __name__ == '__main__':
