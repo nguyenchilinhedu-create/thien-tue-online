@@ -458,7 +458,7 @@
         <span class="dest-ico">🚧</span>
         <div class="dest-info">
           <span class="dest-name">Công trường đang thi công</span>
-          <span class="dest-sub">Tượng Quán Thế Âm 0.55 (Ngoài Cổng Tam Quan)</span>
+          <span class="dest-sub">Đôi Tượng Quán Thế Âm 0.55 (Ngoài Cổng Tam Quan)</span>
         </div>
         <span class="dest-dot">●</span>
       </div>
@@ -2644,7 +2644,8 @@ function buildWallsAndExterior(){
 
     g.add(pg);
   }
-  buildOrnamentalQuanAmTamQuan(-6.08, 48.38, 0.29, 0.55, glbQuanAm);
+  buildOrnamentalQuanAmTamQuan(-6.08, 48.38,  0.29, 0.55, glbQuanAm);
+  buildOrnamentalQuanAmTamQuan( 5.93, 47.69, -0.16, 0.55, glbQuanAm);
 
   // Thùng Công Đức bên cạnh, hơi lùi phía sau Tượng Quán Thế Âm (X=8.6, Z=25.3)
   addDonationBox(8.6, 25.3);
@@ -11060,9 +11061,10 @@ function canMoveTo(nx, nz){
   if(Math.hypot(nx - SU_BINH_TAM_POS.x, nz - SU_BINH_TAM_POS.z) < 1.10) return false;
   if(Math.hypot(nx - SU_HO_QUOC_POS.x, nz - SU_HO_QUOC_POS.z) < 1.10) return false;
 
-  // 10. Không bước xuyên qua Đài Tượng & Bệ Sen Bồ Tát Quán Thế Âm (tâm 6.5, 25.8, bán kính bảo vệ 1.75m) + Tượng Quán Thế Âm 0.55 ngoài Cổng Tam Quan (-6.08, 48.38)
+  // 10. Không bước xuyên qua Đài Tượng & Bệ Sen Bồ Tát Quán Thế Âm (tâm 6.5, 25.8, bán kính bảo vệ 1.75m) + Đôi Tượng Quán Thế Âm 0.55 ngoài Cổng Tam Quan
   if(Math.hypot(nx - 6.5, nz - 25.8) < 1.75) return false;
   if(Math.hypot(nx - (-6.08), nz - 48.38) < 0.78) return false;
+  if(Math.hypot(nx -   5.93 , nz - 47.69) < 0.78) return false;
 
   // 10B. Không bước xuyên qua Đài Sen Đại Tượng Quan Âm giữa hồ (tâm 0, 106.0, bán kính bảo vệ 4.15m)
   if(Math.hypot(nx, nz - 106.0) < 4.15) return false;
@@ -11474,7 +11476,7 @@ const DESTINATIONS = {
   },
   cong_truong: {
     ico: '🚧', title: 'Công trường đang thi công',
-    spot: { x: -5.05, z: 52.10 }, lookAt: { x: -6.08, z: 48.38 }
+    spot: { x: 4.80, z: 51.45 }, lookAt: { x: 5.93, z: 47.69 }
   },
   dai_ho: {
     ico: '🌊', title: 'Đường Dạo Bờ Đại Hồ Minh Đường',
@@ -11519,6 +11521,7 @@ const STATIC_OBSTACLES = [
   // (Giếng Cổ tại 14.5, 27.0 đã tháo dỡ mở rộng sân trước Tòa Nhà Bát Giác)
   { x:   6.5, z: 25.8, r: 1.85 }, // Bệ Đài Sen Tượng Bồ Tát Quán Thế Âm
   { x: -6.08, z: 48.38, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 ngoài cánh Tây Đại Cổng Tam Quan
+  { x:  5.93, z: 47.69, r: 0.78 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 ngoài cánh Đông Đại Cổng Tam Quan
   { x:   6.5, z: 27.4, r: 0.95 }, // Lư hương Đài Bồ Tát Quán Thế Âm
   { x:   2.7, z: 28.6, r: 0.70 }, // Đèn đá Tây Nam Đài Bồ Tát Quán Thế Âm
   { x:  10.3, z: 28.6, r: 0.70 }, // Đèn đá Đông Nam Đài Bồ Tát Quán Thế Âm
@@ -12516,7 +12519,7 @@ function updateZoneTitle(x, z){
     key = 'phat_hoang';
   } else if(x > 12 && z < 8){
     key = 'bac_ho';
-  } else if(x >= -9.5 && x <= -1.5 && z >= 46.8 && z <= 54.5){
+  } else if(Math.abs(x) <= 9.5 && z >= 46.8 && z <= 54.5){
     key = 'cong_truong';
   } else if(mainState === 'kinh_hanh' || Math.abs(x) > 22){
     key = 'kinh_hanh';
