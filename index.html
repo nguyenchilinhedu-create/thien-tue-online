@@ -2649,6 +2649,7 @@ function buildWallsAndExterior(){
   buildOrnamentalQuanAmTamQuan(-10.20, 49.35, -0.06, 0.55, glbQuanAm);
   buildOrnamentalQuanAmTamQuan(-13.26, 49.89,  0.38, 0.55, glbQuanAm);
   buildOrnamentalQuanAmTamQuan(-17.12, 59.95,  2.97, 0.55, glbQuanAm);
+  buildOrnamentalQuanAmTamQuan(-23.54, 65.19,  0.31, 0.55, glbQuanAm);
 
   // Thùng Công Đức bên cạnh, hơi lùi phía sau Tượng Quán Thế Âm (X=8.6, Z=25.3)
   addDonationBox(8.6, 25.3);
@@ -11071,6 +11072,7 @@ function canMoveTo(nx, nz){
   if(Math.hypot(nx - (-10.20), nz - 49.35) < 0.78) return false;
   if(Math.hypot(nx - (-13.26), nz - 49.89) < 0.78) return false;
   if(Math.hypot(nx - (-17.12), nz - 59.95) < 0.78) return false;
+  if(Math.hypot(nx - (-23.54), nz - 65.19) < 0.78) return false;
 
   // 10B. Không bước xuyên qua Đài Sen Đại Tượng Quan Âm giữa hồ (tâm 0, 106.0, bán kính bảo vệ 4.15m)
   if(Math.hypot(nx, nz - 106.0) < 4.15) return false;
@@ -11482,7 +11484,7 @@ const DESTINATIONS = {
   },
   cong_truong: {
     ico: '🚧', title: 'Công trường đang thi công',
-    spot: { x: -16.50, z: 56.20 }, lookAt: { x: -17.12, z: 59.95 }
+    spot: { x: -22.65, z: 68.00 }, lookAt: { x: -23.54, z: 65.19 }
   },
   dai_ho: {
     ico: '🌊', title: 'Đường Dạo Bờ Đại Hồ Minh Đường',
@@ -11531,6 +11533,7 @@ const STATIC_OBSTACLES = [
   { x:-10.20, z: 49.35, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 thứ 2 bên Tây ngoài Đại Cổng Tam Quan
   { x:-13.26, z: 49.89, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 thứ 3 bên Tây ngoài Đại Cổng Tam Quan
   { x:-17.12, z: 59.95, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 ven lề Nam Đường mòn Tây ngoài Tam Quan
+  { x:-23.54, z: 65.19, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 hướng Đại Hồ Minh Đường
   { x:   6.5, z: 27.4, r: 0.95 }, // Lư hương Đài Bồ Tát Quán Thế Âm
   { x:   2.7, z: 28.6, r: 0.70 }, // Đèn đá Tây Nam Đài Bồ Tát Quán Thế Âm
   { x:  10.3, z: 28.6, r: 0.70 }, // Đèn đá Đông Nam Đài Bồ Tát Quán Thế Âm
@@ -12528,7 +12531,7 @@ function updateZoneTitle(x, z){
     key = 'phat_hoang';
   } else if(x > 12 && z < 8){
     key = 'bac_ho';
-  } else if(Math.abs(x) <= 20.0 && z >= 46.8 && z <= 61.5){
+  } else if(Math.abs(x) <= 26.0 && z >= 46.8 && z <= 70.0){
     key = 'cong_truong';
   } else if(mainState === 'kinh_hanh' || Math.abs(x) > 22){
     key = 'kinh_hanh';
