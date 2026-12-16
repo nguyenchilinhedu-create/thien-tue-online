@@ -96,7 +96,7 @@ Hệ trục tọa độ Three.js quy ước:
    - **2 Tòa Pháp Bảo (`x ∈ [57.57, 64.17], z ∈ [26.00, 46.27]`):**
      - `PHÁP BẢO VÔ NGÃ` (`cz = 31.00`) & `PHÁP BẢO CHÁNH PHÁP` (`cz = 41.27`), mỗi Tòa có 12 khung tường + 12 khung áp trần nhà úp mặt xuống đất (`-Y`) = `48` khung.
    - **Gian `TÂM LINH PHÁP BẢO` (`x ∈ [-11.62, -5.02], z ∈ [57.65, 67.65]`):** 1 gian đơn mở mặt Đông, lòng sàn trống, treo duy nhất 1 bức tranh `TranhChanThe.JPG` chuẩn tỷ lệ `1363×2048` (`2.13m × 3.20m`, `0%` cắt, `0%` kéo giãn).
-   - **7 Tượng Bồ Tát Quán Thế Âm trang trí/chiêm bái tỷ lệ `0.55`** (`buildOrnamentalQuanAmTamQuan`, KHÔNG nằm trong `BUDDHA_STATUES`): đặt ngoài Đại Cổng Tam Quan tại `(-6.08, 48.38)`, `(5.93, 47.69)`, `(-10.20, 49.35)`, `(-13.26, 49.89)`, `(-17.12, 59.95)`, `(-23.54, 65.19)` và `(-25.71, 61.88)`.
+   - **8 Tượng Bồ Tát Quán Thế Âm trang trí/chiêm bái tỷ lệ `0.55`** (`buildOrnamentalQuanAmTamQuan`, KHÔNG nằm trong `BUDDHA_STATUES`): đặt ngoài Đại Cổng Tam Quan tại `(-6.08, 48.38)`, `(5.93, 47.69)`, `(-10.20, 49.35)`, `(-13.26, 49.89)`, `(-17.12, 59.95)`, `(-23.54, 65.19)`, `(-25.71, 61.88)` và `(7.91, 63.16)`.
    - **9 Tòa Tháp Bát Giác 9 tầng + 3 tầng hầm (`OCT_TOWER_CONFIGS`):** Xây theo kiến trúc prefab, chỉ khởi tạo & hiển thị khi người chơi lại gần `< 13.5m` (ẩn `> 15.5m` + bật nắp cỏ che miệng hầm).
    - **Phòng Nghỉ Lữ Khách (`TÙY NGHI SỬ DỤNG`, `cx = 9.8, cz = 57.5`):** 2 bộ nệm futon, máy lạnh, Block WC chuẩn khép kín (`createStandardWCBlock`).
    - **Núi Chí Linh & Khu 3 Phòng Sườn Núi:** Đường bậc thang vòng quanh núi, Khu 3 Phòng (`Phòng Coaching`, `Phòng Đào Tạo`, `Phòng Thư Giãn` + WC tại `y = 4.48m`), đỉnh Lầu Sơn Đài (`y = 21.00m`, Đại Tượng Phật Thích Ca scale `5.0` + 6 bồ đoàn).
