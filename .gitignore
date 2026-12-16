@@ -49,3 +49,6 @@ ChuaOnline*/
 *.WAV
 *.flac
 !Ambient ThienNCL.MP3
+
+# Kho tu lieu cuc bo (khong day len repo web)
+Doctrine/
