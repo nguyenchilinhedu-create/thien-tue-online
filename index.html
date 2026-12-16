@@ -970,6 +970,205 @@ function stopSit(){
   document.getElementById('b-thien').classList.remove('active');
 }
 
+// ═══════════════════════════════════════════════════════════
+//  KIẾN TRÚC TỐI ƯU NỀN TẢNG MỞ RỘNG 10X: SPATIAL FLOOR GRID & ZONE MANAGER 3 TẦNG
+// ═══════════════════════════════════════════════════════════
+const SpatialFloorGrid = (function(){
+  const CELL = 20.0;
+  const cells = new Map();
+  const globalFloors = [];
+  const _tmpBox = new THREE.Box3();
+  let indexedCount = 0;
+  let lastKey = '';
+  let lastVersion = -1;
+  let version = 0;
+  let cachedResult = [];
+
+  function _cellKey(gx, gz){ return gx + ',' + gz; }
+
+  function sync(){
+    if(indexedCount >= sceneFloorMeshes.length) return;
+    while(indexedCount < sceneFloorMeshes.length){
+      const m = sceneFloorMeshes[indexedCount++];
+      if(!m || !m.geometry) continue;
+      m.updateWorldMatrix(true, false);
+      if(!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      if(!m.geometry.boundingBox){
+        globalFloors.push(m);
+        continue;
+      }
+      _tmpBox.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+      const spanX = _tmpBox.max.x - _tmpBox.min.x;
+      const spanZ = _tmpBox.max.z - _tmpBox.min.z;
+      if(!isFinite(spanX) || !isFinite(spanZ) || spanX > 70.0 || spanZ > 70.0){
+        globalFloors.push(m);
+        continue;
+      }
+      // Nới biên ±0.60m để bao trọn 5 tia _FOOT_OFFSETS (±0.22m) ngay trong 1 ô duy nhất
+      const gx0 = Math.floor((_tmpBox.min.x - 0.60) / CELL);
+      const gx1 = Math.floor((_tmpBox.max.x + 0.60) / CELL);
+      const gz0 = Math.floor((_tmpBox.min.z - 0.60) / CELL);
+      const gz1 = Math.floor((_tmpBox.max.z + 0.60) / CELL);
+      for(let gx = gx0; gx <= gx1; gx++){
+        for(let gz = gz0; gz <= gz1; gz++){
+          const k = _cellKey(gx, gz);
+          let arr = cells.get(k);
+          if(!arr){ arr = []; cells.set(k, arr); }
+          arr.push(m);
+        }
+      }
+    }
+    version++;
+  }
+
+  function getNearby(x, z){
+    sync();
+    const k = _cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
+    if(k === lastKey && version === lastVersion) return cachedResult;
+    lastKey = k;
+    lastVersion = version;
+    const local = cells.get(k);
+    if(!local || local.length === 0){
+      cachedResult = globalFloors;
+    } else if(globalFloors.length === 0){
+      cachedResult = local;
+    } else {
+      cachedResult = globalFloors.concat(local);
+    }
+    return cachedResult;
+  }
+
+  function rebuild(){
+    cells.clear();
+    globalFloors.length = 0;
+    indexedCount = 0;
+    version++;
+  }
+
+  return { getNearby, sync, rebuild };
+})();
+window.SpatialFloorGrid = SpatialFloorGrid;
+
+const ZoneManager = (function(){
+  const entries = [];
+  let lastTickSec = -999;
+
+  function _collectShadowMeshes(root){
+    const list = [];
+    if(!root) return list;
+    root.traverse(n => {
+      if(n.isMesh && n.castShadow) list.push(n);
+    });
+    return list;
+  }
+
+  /**
+   * Đăng ký 1 công trình / nội thất / tượng / cụm vật thể vào kiến trúc 3 tầng:
+   * - Tier 1 (alwaysVisible: true): Luôn hiện trên đường chân trời, nhưng tự tắt castShadow khi ở xa > shadowDist
+   * - Tier 2 & 3 (showDist < hideDist): Tự ẩn/hiện mượt có trễ (hysteresis) + bật/tắt castShadow theo shadowDist
+   */
+  function register(opts){
+    if(!opts || !opts.group) return null;
+    const alwaysVisible = !!opts.alwaysVisible || !(opts.hideDist > 0);
+    const showDist = alwaysVisible ? Infinity : (opts.showDist || 36.0);
+    const hideDist = alwaysVisible ? Infinity : Math.max(showDist + 2.0, opts.hideDist || (showDist + 6.0));
+    const shadowDist = (opts.shadowDist !== undefined) ? opts.shadowDist : 0;
+    const shadowMeshes = (shadowDist > 0) ? _collectShadowMeshes(opts.group) : null;
+    const entry = {
+      group: opts.group,
+      cx: opts.cx || 0,
+      cz: opts.cz || 0,
+      tier: opts.tier || (alwaysVisible ? 1 : 3),
+      alwaysVisible,
+      showDist,
+      hideDist,
+      shadowDist,
+      shadowMeshes,
+      shadowOn: true,
+      vis: opts.group.visible !== false,
+      shownOnce: false,
+      onFirstShow: (typeof opts.onFirstShow === 'function') ? opts.onFirstShow : null
+    };
+    // Khởi tạo ẩn cho các hạng mục Tier 2/3 để tiết kiệm GPU ngay từ khung hình đầu tiên, sẽ bật tức thì nếu gần điểm spawn
+    if(!alwaysVisible && opts.initHidden !== false){
+      entry.vis = false;
+      entry.group.visible = false;
+    }
+    if(shadowMeshes && shadowMeshes.length > 0 && opts.initShadowOff){
+      for(let i = 0; i < shadowMeshes.length; i++) shadowMeshes[i].castShadow = false;
+      entry.shadowOn = false;
+    }
+    entries.push(entry);
+    return entry;
+  }
+
+  function refreshShadowMeshes(entry){
+    if(entry && entry.group && entry.shadowDist > 0){
+      entry.shadowMeshes = _collectShadowMeshes(entry.group);
+    }
+  }
+
+  function update(force = false){
+    const nowSec = performance.now() * 0.001;
+    if(!force && (nowSec - lastTickSec < 0.16)) return;
+    lastTickSec = nowSec;
+
+    const hasP = (typeof playerMesh !== 'undefined' && playerMesh);
+    const hasC = (typeof cam !== 'undefined' && cam);
+    if(!hasP && !hasC) return;
+
+    const px = hasP ? playerMesh.position.x : cam.position.x;
+    const py = hasP ? playerMesh.position.y : 0;
+    const pz = hasP ? playerMesh.position.z : cam.position.z;
+    const cx = hasC ? cam.position.x : px;
+    const cz = hasC ? cam.position.z : pz;
+
+    for(let i = 0; i < entries.length; i++){
+      const e = entries[i];
+      const g = e.group;
+      if(!g) continue;
+      const dp = Math.hypot(px - e.cx, pz - e.cz);
+      const dc = Math.hypot(cx - e.cx, cz - e.cz);
+      const d  = (dp < dc) ? dp : dc;
+
+      if(!e.alwaysVisible){
+        if(d <= e.showDist){
+          if(!e.vis){
+            e.vis = true;
+            g.visible = true;
+          }
+          if(!e.shownOnce){
+            e.shownOnce = true;
+            if(e.onFirstShow) e.onFirstShow(e);
+          }
+        } else if(d >= e.hideDist){
+          if(e.vis){
+            e.vis = false;
+            g.visible = false;
+          }
+        }
+      }
+
+      if(e.vis && e.shadowMeshes && e.shadowMeshes.length > 0){
+        if(d <= e.shadowDist && !e.shadowOn){
+          e.shadowOn = true;
+          for(let k = 0; k < e.shadowMeshes.length; k++) e.shadowMeshes[k].castShadow = true;
+        } else if(d >= e.shadowDist + 2.5 && e.shadowOn){
+          e.shadowOn = false;
+          for(let k = 0; k < e.shadowMeshes.length; k++) e.shadowMeshes[k].castShadow = false;
+        }
+      }
+    }
+
+    if(typeof window.updateDynamicLightingAndShadows === 'function'){
+      window.updateDynamicLightingAndShadows(px, py, pz, cx, cz, force);
+    }
+  }
+
+  return { register, update, refreshShadowMeshes, entries };
+})();
+window.ZoneManager = ZoneManager;
+
 // Cập nhật floorY bằng raycast đa điểm quanh bàn chân + kiểm tra biên bồ đoàn/bậc cấp
 // → Nhân vật nhấc chân nâng cao độ ngay khi mép chân vừa chạm bồ đoàn hoặc bậc cấp, không bao giờ bị "lũi ngang"
 const _FOOT_OFFSETS = [[0,0], [0.22,0], [-0.22,0], [0,0.22], [0,-0.22]];
@@ -993,13 +1192,14 @@ function updateFloorY(x, z, dt){
     }
   }
 
-  // 2. Raycast 5 điểm dưới bàn chân để phát hiện mọi bậc tam cấp, nền thiền đường, đường dốc núi & 3 Tầng Hầm Tòa Nhà Bát Giác (Y < 0)
+  // 2. Raycast 5 điểm dưới bàn chân qua lưới không gian SpatialFloorGrid (20m × 20m) thay vì quét toàn bản đồ
   const curHeadY = (playerMesh ? playerMesh.position.y : floorY) + (inOctTower ? 1.55 : 1.85);
   feetRay.far = inOctTower ? 3.8 : 3.2;
   const minHitY = inOctTower ? -11.5 : 0.015;
+  const localFloors = SpatialFloorGrid.getNearby(x, z);
   for(const [ox, oz] of _FOOT_OFFSETS){
     feetRay.ray.origin.set(x + ox, curHeadY, z + oz);
-    const hits = feetRay.intersectObjects(sceneFloorMeshes, false);
+    const hits = feetRay.intersectObjects(localFloors, false);
     for(const h of hits){
       if(h.point.y > minHitY && h.point.y <= curHeadY - 0.15){
         if(h.point.y > tgt) tgt = h.point.y;
@@ -1167,13 +1367,14 @@ function setupLights(){
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 2;
   sunLight.shadow.camera.far = 140;
-  const d = 55;
+  const d = 24; // Hộp bóng nắng ±24m (48m × 48m) bám theo người chơi: nét gấp ~2.3 lần & giảm ~80% diện tích render bóng
   sunLight.shadow.camera.left   = -d;
   sunLight.shadow.camera.right  =  d;
   sunLight.shadow.camera.top    =  d;
   sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.bias = -0.0005;
   scene.add(sunLight);
+  scene.add(sunLight.target);
   lightingSystem.sunLight = sunLight;
 
   // Hệ thống đèn điện chiếu sáng rực rỡ bên trong Đại Thiền Đường (ban đêm sáng choang như ban ngày từ mọi góc nhìn)
@@ -1222,6 +1423,61 @@ function setupLights(){
     lightingSystem.nightArchLights.push(nl);
   });
 }
+
+// Cập nhật hộp bóng nắng bám theo bước chân (khóa lưới 0.5m chống rung viền bóng) + tự tắt 8 đèn Chánh Điện & đèn đêm ở xa
+let _lastSunTx = NaN, _lastSunTy = NaN, _lastSunTz = NaN, _lastSunNight = null;
+let _hallLightsVis = true;
+window.updateDynamicLightingAndShadows = function(px, py, pz, cx, cz, force = false){
+  const sun = lightingSystem.sunLight;
+  const isNight = !!lightingSystem.isNight;
+  if(sun && sun.target){
+    const tx = Math.round(px * 2.0) * 0.5;
+    const ty = Math.round((py || 0) * 2.0) * 0.5;
+    const tz = Math.round(pz * 2.0) * 0.5;
+    if(force || tx !== _lastSunTx || ty !== _lastSunTy || tz !== _lastSunTz || isNight !== _lastSunNight){
+      _lastSunTx = tx; _lastSunTy = ty; _lastSunTz = tz; _lastSunNight = isNight;
+      const offX = isNight ? -36 : 32;
+      const offY = isNight ?  52 : 46;
+      const offZ = isNight ? -45 : 28;
+      sun.target.position.set(tx, ty, tz);
+      sun.position.set(tx + offX, ty + offY, tz + offZ);
+      sun.target.updateMatrixWorld();
+    }
+  }
+
+  // Tự tắt/bật 8 đèn PointLight nội thất Chánh Điện quanh tâm (0, 1.5) với khoảng trễ 21.5m / 24.5m
+  if(Array.isArray(lightingSystem.interiorLights) && lightingSystem.interiorLights.length > 0){
+    const dHall = Math.min(Math.hypot(px, pz - 1.5), Math.hypot(cx, cz - 1.5));
+    let wantHall = _hallLightsVis;
+    if(force) wantHall = (dHall <= 23.0);
+    else if(dHall <= 21.5) wantHall = true;
+    else if(dHall >= 24.5) wantHall = false;
+    if(wantHall !== _hallLightsVis || force){
+      _hallLightsVis = wantHall;
+      for(let i = 0; i < lightingSystem.interiorLights.length; i++){
+        lightingSystem.interiorLights[i].visible = wantHall;
+      }
+    }
+  }
+
+  // Ban đêm chỉ bật đèn kiến trúc ngoài trời trong bán kính nhìn thấy gần người chơi/camera
+  if(Array.isArray(lightingSystem.nightArchLights)){
+    for(let i = 0; i < lightingSystem.nightArchLights.length; i++){
+      const nl = lightingSystem.nightArchLights[i];
+      if(!nl) continue;
+      if(!isNight){
+        if(nl.visible) nl.visible = false;
+      } else {
+        const dn = Math.min(
+          Math.hypot(px - nl.position.x, pz - nl.position.z),
+          Math.hypot(cx - nl.position.x, cz - nl.position.z)
+        );
+        const wantNl = dn <= (nl.distance || 24) + 26.0;
+        if(nl.visible !== wantNl) nl.visible = wantNl;
+      }
+    }
+  }
+};
 
 function applyNightVisuals(isNight){
   lightingSystem.isNight = isNight;
@@ -1274,6 +1530,7 @@ function applyNightVisuals(isNight){
   lightingSystem.nightArchLights.forEach(nl => {
     nl.visible = isNight;
   });
+  if(typeof ZoneManager !== 'undefined') ZoneManager.update(true);
 
   // 4. Quầng sáng mặt đất, Bầu trời sao, Trăng rằm, Đèn đá, Đèn lồng & Hoành phi
   if(lightingSystem.nightGroup){
@@ -1910,6 +2167,7 @@ function buildWallsAndExterior(){
   const angleChanhDienToKneeler = Math.atan2(6.5 - 0, 29.8 - 1.1); // ~ +0.222 rad (+12.75°)
   const statueChanhDien = createSeatedBuddhaStatue(angleChanhDienToKneeler, 1.35, 1.25);
   statueChanhDien.position.set(0, chanhDienCapY, 1.1);
+  ZoneManager.register({ group: statueChanhDien, cx: 0, cz: 1.1, tier: 1, alwaysVisible: true, shadowDist: 26, initShadowOff: true });
   g.add(statueChanhDien);
 
   console.log('[BUILD] Section 1 DONE (walls, roof, stairs)');
@@ -2246,6 +2504,7 @@ function buildWallsAndExterior(){
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.32, 6), stoneGreyMat);
     cap.position.y = 1.52; cap.castShadow = true; lg.add(cap);
     lg.position.set(x, 0, z);
+    ZoneManager.register({ group: lg, cx: x, cz: z, tier: 3, showDist: 40, hideDist: 47, shadowDist: 16, initShadowOff: true });
     g.add(lg);
 
     // Quầng sáng đèn đá và vầng sáng trải trên mặt đất khi về đêm
@@ -2270,6 +2529,7 @@ function buildWallsAndExterior(){
       st.position.set(ix, 1.18, 0); ig.add(st);
     });
     ig.position.set(x, 0, z);
+    ZoneManager.register({ group: ig, cx: x, cz: z, tier: 3, showDist: 40, hideDist: 47, shadowDist: 16, initShadowOff: true });
     g.add(ig);
   }
 
@@ -2286,6 +2546,7 @@ function buildWallsAndExterior(){
     cushion.castShadow = true; cushion.receiveShadow = true;
     g.add(cushion);
     sceneFloorMeshes.push(cushion); // để raycast nâng nhân vật lên khi bước/ngồi lên bồ đoàn!
+    ZoneManager.register({ group: cushion, cx: bd.x, cz: bd.z, tier: 3, showDist: 38, hideDist: 44, shadowDist: 14, initShadowOff: true });
   });
 
   // Tòa Tọa Cụ & Bồ Đoàn Pháp Sư (dành riêng cho Sư Phụ ngồi hướng dẫn thiền ở chính giữa phía trên Chánh Điện)
@@ -2366,6 +2627,7 @@ function buildWallsAndExterior(){
     lightingSystem.statueLights.push(spot);
     addNightLightPool(cx, cz - 3.2, 6.2, 0.035);
 
+    ZoneManager.register({ group: pg, cx: cx, cz: cz - 5.1, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
     g.add(pg);
 
     // Lư hương phía trước đài tượng & các cột đèn đá đặt hoàn toàn ngoài thảm cỏ xanh (không đặt trên nền đá)
@@ -2498,6 +2760,7 @@ function buildWallsAndExterior(){
     lightingSystem.statueLights.push(spot);
     addNightLightPool(cx, cz + 1.2, 5.5, 0.04);
 
+    ZoneManager.register({ group: pg, cx: cx, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 26, initShadowOff: true });
     g.add(pg);
 
     // Lư hương đồng/đá phía trước đài sen (tại z = cz + 1.6)
@@ -2576,6 +2839,7 @@ function buildWallsAndExterior(){
     dg.add(lockMesh);
 
     g.add(dg);
+    ZoneManager.register({ group: dg, cx: cx, cz: cz, tier: 3, showDist: 32, hideDist: 38, shadowDist: 14, initShadowOff: true });
     donationBoxMeshes.push(boxMesh, lidMesh, baseMesh, signMesh);
   }
 
@@ -2642,6 +2906,7 @@ function buildWallsAndExterior(){
     lightingSystem.statueLights.push(qaSpot);
     addNightLightPool(cx, cz, 2.2, 0.05);
 
+    ZoneManager.register({ group: pg, cx: cx, cz: cz, tier: 3, showDist: 42, hideDist: 49, shadowDist: 18, initShadowOff: true });
     g.add(pg);
   }
   buildOrnamentalQuanAmTamQuan( -6.08, 48.38,  0.29, 0.55, glbQuanAm);
@@ -2650,6 +2915,7 @@ function buildWallsAndExterior(){
   buildOrnamentalQuanAmTamQuan(-13.26, 49.89,  0.38, 0.55, glbQuanAm);
   buildOrnamentalQuanAmTamQuan(-17.12, 59.95,  2.97, 0.55, glbQuanAm);
   buildOrnamentalQuanAmTamQuan(-23.54, 65.19,  0.31, 0.55, glbQuanAm);
+  buildOrnamentalQuanAmTamQuan(-25.71, 61.88, -2.88, 0.55, glbQuanAm);
 
   // Thùng Công Đức bên cạnh, hơi lùi phía sau Tượng Quán Thế Âm (X=8.6, Z=25.3)
   addDonationBox(8.6, 25.3);
@@ -2693,6 +2959,7 @@ function buildWallsAndExterior(){
     // Tôn Tượng Phật tầng 1 (ngự giữa khoảng tầng 1 và tầng 2)
     const statueGacChuongTier1 = createSeatedBuddhaStatue(angleToQuanAm, 1.0, 0.95);
     statueGacChuongTier1.position.set(0, 4.45, 0);
+    ZoneManager.register({ group: statueGacChuongTier1, cx: 10.2, cz: 17.0, tier: 3, showDist: 42, hideDist: 49, shadowDist: 18, initShadowOff: true });
     bg.add(statueGacChuongTier1);
 
     // 2 tầng mái đao cong vút của Gác Chuông (Mái tầng 2 cắt phẳng đỉnh chóp cụt)
@@ -2705,8 +2972,10 @@ function buildWallsAndExterior(){
     const bellCapY = 5.95 + 1.55 * 0.88; // ~7.31m
     const statueGacChuongTier2 = createSeatedBuddhaStatue(angleToQuanAm, 0.88, 0.95);
     statueGacChuongTier2.position.set(0, bellCapY, 0);
+    ZoneManager.register({ group: statueGacChuongTier2, cx: 10.2, cz: 17.0, tier: 3, showDist: 56, hideDist: 65, shadowDist: 18, initShadowOff: true });
     bg.add(statueGacChuongTier2);
 
+    ZoneManager.register({ group: bg, cx: 10.2, cz: 17.0, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
     g.add(bg);
   }
 
@@ -2899,6 +3168,7 @@ function buildWallsAndExterior(){
       const angleGateToKneeler = Math.atan2(6.5 - x, 29.8 - z);
       const statueGate = createSeatedBuddhaStatue(angleGateToKneeler - rotY, 0.90, 0.95);
       statueGate.position.set(0, gateCapY, 0);
+      ZoneManager.register({ group: statueGate, cx: x, cz: z, tier: 3, showDist: 55, hideDist: 64, shadowDist: 18, initShadowOff: true });
       gg.add(statueGate);
     }
 
@@ -2989,6 +3259,7 @@ function buildWallsAndExterior(){
         });
         sg.add(st);
       }
+      ZoneManager.register({ group: sg, cx: cfg.x, cz: cfg.z, tier: 3, showDist: 40, hideDist: 47, shadowDist: 18, initShadowOff: true });
       g.add(sg);
     });
   }
@@ -3228,7 +3499,11 @@ function buildWallsAndExterior(){
 
     addNightLightPool(cx, cz, 6.0, 0.09);
 
-    // 9. TRƯNG BÀY TÔN TƯỢNG & NỘI THẤT TRONG THƯ VIỆN
+    // 9. TRƯNG BÀY TÔN TƯỢNG & NỘI THẤT TRONG THƯ VIỆN (Gom vào nhóm nội thất Tier 2: chỉ hiển thị khi < 28m, ẩn khi > 34m)
+    const libInteriorGroup = new THREE.Group();
+    libInteriorGroup.name = 'dharmaLibraryInterior';
+    libGroup.add(libInteriorGroup);
+
     function prepareStatue(st, scale, posX, posY, posZ, rotY = Math.PI / 2){
       const inst = st.clone(true);
       inst.scale.setScalar(scale);
@@ -3245,7 +3520,7 @@ function buildWallsAndExterior(){
           }
         }
       });
-      libGroup.add(inst);
+      libInteriorGroup.add(inst);
       return inst;
     }
 
@@ -3253,10 +3528,10 @@ function buildWallsAndExterior(){
     const altarBase = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 0.45, 8), woodDarkMat);
     altarBase.position.set(-35.2, 0.10 + 0.45/2, cz);
     altarBase.castShadow = true; altarBase.receiveShadow = true;
-    libGroup.add(altarBase);
+    libInteriorGroup.add(altarBase);
     const altarTrim = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.06, 8), goldMat);
     altarTrim.position.set(-35.2, 0.10 + 0.46, cz);
-    libGroup.add(altarTrim);
+    libInteriorGroup.add(altarTrim);
 
     if(glbPhatNgoc){
       prepareStatue(glbPhatNgoc, 0.52, -35.2, 0.56, cz, Math.PI / 2);
@@ -3268,38 +3543,38 @@ function buildWallsAndExterior(){
       const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.48, 12), goldMat);
       vase.position.set(-35.2, 0.34, cz + oz);
       vase.castShadow = true;
-      libGroup.add(vase);
+      libInteriorGroup.add(vase);
     });
 
     // (B) CÁNH TRÁI (PHÍA BẮC): KỆ TRƯNG BÀY PHẬT DƯỢC SƯ & PHẬT CHE CHỞ
     const shelfLeft = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 3.40), woodDarkMat);
     shelfLeft.position.set(-34.6, 0.10 + 0.42/2, cz - 3.10);
     shelfLeft.castShadow = true; shelfLeft.receiveShadow = true;
-    libGroup.add(shelfLeft);
+    libInteriorGroup.add(shelfLeft);
     const shelfLTrim = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.04, 3.44), goldMat);
     shelfLTrim.position.set(-34.6, 0.10 + 0.42, cz - 3.10);
-    libGroup.add(shelfLTrim);
+    libInteriorGroup.add(shelfLTrim);
 
     // (C) CÁNH PHẢI (PHÍA NAM): KỆ TRƯNG BÀY KINH TẠNG & PHÁP BẢO
     const shelfRight = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 3.40), woodDarkMat);
     shelfRight.position.set(-34.6, 0.10 + 0.42/2, cz + 3.10);
     shelfRight.castShadow = true; shelfRight.receiveShadow = true;
-    libGroup.add(shelfRight);
+    libInteriorGroup.add(shelfRight);
     const shelfRTrim = new THREE.Mesh(new THREE.BoxGeometry(0.89, 0.04, 3.44), goldMat);
     shelfRTrim.position.set(-34.6, 0.10 + 0.42, cz + 3.10);
-    libGroup.add(shelfRTrim);
+    libInteriorGroup.add(shelfRTrim);
 
     // (D) KHU VỰC TRUNG TÂM: BÀN TRÀ THIỀN & TỌA CỤ ĐỌC KINH
     const tatamiMat = new THREE.MeshLambertMaterial({ color: 0xc8b995, roughness: 0.8 });
     const tatami = new THREE.Mesh(new THREE.PlaneGeometry(1.80, 3.20), tatamiMat);
     tatami.rotation.x = -Math.PI / 2;
     tatami.position.set(-32.6, 0.102, cz);
-    libGroup.add(tatami);
+    libInteriorGroup.add(tatami);
 
     const teaTable = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.26, 2.20), woodDarkMat);
     teaTable.position.set(-32.6, 0.10 + 0.26/2, cz);
     teaTable.castShadow = true; teaTable.receiveShadow = true;
-    libGroup.add(teaTable);
+    libInteriorGroup.add(teaTable);
 
     if(glbPhatGacChuong){
       prepareStatue(glbPhatGacChuong, 0.38, -32.6, 0.36, cz, Math.PI / 2);
@@ -3307,11 +3582,11 @@ function buildWallsAndExterior(){
     const scroll1 = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.32, 8), goldMat);
     scroll1.rotation.z = Math.PI / 2;
     scroll1.position.set(-32.6, 0.38, cz - 0.50);
-    libGroup.add(scroll1);
+    libInteriorGroup.add(scroll1);
 
     const singingBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.05, 0.09, 12), goldMat);
     singingBowl.position.set(-32.6, 0.39, cz + 0.50);
-    libGroup.add(singingBowl);
+    libInteriorGroup.add(singingBowl);
 
     [
       [-31.85, cz - 0.55], [-31.85, cz + 0.55],
@@ -3320,7 +3595,7 @@ function buildWallsAndExterior(){
       const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.12, 16), bdMat);
       cush.position.set(bx, 0.16, bz);
       cush.castShadow = true;
-      libGroup.add(cush);
+      libInteriorGroup.add(cush);
     });
 
     // (E) NGOÀI THỀM CỬA KÍNH: ĐÔI CHẬU TRÚC XANH ĐÓN KHÁCH
@@ -3328,11 +3603,11 @@ function buildWallsAndExterior(){
       [cz - 1.60, cz + 1.60].forEach(pz => {
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.35, 8), stoneLightMat);
         pot.position.set(px, 0.175, pz); pot.castShadow = true;
-        libGroup.add(pot);
+        libInteriorGroup.add(pot);
         const plant = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), new THREE.MeshLambertMaterial({ color: 0x4a7332 }));
         plant.scale.set(1, 1.4, 1);
         plant.position.set(px, 0.52, pz);
-        libGroup.add(plant);
+        libInteriorGroup.add(plant);
       });
     });
 
@@ -3355,6 +3630,9 @@ function buildWallsAndExterior(){
     seatGroupHP.add(cushionHP);
     sceneFloorMeshes.push(cushionHP);
     libGroup.add(seatGroupHP);
+
+    ZoneManager.register({ group: libGroup, cx: cx, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
+    ZoneManager.register({ group: libInteriorGroup, cx: cx, cz: cz, tier: 2, showDist: 28, hideDist: 34, shadowDist: 16 });
 
     g.add(libGroup);
   }
@@ -3516,61 +3794,103 @@ function buildWallsAndExterior(){
     });
     addNightLightPool(cx, cz, 6.0, 0.09);
 
-    // 9. Băng ghế gỗ dài Zen ở giữa phòng
+    // 9. Nhóm nội thất & 34 khung tranh Tier 2 (chỉ tải ảnh nén 270×480 khi lại gần < 28m & tự ẩn khi > 34m)
+    const framesGroup = new THREE.Group();
+    framesGroup.name = `${name}_framesAndInterior`;
+    galGroup.add(framesGroup);
+
     const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 4.20), benchMat);
     benchSeat.position.set(-33.5, 0.44, cz);
-    benchSeat.castShadow = true; benchSeat.receiveShadow = true;
-    galGroup.add(benchSeat);
+    benchSeat.receiveShadow = true;
+    framesGroup.add(benchSeat);
 
     [-1.6, 0, 1.6].forEach(oz => {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), woodDarkMat);
       leg.position.set(-33.5, 0.20, cz + oz);
-      leg.castShadow = true;
-      galGroup.add(leg);
+      framesGroup.add(leg);
     });
 
     [-1.4, -0.48, 0.48, 1.4].forEach(oz => {
       const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
       cush.position.set(-33.5, 0.50, cz + oz);
-      galGroup.add(cush);
+      framesGroup.add(cush);
     });
 
-    // 10. Hàm dựng Khung Tranh 9:16 (W=0.65m, H=1.155m)
+    // 10. Hàm dựng Khung Tranh 9:16 (W=0.65m, H=1.155m) — dùng chung Geometry + nén Canvas 270×480 + MeshBasicMaterial
     const frameW = 0.65;
     const frameH = 0.65 * (16 / 9); // = 1.15555m (Chuẩn đứng 9:16)
     const borderThick = 0.035;
 
-    const frameWoodMat = new THREE.MeshStandardMaterial({ color: 0x181412, roughness: 0.60 });
-    const innerGoldMat = new THREE.MeshStandardMaterial({ color: 0xd8b548, roughness: 0.35, metalness: 0.70 });
+    const outerGeo     = new THREE.BoxGeometry(frameW + borderThick * 2, frameH + borderThick * 2, 0.04);
+    const goldGeo      = new THREE.BoxGeometry(frameW + 0.012, frameH + 0.012, 0.044);
+    const picGeo       = new THREE.PlaneGeometry(frameW, frameH);
+    const frameWoodMat = new THREE.MeshLambertMaterial({ color: 0x181412 });
+    const innerGoldMat = new THREE.MeshLambertMaterial({ color: 0xd8b548 });
+    const blankPicMat  = new THREE.MeshBasicMaterial({
+      color: 0xefeae0,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+
+    if(!window._westProbeState){
+      window._westProbeState = { queue: [], active: 0, maxConc: 5 };
+      window._pumpWestProbeQueue = function(){
+        const st = window._westProbeState;
+        while(st.active < st.maxConc && st.queue.length > 0){
+          const job = st.queue.shift();
+          st.active++;
+          (function runJob(j, cIdx){
+            if(cIdx >= j.candidates.length){
+              st.active--;
+              window._pumpWestProbeQueue();
+              return;
+            }
+            const testImg = new Image();
+            testImg.onload = function(){
+              const maxW = 270, maxH = 480;
+              const cvs = document.createElement('canvas');
+              cvs.width = maxW; cvs.height = maxH;
+              const ctx = cvs.getContext('2d');
+              ctx.drawImage(testImg, 0, 0, maxW, maxH);
+              const tex = new THREE.CanvasTexture(cvs);
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.generateMipmaps = false;
+              tex.minFilter = THREE.LinearFilter;
+              tex.magFilter = THREE.LinearFilter;
+              tex.needsUpdate = true;
+              j.picMesh.material = new THREE.MeshBasicMaterial({
+                map: tex, color: 0xffffff,
+                polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+              });
+              st.active--;
+              window._pumpWestProbeQueue();
+            };
+            testImg.onerror = function(){
+              runJob(j, cIdx + 1);
+            };
+            testImg.src = j.candidates[cIdx];
+          })(job, 0);
+        }
+      };
+    }
+
+    const roomJobs = [];
 
     function addFrame916(id, x, y, z, rotY, idx){
       const fGroup = new THREE.Group();
       fGroup.position.set(x, y, z);
       fGroup.rotation.y = rotY;
 
-      // Khung gỗ hộp ngoài
-      const outerBox = new THREE.Mesh(new THREE.BoxGeometry(frameW + borderThick*2, frameH + borderThick*2, 0.04), frameWoodMat);
-      outerBox.castShadow = true;
+      const outerBox = new THREE.Mesh(outerGeo, frameWoodMat);
       fGroup.add(outerBox);
 
-      // Viền chỉ vàng lót lòng trong
-      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(frameW + 0.012, frameH + 0.012, 0.044), innerGoldMat);
+      const goldTrim = new THREE.Mesh(goldGeo, innerGoldMat);
       fGroup.add(goldTrim);
 
-      // Mặt Tranh 9:16 (Mặc định nền lụa ngà mộc mạc)
-      const picMat = new THREE.MeshStandardMaterial({
-        color: 0xefeae0,
-        roughness: 0.85,
-        metalness: 0.0,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1
-      });
-      const picMesh = new THREE.Mesh(new THREE.PlaneGeometry(frameW, frameH), picMat);
+      const picMesh = new THREE.Mesh(picGeo, blankPicMat);
       picMesh.position.z = 0.024;
       fGroup.add(picMesh);
 
-      // Danh sách đường dẫn ứng viên để tự động nạp ảnh
+      // Danh sách đường dẫn ứng viên để tự động nạp ảnh khi lại gần < 28m
       const candidates = [];
       const artConfig = (typeof window !== 'undefined' && configKey && window[configKey]) ? window[configKey] : {};
       const customPath = artConfig[id];
@@ -3590,26 +3910,8 @@ function buildWallsAndExterior(){
       candidates.push(`${folderName}/${id}.jpg`);
       candidates.push(`${folderName}/${id}.png`);
 
-      function probeImage(cList, cIdx){
-        if(cIdx >= cList.length) return;
-        const testImg = new Image();
-        testImg.onload = function(){
-          const tex = new THREE.Texture(testImg);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.needsUpdate = true;
-          picMat.map = tex;
-          picMat.color.setHex(0xffffff);
-          picMat.roughness = 0.45;
-          picMat.needsUpdate = true;
-        };
-        testImg.onerror = function(){
-          probeImage(cList, cIdx + 1);
-        };
-        testImg.src = cList[cIdx];
-      }
-      probeImage(candidates, 0);
-
-      galGroup.add(fGroup);
+      roomJobs.push({ picMesh, candidates });
+      framesGroup.add(fGroup);
     }
 
     // 11. BỐ TRÍ 34 KHUNG TRANH 9:16 TRÊN 3 VÁCH (2 TẦNG: Y=2.65 & Y=1.35)
@@ -3658,6 +3960,24 @@ function buildWallsAndExterior(){
       sceneFloorMeshes.push(cushion);
       galGroup.add(seatGroup);
     }
+
+    ZoneManager.register({ group: galGroup, cx: cx, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
+    ZoneManager.register({
+      group: framesGroup,
+      cx: cx,
+      cz: cz,
+      tier: 2,
+      showDist: 28.0,
+      hideDist: 34.0,
+      shadowDist: 0,
+      onFirstShow: function(){
+        if(window._westProbeState && roomJobs.length > 0){
+          for(let k = 0; k < roomJobs.length; k++) window._westProbeState.queue.push(roomJobs[k]);
+          roomJobs.length = 0;
+          window._pumpWestProbeQueue();
+        }
+      }
+    });
 
     g.add(galGroup);
   }
@@ -3986,6 +4306,7 @@ function buildWallsAndExterior(){
     });
     addNightLightPool(cx, cz, 6.2, 0.09);
 
+    ZoneManager.register({ group: libGroup, cx: cx, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
     g.add(libGroup);
   }
 
@@ -4189,6 +4510,7 @@ function buildWallsAndExterior(){
 
     const framesGroup = new THREE.Group();
     framesGroup.name = `${name}_frames`;
+    framesGroup.visible = false;
     galGroup.add(framesGroup);
     const roomJobs = [];
 
@@ -4262,6 +4584,7 @@ function buildWallsAndExterior(){
       loaded: false
     });
 
+    ZoneManager.register({ group: galGroup, cx: cx, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
     g.add(galGroup);
   }
 
@@ -4665,7 +4988,11 @@ function buildWallsAndExterior(){
       });
       addNightLightPool(cx, cz, 6.2, 0.09);
 
-      // 7. Nội thất trung tâm theo từng gian:
+      // 7. Nội thất trung tâm theo từng gian (gom vào nhóm nội thất Tier 2: hiện < 38m, ẩn > 45m):
+      const bayInteriorGroup = new THREE.Group();
+      bayInteriorGroup.name = `${bay.id}_interior`;
+      bayGroup.add(bayInteriorGroup);
+
       //    - Gian HỘ PHÁP (giatien_right): Án bàn thờ gỗ trầm viền vàng kim đặt mô hình 3D safe_guard.glb + Tòa Tọa Cụ & Bồ Đoàn của Sư Thích Hộ Quốc
       //    - 2 gian NHÀ THỜ GIA TIÊN & TRI ÂN: giữ nguyên băng ghế gỗ Zen xem tranh
       if(bay.id === 'giatien_right'){
@@ -4730,7 +5057,7 @@ function buildWallsAndExterior(){
           tableGrp.add(sgInst);
         }
 
-        bayGroup.add(tableGrp);
+        bayInteriorGroup.add(tableGrp);
 
         // Đèn chiếu điểm ấm tôn nổi khối 3D của biểu tượng SafeGuard trên bàn
         const sgSpot = new THREE.PointLight(0xfff4dc, 1.15, 5.5, 1.3);
@@ -4916,24 +5243,25 @@ function buildWallsAndExterior(){
         lbGrp.add(lbLight);
         lightingSystem.statueLights.push(lbLight);
 
-        bayGroup.add(lbGrp);
+        bayInteriorGroup.add(lbGrp);
       } else {
         // Băng ghế gỗ Zen đặt gọn phía trước (x = 66.80) để chừa khoảng rộng 2.4m trước vách tranh lớn
         const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
-        benchSeat.position.set(66.80, 0.44, cz); benchSeat.receiveShadow = true; bayGroup.add(benchSeat);
+        benchSeat.position.set(66.80, 0.44, cz); benchSeat.receiveShadow = true; bayInteriorGroup.add(benchSeat);
         [-1.35, 0, 1.35].forEach(oz => {
           const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), gtWoodDarkMat);
-          leg.position.set(66.80, 0.20, cz + oz); bayGroup.add(leg);
+          leg.position.set(66.80, 0.20, cz + oz); bayInteriorGroup.add(leg);
         });
         [-1.2, -0.4, 0.4, 1.2].forEach(oz => {
           const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
-          cush.position.set(66.80, 0.50, cz + oz); bayGroup.add(cush);
+          cush.position.set(66.80, 0.50, cz + oz); bayInteriorGroup.add(cush);
         });
       }
 
       // 8. Hệ khung tranh lớn (1.43m × 3.10m) đăng ký vào bể xáo trộn ngẫu nhiên chung theo 2 nhóm
       const framesGroup = new THREE.Group();
       framesGroup.name = `${bay.id}_frames`;
+      framesGroup.visible = false;
       bayGroup.add(framesGroup);
       const roomSlots = [];
       const frameY = 0.10 + 0.26 + frameH / 2; // 1.91m (cách sàn 26cm, cách trần 26cm)
@@ -5006,6 +5334,8 @@ function buildWallsAndExterior(){
       rmEntry.onLazyLoad = () => window._tranhHoPhapPool.queueRoomWhenNear(rmEntry);
       window._giaTienRooms.push(rmEntry);
 
+      ZoneManager.register({ group: bayInteriorGroup, cx: cx, cz: cz, tier: 2, showDist: 38, hideDist: 45, shadowDist: 18 });
+      ZoneManager.register({ group: bayGroup, cx: cx, cz: cz, tier: 2, showDist: 88, hideDist: 100, shadowDist: 26, initShadowOff: true });
       gtRoot.add(bayGroup);
     });
 
@@ -5163,23 +5493,23 @@ function buildWallsAndExterior(){
       });
       addNightLightPool(cx, cz, 6.2, 0.09);
 
-      // 7. Băng ghế gỗ Zen đặt gọn phía trước (x = cx - 0.90 = 59.97)
+      // 7 & 8. Băng ghế gỗ Zen + Hệ 24 khung tranh lớn (1.43m × 3.10m) mỗi Tòa (khởi tạo ẩn, bật khi < 40m)
+      const framesGroup = new THREE.Group();
+      framesGroup.name = `${toa.id}_frames`;
+      framesGroup.visible = false;
+      toaGroup.add(framesGroup);
+
       const benchX = cx - 0.90;
       const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.08, 3.60), benchMat);
-      benchSeat.position.set(benchX, 0.44, cz); benchSeat.receiveShadow = true; toaGroup.add(benchSeat);
+      benchSeat.position.set(benchX, 0.44, cz); benchSeat.receiveShadow = true; framesGroup.add(benchSeat);
       [-1.35, 0, 1.35].forEach(oz => {
         const leg = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.40, 0.14), pbWoodDarkMat);
-        leg.position.set(benchX, 0.20, cz + oz); toaGroup.add(leg);
+        leg.position.set(benchX, 0.20, cz + oz); framesGroup.add(leg);
       });
       [-1.2, -0.4, 0.4, 1.2].forEach(oz => {
         const cush = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.48), cushionMat);
-        cush.position.set(benchX, 0.50, cz + oz); toaGroup.add(cush);
+        cush.position.set(benchX, 0.50, cz + oz); framesGroup.add(cush);
       });
-
-      // 8. Hệ 24 khung tranh lớn (1.43m × 3.10m) mỗi Tòa: 12 khung trên 3 vách tường + 12 khung áp sát trần nhà (úp mặt xuống đất -Y)
-      const framesGroup = new THREE.Group();
-      framesGroup.name = `${toa.id}_frames`;
-      toaGroup.add(framesGroup);
       const roomSlots = [];
       const frameY = 0.10 + 0.26 + frameH / 2;
 
@@ -5240,6 +5570,7 @@ function buildWallsAndExterior(){
       rmEntry.onLazyLoad = () => window._tranhHoPhapPool.queueRoomWhenNear(rmEntry);
       window._giaTienRooms.push(rmEntry);
 
+      ZoneManager.register({ group: toaGroup, cx: cx, cz: cz, tier: 2, showDist: 88, hideDist: 100, shadowDist: 26, initShadowOff: true });
       pbRoot.add(toaGroup);
     });
 
@@ -5398,17 +5729,16 @@ function buildWallsAndExterior(){
     fGroup.add(chanTheMesh);
     tlGroup.add(fGroup);
 
-    // Nạp ảnh gốc full độ nét 1363×2048 (0% cắt xén, 0% biến dạng)
+    // Nạp lười ảnh gốc full độ nét 1363×2048 (0% cắt xén, 0% biến dạng) khi người chơi lại gần < 36m
     const chanThePaths = [
       'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.JPG',
       'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.jpg',
       'Tranh%20Ho%20Phap/Tranh%20Chan%20The/TranhChanThe.png'
     ];
-    (function loadChanThe(idx){
+    function loadChanThe(idx){
       if(idx >= chanThePaths.length) return;
       const im = new Image();
       im.onload = function(){
-        // Tự động khớp lại khung nếu sau này file ảnh được thay bằng tỷ lệ khác (luôn bảo đảm 0% cắt & 0% kéo giãn!)
         if(im.naturalWidth > 0 && im.naturalHeight > 0){
           const exactRatio = im.naturalWidth / im.naturalHeight;
           const origRatio  = 1363 / 2048;
@@ -5433,7 +5763,13 @@ function buildWallsAndExterior(){
       };
       im.onerror = function(){ loadChanThe(idx + 1); };
       im.src = chanThePaths[idx];
-    })(0);
+    }
+
+    ZoneManager.register({
+      group: fGroup, cx: cx, cz: cz, tier: 2, showDist: 36, hideDist: 43, shadowDist: 0,
+      onFirstShow: function(){ loadChanThe(0); }
+    });
+    ZoneManager.register({ group: tlGroup, cx: cx, cz: cz, tier: 2, showDist: 88, hideDist: 100, shadowDist: 26, initShadowOff: true });
 
     g.add(tlGroup);
   }
@@ -5478,12 +5814,35 @@ function buildWallsAndExterior(){
     const wcSignTex = new THREE.CanvasTexture(cvWC);
     wcSignTex.colorSpace = THREE.SRGBColorSpace;
 
-    // 3. Tải sẵn 12 tấm ảnh trong thư mục AnhTrongWC (1.jpg -> 12.jpg) dùng chung cho mọi block WC
+    // 3. Khởi tạo nhẹ 12 vật liệu khung ảnh AnhTrongWC (chỉ tải & nén 270×480 khi người chơi tiến lại gần phòng có WC < 28m)
     const picMats = [];
     for(let i = 1; i <= 12; i++){
-      const tex = tLoader.load(`AnhTrongWC/${i}.jpg`);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      picMats.push(new THREE.MeshBasicMaterial({ map: tex }));
+      picMats.push(new THREE.MeshBasicMaterial({ color: 0xefeae0 }));
+    }
+    let wcPicsLoaded = false;
+    function ensurePicsLoaded(){
+      if(wcPicsLoaded) return;
+      wcPicsLoaded = true;
+      for(let i = 1; i <= 12; i++){
+        (function(idx){
+          const im = new Image();
+          im.onload = function(){
+            const cvs = document.createElement('canvas');
+            cvs.width = 270; cvs.height = 480;
+            cvs.getContext('2d').drawImage(im, 0, 0, 270, 480);
+            const tex = new THREE.CanvasTexture(cvs);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.generateMipmaps = false;
+            tex.minFilter = THREE.LinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.needsUpdate = true;
+            picMats[idx - 1].map = tex;
+            picMats[idx - 1].color.setHex(0xffffff);
+            picMats[idx - 1].needsUpdate = true;
+          };
+          im.src = `AnhTrongWC/${idx}.jpg`;
+        })(i);
+      }
     }
 
     _wcSharedAssets = {
@@ -5496,7 +5855,8 @@ function buildWallsAndExterior(){
       porcelainMat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0.06 }),
       framePicMat:  new THREE.MeshLambertMaterial({ color: 0x2a1f16 }),
       wcSignMat:    new THREE.MeshBasicMaterial({ map: wcSignTex }),
-      picMats
+      picMats,
+      ensurePicsLoaded
     };
     return _wcSharedAssets;
   }
@@ -5898,7 +6258,11 @@ function buildWallsAndExterior(){
     signMesh.position.set(cx - 0.85, 2.05, cz - halfL + 0.02);
     roomGroup.add(signMesh);
 
-    // 8. Nội thất bên trong: 2 bộ chăn nệm gối futon trải sàn, Máy lạnh & Block WC chuẩn khép kín góc trong bên phải
+    // 8. Nội thất bên trong (gom vào nhóm Tier 2: hiện < 28m, ẩn > 34m): 2 bộ chăn nệm gối futon trải sàn, Máy lạnh & Block WC chuẩn khép kín
+    const guestInteriorGroup = new THREE.Group();
+    guestInteriorGroup.name = 'guestRestRoomInterior';
+    roomGroup.add(guestInteriorGroup);
+
     // (A) Hai bộ chăn nệm gối futon gọn gàng bên trái & giữa phòng
     const bedXOffsets = [-1.72, -0.22];
     bedXOffsets.forEach(ox => {
@@ -5909,19 +6273,19 @@ function buildWallsAndExterior(){
       const futon = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.10, 1.95), futonMat);
       futon.position.set(bx, 0.10 + 0.05, bz);
       futon.castShadow = true; futon.receiveShadow = true;
-      roomGroup.add(futon);
+      guestInteriorGroup.add(futon);
 
       // Gối đầu trắng êm ái
       const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.11, 0.38), pillowMat);
       pillow.position.set(bx, 0.10 + 0.11, bz - 0.72);
       pillow.castShadow = true;
-      roomGroup.add(pillow);
+      guestInteriorGroup.add(pillow);
 
       // Chăn ấm gấp gọn vuông vức ở cuối giường
       const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.60), blanketMat);
       blanket.position.set(bx, 0.10 + 0.11, bz + 0.58);
       blanket.castShadow = true;
-      roomGroup.add(blanket);
+      guestInteriorGroup.add(blanket);
     });
 
     // (B) Máy lạnh (Điều hòa nhiệt độ) treo tường vách phải (dịch nhẹ ra phía trước khối WC)
@@ -5942,11 +6306,11 @@ function buildWallsAndExterior(){
     acLed.position.set(-0.13, 0.02, 0.36);
     acGroup.add(acLed);
 
-    roomGroup.add(acGroup);
+    guestInteriorGroup.add(acGroup);
 
     // (C) Block WC chuẩn khép kín đặt gọn góc trong bên phải phòng (cửa quay về phía trước +Z, đóng kín có khóa tròn vặn)
     const wcLakeRoom = createStandardWCBlock(cx + halfW - 0.87, 0.10, cz - halfL + 0.87, 0);
-    roomGroup.add(wcLakeRoom);
+    guestInteriorGroup.add(wcLakeRoom);
 
     // 9. Hệ thống đèn điện trần luôn sáng ban đêm
     const roomLights = [
@@ -5970,6 +6334,12 @@ function buildWallsAndExterior(){
     // Quầng sáng nền đất ban đêm bên trong phòng và hắt ra trước cửa
     addNightLightPool(cx, cz, 5.8, 0.08);
     addNightLightPool(cx - 0.3, cz + halfL + 1.2, 4.0, 0.045);
+
+    ZoneManager.register({
+      group: guestInteriorGroup, cx: cx, cz: cz, tier: 2, showDist: 28, hideDist: 34, shadowDist: 14,
+      onFirstShow: function(){ getWCSharedAssets().ensurePicsLoaded(); }
+    });
+    ZoneManager.register({ group: roomGroup, cx: cx, cz: cz, tier: 2, showDist: 88, hideDist: 100, shadowDist: 24, initShadowOff: true });
 
     g.add(roomGroup);
   }
@@ -6410,7 +6780,11 @@ function buildWallsAndExterior(){
   window.OCT_TOWER  = null;
   window._octTowerSlots = window.OCT_TOWER_CONFIGS.map(cfg => ({ cfg, tower: null, visible: false }));
 
-  window.updateOctTowerProximityStreaming = function(){
+  let _lastOctStreamTickSec = -999;
+  window.updateOctTowerProximityStreaming = function(force = false){
+    const nowSec = performance.now() * 0.001;
+    if(!force && (nowSec - _lastOctStreamTickSec < 0.16)) return;
+    _lastOctStreamTickSec = nowSec;
     if(!Array.isArray(window._octTowerSlots)) return;
     const refPos = (typeof playerMesh !== 'undefined' && playerMesh)
       ? playerMesh.position
@@ -6591,7 +6965,9 @@ function buildWallsAndExterior(){
     );
     water.rotation.x = -Math.PI/2; water.position.y = 0.03; pg.add(water);
 
-    // Viền đá cuội quanh bờ hồ sen (bán kính 4.85m, nằm gọn bên trong đường đá vòng cung 5.15m)
+    // Viền đá cuội, lá sen & hoa sen hồng gom vào nhóm chi tiết Tier 3 (giữ mặt nước & đường đá vòng cung Tier 1 luôn hiện)
+    const pondDetailGrp = new THREE.Group();
+    pg.add(pondDetailGrp);
     for(let i=0; i<32; i++){
       const a = (i/32)*Math.PI*2;
       const rock = new THREE.Mesh(
@@ -6600,7 +6976,7 @@ function buildWallsAndExterior(){
       );
       rock.scale.set(1.2, 0.55, 1.0);
       rock.position.set(Math.cos(a)*4.85, 0.13, Math.sin(a)*4.85);
-      rock.castShadow = true; pg.add(rock);
+      rock.castShadow = true; pondDetailGrp.add(rock);
     }
 
     // Lá sen, hoa sen hồng & đèn hoa đăng trên mặt hồ
@@ -6612,12 +6988,13 @@ function buildWallsAndExterior(){
       const lx = Math.cos(a)*r, lz = Math.sin(a)*r;
       const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.42 + (i%3)*0.10, 12), leafMat);
       leaf.rotation.x = -Math.PI/2;
-      leaf.position.set(lx, 0.05, lz); pg.add(leaf);
+      leaf.position.set(lx, 0.05, lz); pondDetailGrp.add(leaf);
       if(i % 2 === 0){
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.32, 8), lotusMat);
-        fl.position.set(lx, 0.20, lz); pg.add(fl);
+        fl.position.set(lx, 0.20, lz); pondDetailGrp.add(fl);
       }
     }
+    ZoneManager.register({ group: pondDetailGrp, cx: -15.5, cz: 27.0, tier: 3, showDist: 45, hideDist: 53, shadowDist: 18, initShadowOff: true });
     g.add(pg);
   }
 
@@ -8140,6 +8517,7 @@ function buildWallsAndExterior(){
           }
         });
         lakeBridgeGroup.add(st);
+        ZoneManager.register({ group: st, cx: 0, cz: 106.0, tier: 1, alwaysVisible: true, shadowDist: 34, initShadowOff: true });
       } else {
         // Fallback mô hình nếu chưa nạp xong GLB
         const qaScale = 6.5;
@@ -8763,6 +9141,11 @@ function buildWallsAndExterior(){
         });
       };
 
+      // Nhóm nội thất bên trong 3 Phòng sườn núi (Tier 2: ẩn khi > 38m, giữ nguyên 100% vỏ nhà trắng trên triền núi Tier 1 luôn hiển thị!)
+      const hillInteriorGrp = new THREE.Group();
+      hillInteriorGrp.name = 'hillsideRoomsInterior';
+      hillRoomsGrp.add(hillInteriorGrp);
+
       // ──────────────────────────────────────────────────────────────────
       // PHÒNG 1 (BÊN TRÁI): PHÒNG COACHING (3 vách giống Thư Viện Pháp Bảo, 1 bàn + 2 ghế đối diện 1-1)
       // ──────────────────────────────────────────────────────────────────
@@ -8806,22 +9189,22 @@ function buildWallsAndExterior(){
         const tblTop = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.06, 0.82), woodFurnMat);
         tblTop.position.set(x1, fy + 0.71, cz - 0.15);
         tblTop.castShadow = true; tblTop.receiveShadow = true;
-        hillRoomsGrp.add(tblTop);
+        hillInteriorGrp.add(tblTop);
         [[-0.52, -0.32], [0.52, -0.32], [-0.52, 0.32], [0.52, 0.32]].forEach(([lx, lz]) => {
           const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.68, 0.06), woodFurnMat);
           leg.position.set(x1 + lx, fy + 0.34, cz - 0.15 + lz);
-          leg.castShadow = true; hillRoomsGrp.add(leg);
+          leg.castShadow = true; hillInteriorGrp.add(leg);
         });
         // Ấm trà & 2 tách gốm nhỏ trên bàn coaching
         const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xeae4d6, roughness: 0.35 });
         const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), ceramicMat);
         teapot.scale.set(1, 0.78, 1);
         teapot.position.set(x1, fy + 0.80, cz - 0.15);
-        hillRoomsGrp.add(teapot);
+        hillInteriorGrp.add(teapot);
         [-0.24, 0.24].forEach(cxCup => {
           const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.028, 0.055, 10), ceramicMat);
           cup.position.set(x1 + cxCup, fy + 0.77, cz - 0.15);
-          hillRoomsGrp.add(cup);
+          hillInteriorGrp.add(cup);
         });
 
         // 2 ghế gỗ có tựa lưng & đệm ngồi đặt đối diện nhau hai bên bàn (coaching 1-1)
@@ -8843,7 +9226,7 @@ function buildWallsAndExterior(){
             const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.48), woodFurnMat);
             arm.position.set(ax, 0.62, 0); chG.add(arm);
           });
-          hillRoomsGrp.add(chG);
+          hillInteriorGrp.add(chG);
         };
         addCoachChair(x1 - 1.05,  1); // Ghế trái nhìn sang phải
         addCoachChair(x1 + 1.05, -1); // Ghế phải nhìn sang trái
@@ -8889,27 +9272,27 @@ function buildWallsAndExterior(){
         // Máy chiếu treo trần hướng về màn chiếu + chùm tia sáng nhẹ
         const projPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 8), frameMat);
         projPole.position.set(x2, baseY + hY - 0.25, cz + 0.55);
-        hillRoomsGrp.add(projPole);
+        hillInteriorGrp.add(projPole);
         const projBody = new THREE.Mesh(
           new THREE.BoxGeometry(0.42, 0.14, 0.34),
           new THREE.MeshStandardMaterial({ color: 0xececec, roughness: 0.35 })
         );
         projBody.position.set(x2, baseY + hY - 0.48, cz + 0.55);
         projBody.castShadow = true;
-        hillRoomsGrp.add(projBody);
+        hillInteriorGrp.add(projBody);
         const projLens = new THREE.Mesh(
           new THREE.CylinderGeometry(0.045, 0.045, 0.06, 12),
           new THREE.MeshBasicMaterial({ color: 0xfff8d6 })
         );
         projLens.rotation.x = Math.PI / 2;
         projLens.position.set(x2, baseY + hY - 0.48, cz + 0.36);
-        hillRoomsGrp.add(projLens);
+        hillInteriorGrp.add(projLens);
 
         // Bục giảng nhỏ phía trước bên trái màn chiếu
         const podium = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.05, 0.48), woodFurnMat);
         podium.position.set(x2 - 2.05, fy + 0.525, backZ + 0.65);
         podium.castShadow = true;
-        hillRoomsGrp.add(podium);
+        hillInteriorGrp.add(podium);
 
         // 2 hàng bàn ghế học viên (8 chỗ ngồi) quay mặt thẳng về màn chiếu (-Z), chừa lối đi giữa thoáng
         const metalMat = new THREE.MeshLambertMaterial({ color: 0x2b2b2b });
@@ -8920,25 +9303,25 @@ function buildWallsAndExterior(){
           [-1.28, 1.28].forEach(bx => {
             const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.05, 0.48), woodFurnMat);
             deskTop.position.set(x2 + bx, fy + 0.72, rz - 0.28);
-            deskTop.castShadow = true; hillRoomsGrp.add(deskTop);
+            deskTop.castShadow = true; hillInteriorGrp.add(deskTop);
             [-0.80, 0.80].forEach(lx => {
               const dLeg = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.70, 0.40), metalMat);
               dLeg.position.set(x2 + bx + lx, fy + 0.35, rz - 0.28);
-              hillRoomsGrp.add(dLeg);
+              hillInteriorGrp.add(dLeg);
             });
           });
           // 4 ghế học viên quay mặt về phía màn chiếu (-Z)
           colXs.forEach(ox => {
             const stSeat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.40), seatPadMat);
             stSeat.position.set(x2 + ox, fy + 0.44, rz + 0.12);
-            stSeat.castShadow = true; hillRoomsGrp.add(stSeat);
+            stSeat.castShadow = true; hillInteriorGrp.add(stSeat);
             const stBack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.04), woodFurnMat);
             stBack.position.set(x2 + ox, fy + 0.65, rz + 0.30);
-            hillRoomsGrp.add(stBack);
+            hillInteriorGrp.add(stBack);
             [[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].forEach(([lx, lz]) => {
               const sLeg = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.42, 0.032), metalMat);
               sLeg.position.set(x2 + ox + lx, fy + 0.21, rz + 0.12 + lz);
-              hillRoomsGrp.add(sLeg);
+              hillInteriorGrp.add(sLeg);
             });
           });
         });
@@ -9030,13 +9413,13 @@ function buildWallsAndExterior(){
           const bx = x3 + ox, bz = cz - 0.65;
           const futon = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.10, 1.95), futonMat);
           futon.position.set(bx, fy + 0.05, bz); futon.castShadow = true; futon.receiveShadow = true;
-          hillRoomsGrp.add(futon);
+          hillInteriorGrp.add(futon);
           const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.11, 0.38), pillowMat);
           pillow.position.set(bx, fy + 0.11, bz - 0.72); pillow.castShadow = true;
-          hillRoomsGrp.add(pillow);
+          hillInteriorGrp.add(pillow);
           const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 0.60), blanketMat);
           blanket.position.set(bx, fy + 0.11, bz + 0.58); blanket.castShadow = true;
-          hillRoomsGrp.add(blanket);
+          hillInteriorGrp.add(blanket);
         });
 
         // Máy lạnh treo tường vách phải (dịch nhẹ ra trước khối WC) + đèn LED xanh ngọc
@@ -9050,15 +9433,21 @@ function buildWallsAndExterior(){
         acVent.position.set(-0.02, -0.14, 0); acVent.rotation.z = 0.45; acGrp.add(acVent);
         const acLed = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.10), acLedMat);
         acLed.position.set(-0.13, 0.02, 0.36); acGrp.add(acLed);
-        hillRoomsGrp.add(acGrp);
+        hillInteriorGrp.add(acGrp);
 
         // Block WC chuẩn khép kín góc trong bên phải Phòng Thư Giãn sau chùa (đồng bộ 100% với phòng ngoài hồ)
         const wcHillRoom = createStandardWCBlock(x3 + halfW - 0.87, fy, backZ + 0.87, 0);
-        hillRoomsGrp.add(wcHillRoom);
+        hillInteriorGrp.add(wcHillRoom);
 
         addRoomFrontSign(x3, 'PHÒNG THƯ GIÃN');
         addRoomDownlights(x3);
       }
+
+      ZoneManager.register({
+        group: hillInteriorGrp, cx: centerX, cz: cz, tier: 2, showDist: 32, hideDist: 38, shadowDist: 16,
+        onFirstShow: function(){ getWCSharedAssets().ensurePicsLoaded(); }
+      });
+      ZoneManager.register({ group: hillRoomsGrp, cx: centerX, cz: cz, tier: 1, alwaysVisible: true, shadowDist: 28, initShadowOff: true });
 
       g.add(hillRoomsGrp);
     }
@@ -9108,6 +9497,7 @@ function buildWallsAndExterior(){
       // Chân tòa sen của tượng đặt trang nghiêm tại Y = 1.80m trên bệ
       const grandStatue = createSeatedBuddhaStatue(0, 5.0, 2.5);
       grandStatue.position.set(0, 1.80, 0);
+      ZoneManager.register({ group: grandStatue, cx: 2.0, cz: -84.0, tier: 1, alwaysVisible: true, shadowDist: 34, initShadowOff: true });
       statueMountGrp.add(grandStatue);
 
       // 3. Hệ 8 Cọc Gỗ Lim Cổ Kính (Trụ Cột Gỗ) nâng đỡ mái ngói che chở cả Phật và 6 bồ đoàn
@@ -10017,8 +10407,9 @@ function spawnPlayer(chosenDest = 'chanh_dien'){
   scene.add(playerMesh);
   window.playerMesh = playerMesh;
   if(typeof window.updateOctTowerProximityStreaming === 'function'){
-    window.updateOctTowerProximityStreaming();
+    window.updateOctTowerProximityStreaming(true);
   }
+  if(typeof ZoneManager !== 'undefined') ZoneManager.update(true);
 
   playerSitSkirt = createSitRobeSkirt(gender);
   scene.add(playerSitSkirt);
@@ -11073,6 +11464,7 @@ function canMoveTo(nx, nz){
   if(Math.hypot(nx - (-13.26), nz - 49.89) < 0.78) return false;
   if(Math.hypot(nx - (-17.12), nz - 59.95) < 0.78) return false;
   if(Math.hypot(nx - (-23.54), nz - 65.19) < 0.78) return false;
+  if(Math.hypot(nx - (-25.71), nz - 61.88) < 0.78) return false;
 
   // 10B. Không bước xuyên qua Đài Sen Đại Tượng Quan Âm giữa hồ (tâm 0, 106.0, bán kính bảo vệ 4.15m)
   if(Math.hypot(nx, nz - 106.0) < 4.15) return false;
@@ -11484,7 +11876,7 @@ const DESTINATIONS = {
   },
   cong_truong: {
     ico: '🚧', title: 'Công trường đang thi công',
-    spot: { x: -22.65, z: 68.00 }, lookAt: { x: -23.54, z: 65.19 }
+    spot: { x: -26.45, z: 59.13 }, lookAt: { x: -25.71, z: 61.88 }
   },
   dai_ho: {
     ico: '🌊', title: 'Đường Dạo Bờ Đại Hồ Minh Đường',
@@ -11534,6 +11926,7 @@ const STATIC_OBSTACLES = [
   { x:-13.26, z: 49.89, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 thứ 3 bên Tây ngoài Đại Cổng Tam Quan
   { x:-17.12, z: 59.95, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 ven lề Nam Đường mòn Tây ngoài Tam Quan
   { x:-23.54, z: 65.19, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 hướng Đại Hồ Minh Đường
+  { x:-25.71, z: 61.88, r: 0.82 }, // Tượng Bồ Tát Quán Thế Âm tỷ lệ 0.55 thứ 7 ngoài Tam Quan hướng Bắc Tây-Bắc
   { x:   6.5, z: 27.4, r: 0.95 }, // Lư hương Đài Bồ Tát Quán Thế Âm
   { x:   2.7, z: 28.6, r: 0.70 }, // Đèn đá Tây Nam Đài Bồ Tát Quán Thế Âm
   { x:  10.3, z: 28.6, r: 0.70 }, // Đèn đá Đông Nam Đài Bồ Tát Quán Thế Âm
@@ -12481,8 +12874,9 @@ function goToDestination(destKey){
   smartCam.trail             = [{ x: resolvedGoal.x, z: resolvedGoal.z, y: floorY }];
   smartCam.forceCut          = true;
   if(typeof window.updateOctTowerProximityStreaming === 'function'){
-    window.updateOctTowerProximityStreaming();
+    window.updateOctTowerProximityStreaming(true);
   }
+  if(typeof ZoneManager !== 'undefined') ZoneManager.update(true);
 
   lastZoneState.key = destKey;
   setDestHighlight(destKey);
@@ -12531,7 +12925,7 @@ function updateZoneTitle(x, z){
     key = 'phat_hoang';
   } else if(x > 12 && z < 8){
     key = 'bac_ho';
-  } else if(Math.abs(x) <= 26.0 && z >= 46.8 && z <= 70.0){
+  } else if(Math.abs(x) <= 29.0 && z >= 46.8 && z <= 70.0){
     key = 'cong_truong';
   } else if(mainState === 'kinh_hanh' || Math.abs(x) > 22){
     key = 'kinh_hanh';
@@ -13496,9 +13890,66 @@ function onGhostTaskTimerExpired(g){
   }
 }
 
+// Bộ ẩn/hiện & tắt bóng đổ thông minh cho đồng tu ảo (Ghost thường + 9 Ghost NCL..Thiện Tuệ) và chư Tăng ngồi thiền (22,896 tam giác/mô hình):
+// - Giữ 100% trí tuệ nhân tạo, hành trình Quy Y 9 Tháp, Đảnh Lễ 5 Tôn Tượng & BD_OCCUPIED chạy ngầm chính xác từng khung hình
+// - Chỉ tắt render 3D mesh + vạt áo con + nhãn tên khi ở xa >= 45m (bật lại <= 41m) và chỉ bật castShadow khi ở gần <= 18m
+function applyCharLOD(obj, px, pz, cx, cz){
+  if(!obj || !obj.m) return false;
+  if(!obj._shadowCached){
+    obj._shadowCached = true;
+    obj._shadowMeshes = [];
+    obj.m.traverse(n => { if(n.isMesh && n.castShadow) obj._shadowMeshes.push(n); });
+    if(obj.skirt){
+      obj.skirt.traverse(n => { if(n.isMesh && n.castShadow) obj._shadowMeshes.push(n); });
+    }
+    obj._shadowOn = true;
+    obj._lodHidden = false;
+  }
+  const mx = obj.m.position.x, mz = obj.m.position.z;
+  const dp = Math.hypot(mx - px, mz - pz);
+  const dc = Math.hypot(mx - cx, mz - cz);
+  const d  = (dp < dc) ? dp : dc;
+
+  if(d <= 41.0){
+    if(obj._lodHidden){
+      obj._lodHidden = false;
+      obj.m.visible = true;
+      if(obj.skirt && obj.skirt.children[0]) obj.skirt.children[0].visible = true;
+    }
+  } else if(d >= 45.0){
+    if(!obj._lodHidden){
+      obj._lodHidden = true;
+      obj.m.visible = false;
+    }
+  }
+
+  if(obj._lodHidden){
+    if(obj.m.visible) obj.m.visible = false;
+    if(obj.skirt && obj.skirt.children[0] && obj.skirt.children[0].visible){
+      obj.skirt.children[0].visible = false;
+    }
+    if(obj.lbl && obj.lbl.visible) obj.lbl.visible = false;
+    return true;
+  }
+
+  const sm = obj._shadowMeshes;
+  if(sm && sm.length > 0){
+    if(d <= 18.0 && !obj._shadowOn){
+      obj._shadowOn = true;
+      for(let i = 0; i < sm.length; i++) sm[i].castShadow = true;
+    } else if(d >= 20.5 && obj._shadowOn){
+      obj._shadowOn = false;
+      for(let i = 0; i < sm.length; i++) sm[i].castShadow = false;
+    }
+  }
+  return false;
+}
+
 function animGhosts(dt){
   const cx = cam ? cam.position.x : 0;
   const cz = cam ? cam.position.z : 0;
+  const px = playerMesh ? playerMesh.position.x : cx;
+  const pz = playerMesh ? playerMesh.position.z : cz;
 
   // ── HARD SEPARATION: đẩy tách nhẹ 2 ghost đang đi mà chồng lấn nhau (dist < 0.45m), CÓ kiểm tra canMoveTo để không đẩy xuyên tường ──
   for(let i = 0; i < ghostObjs.length; i++){
@@ -13535,6 +13986,7 @@ function animGhosts(dt){
     g.t += dt;
     if(g.isPilgrim9){
       if(typeof updatePilgrimGhost9 === 'function') updatePilgrimGhost9(g, dt, cx, cz);
+      applyCharLOD(g, px, pz, cx, cz);
       return;
     }
 
@@ -13790,7 +14242,8 @@ function animGhosts(dt){
       }
     }
 
-    // Ẩn nhãn tên trên đầu hành giả khác nếu bị tường chắn giữa Camera và hành giả (hoặc ở quá xa > 26m)
+    // Ẩn mesh 3D hành giả ở xa (>= 45m) & ẩn nhãn tên nếu bị tường chắn hoặc xa > 26m
+    if(applyCharLOD(g, px, pz, cx, cz)) return;
     if(g.lbl){
       const gx = g.m.position.x, gz = g.m.position.z;
       const dist = Math.hypot(gx - cx, gz - cz);
@@ -13808,10 +14261,11 @@ function animGhosts(dt){
     }
   });
 
-  // Cập nhật Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân, Thích Bình Tâm & Thích Hộ Quốc ngồi thiền bất động & kiểm tra ẩn/hiện nhãn tên theo tường chắn
+  // Cập nhật Sư Phụ, Sư Hộ Pháp, Sư Hộ Tông, Hòa Thượng Thanh Vân, Thích Bình Tâm & Thích Hộ Quốc ngồi thiền bất động & kiểm tra ẩn/hiện theo khoảng cách + tường chắn
   [suPhuObj, suHoPhapObj, suHoTongObj, suThanhVanObj, suBinhTamObj, suHoQuocObj].forEach(sObj => {
     if(sObj && sObj.m){
       sObj.m.position.y = sObj.baseY;
+      if(applyCharLOD(sObj, px, pz, cx, cz)) return;
       if(sObj.lbl){
         const sx = sObj.m.position.x, sz = sObj.m.position.z;
         const dist = Math.hypot(sx - cx, sz - cz);
@@ -14137,11 +14591,23 @@ function updateTempleBirds(dt){
 
   const px = playerMesh ? playerMesh.position.x : 9999;
   const pz = playerMesh ? playerMesh.position.z : 9999;
+  const cx = cam ? cam.position.x : px;
+  const cz = cam ? cam.position.z : pz;
   if(birdGlobalFlightCooldown > 0) birdGlobalFlightCooldown -= dt;
 
   for(let i = 0; i < templeBirds.length; i++){
     const b = templeBirds[i];
-    if(!b.root.visible) b.root.visible = true;
+    const dBird = Math.min(
+      Math.hypot(b.root.position.x - px, b.root.position.z - pz),
+      Math.hypot(b.root.position.x - cx, b.root.position.z - cz)
+    );
+    // Ẩn và bỏ qua tính toán vỗ cánh/va chạm cho chim ở xa > 38m (trừ chim đang giữa đường bay cung tròn để hạ cánh dứt điểm)
+    if(dBird > 38.0 && b.state !== 'fly_arc'){
+      if(b.root.visible) b.root.visible = false;
+      continue;
+    }
+    if(!b.root.visible && dBird < 34.0) b.root.visible = true;
+    if(!b.root.visible) continue;
     b.phase += dt;
     b.stateTimer -= dt;
 
@@ -15051,8 +15517,9 @@ function loop(){
     animGhosts(dt);
     updateLiveMeditationCount();
     if(typeof window.updateOctTowerProximityStreaming === 'function'){
-      window.updateOctTowerProximityStreaming();
+      window.updateOctTowerProximityStreaming(false);
     }
+    if(typeof ZoneManager !== 'undefined') ZoneManager.update(false);
   }
   updateTempleBirds(dt);
 
@@ -15288,8 +15755,10 @@ function initThree(){
     isTouchPressing = false;
   }, { passive: true });
 
-  // ── Raycaster Click & Hover cho Thùng Công Đức 3D ──
+  // ── Raycaster Click & Hover cho Thùng Công Đức 3D (dùng chung Raycaster + bỏ qua 100% khi ở xa > 22m) ──
   let _boxDownPos = { x: 0, y: 0 };
+  const _boxRay = new THREE.Raycaster();
+  const _boxMouse = new THREE.Vector2();
   renderer.domElement.addEventListener('pointerdown', (e) => {
     _boxDownPos.x = e.clientX;
     _boxDownPos.y = e.clientY;
@@ -15297,14 +15766,16 @@ function initThree(){
   renderer.domElement.addEventListener('pointerup', (e) => {
     if (Math.hypot(e.clientX - _boxDownPos.x, e.clientY - _boxDownPos.y) < 7) {
       if (!cam || donationBoxMeshes.length === 0) return;
+      const boxParent = donationBoxMeshes[0].parent;
+      if (boxParent && !boxParent.visible) return;
+      if (Math.hypot(cam.position.x - 8.6, cam.position.z - 25.3) > 26.0) return;
       const rect = renderer.domElement.getBoundingClientRect();
-      const mouse = new THREE.Vector2(
+      _boxMouse.set(
         ((e.clientX - rect.left) / rect.width) * 2 - 1,
         -((e.clientY - rect.top) / rect.height) * 2 + 1
       );
-      const clickRay = new THREE.Raycaster();
-      clickRay.setFromCamera(mouse, cam);
-      const hits = clickRay.intersectObjects(donationBoxMeshes, true);
+      _boxRay.setFromCamera(_boxMouse, cam);
+      const hits = _boxRay.intersectObjects(donationBoxMeshes, true);
       if (hits.length > 0) {
         window.openCongDucModal();
       }
@@ -15313,14 +15784,18 @@ function initThree(){
 
   renderer.domElement.addEventListener('pointermove', (e) => {
     if(!cam || donationBoxMeshes.length === 0 || _mouseDown) return;
+    const boxParent = donationBoxMeshes[0].parent;
+    if((boxParent && !boxParent.visible) || Math.hypot(cam.position.x - 8.6, cam.position.z - 25.3) > 22.0){
+      if(renderer.domElement.style.cursor === 'pointer') renderer.domElement.style.cursor = '';
+      return;
+    }
     const rect = renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE.Vector2(
+    _boxMouse.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
-    const hoverRay = new THREE.Raycaster();
-    hoverRay.setFromCamera(mouse, cam);
-    const hits = hoverRay.intersectObjects(donationBoxMeshes, true);
+    _boxRay.setFromCamera(_boxMouse, cam);
+    const hits = _boxRay.intersectObjects(donationBoxMeshes, true);
     if(hits.length > 0){
       renderer.domElement.style.cursor = 'pointer';
     } else if(renderer.domElement.style.cursor === 'pointer'){
@@ -15568,8 +16043,9 @@ window.teleportToOctTower = function(idx){
   smartCam.trail = [{ x: spot.x, z: spot.z, y: spot.y }];
   smartCam.forceCut = true;
   if(typeof window.updateOctTowerProximityStreaming === 'function'){
-    window.updateOctTowerProximityStreaming();
+    window.updateOctTowerProximityStreaming(true);
   }
+  if(typeof ZoneManager !== 'undefined') ZoneManager.update(true);
 
   const wrap = document.getElementById('hud-temple-wrap');
   if(wrap) wrap.classList.remove('open');
